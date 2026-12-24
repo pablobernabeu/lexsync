@@ -174,18 +174,23 @@ count_syllables <- function(word) {
                      "it holds '%s'."), name, bad[1]), call. = FALSE)
 }
 
-# Refuse a text column where numbers are needed: under a range, as a matched dimension
-# and as the predictor or a control of a continuous design. One cell such as 'n/a' leaves
-# a column text under the shared CSV rule, and R then compares and sorts its numbers as
-# text, so '10.4' lies between '1' and '5'. The cell named is the first that is not a
-# plain decimal number, or the first of all when every cell is one. A missing cell is
-# not text. Mirrors _require_number_cells in python_workflow/src/lexsync/querying.py.
+# Refuse a text column where numbers are needed: under a range, as a matched dimension,
+# as the predictor or a control of a continuous design and in list balancing. One cell
+# such as 'n/a' leaves a column text under the shared CSV rule, and R then compares and
+# sorts its numbers as text, so '10.4' lies between '1' and '5'. The cell named is the
+# first that is not a plain decimal number, or the first of all when every cell is one.
+# With `numbers_as_text`, a column whose every cell is one passes: list balancing reads
+# the numbers of the selected items, and the cell that made the column text may belong to
+# another. A missing cell is not text. Mirrors _require_number_cells in
+# python_workflow/src/lexsync/querying.py.
 #' @keywords internal
-.require_number_cells <- function(x, name) {
+.require_number_cells <- function(x, name, numbers_as_text = FALSE) {
   if (!is.character(x) && !is.factor(x)) return(invisible(NULL))
   v <- as.character(x[!is.na(x)])
   if (!length(v)) return(invisible(NULL))
-  held <- c(v[!grepl(.NUMERIC_CELL, v, perl = TRUE)], v)[1L]
+  held <- v[!grepl(.NUMERIC_CELL, v, perl = TRUE)]
+  if (!length(held) && numbers_as_text) return(invisible(NULL))
+  held <- c(held, v)[1L]
   stop(sprintf(paste("lexsync: column '%s' is needed as numbers, but it holds the text '%s'.",
                      "Write every value as a plain number and leave a missing one empty."),
                name, held), call. = FALSE)

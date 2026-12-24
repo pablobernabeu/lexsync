@@ -105,6 +105,32 @@ test_that("a missing dimension value is refused", {
   # Treating a missing value as zero would bias the objective silently.
   bad <- bal_mk(); bad$frequency[3] <- NA
   expect_error(balance_lists(bad, bal_design(), bal_schema), "missing values")
+  # The same holds in a column whose numbers are text.
+  bad$frequency <- as.character(bad$frequency)
+  expect_error(balance_lists(bad, bal_design(), bal_schema), "missing values")
+})
+
+test_that("a balance dimension that holds text is refused by name", {
+  # One cell such as 'n/a' stopped this engine with 'missing value where TRUE/FALSE
+  # needed' and the Python engine with a float conversion error, and neither named the
+  # column. test_balance.py asserts the same.
+  bad <- bal_mk()
+  bad$frequency <- as.character(bad$frequency)
+  bad$frequency[3] <- "n/a"
+  for (scale in c("mean", "mad")) {
+    design <- bal_design()
+    design$counterbalance$scale <- scale
+    expect_error(balance_lists(bad, design, bal_schema),
+                 paste("lexsync: column 'frequency' is needed as numbers, but it holds the text",
+                       "'n/a'. Write every value as a plain number and leave a missing one empty."),
+                 fixed = TRUE)
+  }
+  # A column that another item's cell left as text balances as its numbers do, when the
+  # stimuli hold no such cell.
+  text <- bal_mk()
+  text$frequency <- sprintf("%.2f", text$frequency)
+  expect_identical(balance_lists(text, bal_design(), bal_schema)$list_of_set,
+                   balance_lists(bal_mk(), bal_design(), bal_schema)$list_of_set)
 })
 
 test_that("balance_on defaults to match_on", {

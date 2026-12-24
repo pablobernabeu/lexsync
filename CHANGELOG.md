@@ -17,6 +17,8 @@ no function signature changes.
   engines with an error that names the column and the cell. R compared the
   numbers as text, so `aoa: [1, 5]` kept a word rated 10.4, Python stopped with
   a `TypeError`, and in both a continuous design chose its items in text order.
+  List balancing refuses such a cell with the same error, where each engine
+  stopped with one that did not name the column.
 - The statistics treat a condition whose values are all one decimal, such as
   1.35, as constant, where rounding error in its mean could give it a variance
   of about 1e-34. `tost_equiv` then called two identical conditions not

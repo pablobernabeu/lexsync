@@ -42,12 +42,13 @@ dimension, such as writing Zipf frequency as Zipf - 3, leaves the lists unchange
 The report then gives \code{scale} too, and \code{cost_unit} names the unit under either
 scale.
 
-Five situations are refused rather than answered with an assignment that would
+Some situations are refused rather than answered with an assignment that would
 mislead. A Latin-square design is refused because every item already appears in
 every list there, so there is nothing left to equate, and fewer than two lists
 leaves no pair of lists to exchange sets between. A design with no resolvable
 balance dimension is refused, as is one naming a dimension the stimuli do not
-carry, and the message names the columns. The last refusal is arithmetic: the
+carry, and the message names the columns. So is a dimension with a cell that is
+missing or is not a number, such as \code{n/a}. The last refusal is arithmetic: the
 search stops if the integer objective would leave the range that a double
 represents exactly, beyond which its comparisons would no longer be exact.
 }

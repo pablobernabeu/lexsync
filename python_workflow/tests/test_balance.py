@@ -124,6 +124,31 @@ def test_a_missing_dimension_value_is_refused():
     bad.loc[2, "frequency"] = float("nan")
     with pytest.raises(ValueError, match="missing values"):
         balance_lists(bad, DESIGN, SCHEMA)
+    # The same holds in a column whose numbers are text.
+    bad["frequency"] = [None if v != v else str(v) for v in bad["frequency"]]
+    with pytest.raises(ValueError, match="missing values"):
+        balance_lists(bad, DESIGN, SCHEMA)
+
+
+@pytest.mark.parametrize("scale", ["mean", "mad"])
+def test_a_balance_dimension_that_holds_text_is_refused_by_name(scale):
+    """One cell such as 'n/a' stopped this engine with a float conversion error and the R
+    engine with 'missing value where TRUE/FALSE needed', and neither named the column.
+    test-balance.R asserts the same."""
+    design = dict(DESIGN, counterbalance={"lists": 4, "optimise": True, "scale": scale})
+    bad = mk()
+    bad["frequency"] = [str(v) for v in bad["frequency"]]
+    bad.loc[2, "frequency"] = "n/a"
+    message = ("lexsync: column 'frequency' is needed as numbers, but it holds the text 'n/a'. "
+               "Write every value as a plain number and leave a missing one empty.")
+    with pytest.raises(ValueError, match=re.escape(message)):
+        balance_lists(bad, design, SCHEMA)
+    # A column that another item's cell left as text balances as its numbers do, when the
+    # stimuli hold no such cell.
+    text = mk()
+    text["frequency"] = ["%.2f" % v for v in text["frequency"]]
+    assert (balance_lists(text, design, SCHEMA)["list_of_set"]
+            == balance_lists(mk(), design, SCHEMA)["list_of_set"])
 
 
 def test_balance_on_defaults_to_match_on():

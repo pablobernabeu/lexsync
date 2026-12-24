@@ -645,12 +645,13 @@
 #' The report then gives `scale` too, and `cost_unit` names the unit under either
 #' scale.
 #'
-#' Five situations are refused rather than answered with an assignment that would
+#' Some situations are refused rather than answered with an assignment that would
 #' mislead. A Latin-square design is refused because every item already appears in
 #' every list there, so there is nothing left to equate, and fewer than two lists
 #' leaves no pair of lists to exchange sets between. A design with no resolvable
 #' balance dimension is refused, as is one naming a dimension the stimuli do not
-#' carry, and the message names the columns. The last refusal is arithmetic: the
+#' carry, and the message names the columns. So is a dimension with a cell that is
+#' missing or is not a number, such as `n/a`. The last refusal is arithmetic: the
 #' search stops if the integer objective would leave the range that a double
 #' represents exactly, beyond which its comparisons would no longer be exact.
 #'
@@ -690,6 +691,7 @@ balance_lists <- function(stimuli, design, schema) {
                  paste(sprintf("'%s'", sort(absent, method = "radix")), collapse = ", ")),
          call. = FALSE)
   }
+  for (d in dims) .require_number_cells(stimuli[[d]], d, numbers_as_text = TRUE)
 
   scale <- .balance_scale(design)
   sets <- sort(unique(stimuli$set))

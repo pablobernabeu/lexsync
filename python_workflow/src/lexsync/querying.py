@@ -170,24 +170,29 @@ def _require_numbers(col: pd.Series, name: str) -> None:
             "'%s'." % (name, bad))
 
 
-def _require_number_cells(col: pd.Series, name: str) -> None:
+def _require_number_cells(col: pd.Series, name: str, numbers_as_text: bool = False) -> None:
     """Refuse a text column where numbers are needed: under a range, as a matched
-    dimension and as the predictor or a control of a continuous design.
+    dimension, as the predictor or a control of a continuous design and in list
+    balancing.
 
     One cell such as "n/a" leaves a column text under the shared CSV rule. The R engine
     then compares and sorts its numbers as text, so "10.4" lies between "1" and "5", and
     this engine sorts them in the same way. The cell named is the first that is not a
-    plain decimal number, or the first of all when every cell is one. A missing cell is
-    not text. Mirrors .require_number_cells in R_workflow/R/querying.R.
+    plain decimal number, or the first of all when every cell is one. With
+    ``numbers_as_text``, a column whose every cell is one passes: list balancing reads the
+    numbers of the selected items, and the cell that made the column text may belong to
+    another. A missing cell is not text. Mirrors .require_number_cells in
+    R_workflow/R/querying.R.
     """
     if pd.api.types.is_numeric_dtype(col):
         return
-    held = [v for v in col if isinstance(v, str)]
-    if held:
+    texts = [v for v in col if isinstance(v, str)]
+    held = [v for v in texts if not _NUMERIC_CELL.fullmatch(v)]
+    if held or (texts and not numbers_as_text):
         raise ValueError(
             "lexsync: column '%s' is needed as numbers, but it holds the text '%s'. Write "
             "every value as a plain number and leave a missing one empty."
-            % (name, next((v for v in held if not _NUMERIC_CELL.fullmatch(v)), held[0])))
+            % (name, (held + texts)[0]))
 
 
 def _check_zipf_range(values) -> None:

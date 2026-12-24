@@ -22,6 +22,7 @@ import pandas as pd
 from .design import _shown
 from .io_utils import _key_part, _or_default, _round_dp_scaled
 from .paradigms import get_paradigm
+from .querying import _require_number_cells
 
 # The recipes counterbalance() knows, which counterbalance.recipe may name, and the
 # policies counterbalance.incomplete accepts. Both are closed sets, so a misspelt
@@ -562,7 +563,7 @@ def _quantise_dim(values, name: str, scale: str = "mean") -> list:
     four dimensions in en_balanced_lists. That suits ratio scales only. ``mad``
     quantises deviations from the mean instead (see _quantise_mad).
     """
-    vals = [float(v) for v in values]
+    vals = [math.nan if pd.isna(v) else float(v) for v in values]
     if any(v != v for v in vals):
         raise ValueError(
             "lexsync: dimension '%s' has missing values, so it cannot be balanced "
@@ -666,14 +667,15 @@ def balance_lists(stimuli: pd.DataFrame, design: dict, schema: dict) -> dict:
     lists unchanged. The report then gives ``scale`` too, and ``cost_unit`` names the
     unit under either scale.
 
-    Five situations raise ``ValueError`` rather than being answered with an assignment
+    Some situations raise ``ValueError`` rather than being answered with an assignment
     that would mislead. A Latin-square design is refused because every item already
     appears in every list there, so there is nothing left to equate, and fewer than two
     lists leaves no pair of lists to exchange sets between. A design with no resolvable
     balance dimension is refused, as is one naming a dimension the stimuli do not carry,
-    and the message names the columns. The last refusal is arithmetic: the search stops
-    if the integer objective would leave the range that a double represents exactly,
-    beyond which its comparisons would no longer be exact.
+    and the message names the columns. So is a dimension with a cell that is missing or
+    is not a number, such as ``n/a``. The last refusal is arithmetic: the search stops if
+    the integer objective would leave the range that a double represents exactly, beyond
+    which its comparisons would no longer be exact.
 
     Returns ``{"list_of_set": {set: list}, "report": {...}}``.
     """
@@ -699,6 +701,8 @@ def balance_lists(stimuli: pd.DataFrame, design: dict, schema: dict) -> dict:
     if absent:
         raise ValueError("lexsync: cannot balance on column(s) the stimuli do not "
                          "have: %s." % ", ".join("'%s'" % a for a in absent))
+    for d in dims:
+        _require_number_cells(stimuli[d], d, numbers_as_text=True)
 
     scale = _balance_scale(design)
     sets = sorted(stimuli["set"].unique())
