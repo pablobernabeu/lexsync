@@ -17,7 +17,8 @@ text, as in \code{c("1", "3")}.}
 \value{
 The filtered lexicon, with row names dropped. A row missing the filtered
 column is dropped under either kind of filter, and a range with a reversed or
-non-finite bound is an error rather than an empty pool.
+non-finite bound is an error rather than an empty pool. So is a range on a column
+that holds text, as one cell such as \code{n/a} makes a column read from a CSV file.
 }
 \description{
 A filter naming a column the frame does not have is silently skipped, because the

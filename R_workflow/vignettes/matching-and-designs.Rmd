@@ -203,10 +203,10 @@ pool <- build_pool(lex, pool_filters)
 c(lexicon = nrow(lex), pool = nrow(pool))
 ```
 
-A numeric pair is read as an inclusive range. Any other vector is read as a set of
-permitted values, so `list(pos = c("noun", "verb"))` would keep nouns and verbs
-if the lexicon carried a `pos` column. Rows missing a value on a filtered column
-are always dropped.
+A numeric pair is read as an inclusive range, and a range on a column that holds
+text is an error. Any other vector is read as a set of permitted values, so
+`list(pos = c("noun", "verb"))` would keep nouns and verbs if the lexicon carried
+a `pos` column. Rows missing a value on a filtered column are always dropped.
 
 Called directly, `build_pool()` skips a filter naming a column the frame does
 not have, because it filters lexica, supplied pools and pair tables, which carry

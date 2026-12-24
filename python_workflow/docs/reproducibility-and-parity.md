@@ -63,10 +63,14 @@ quoted or not, are missing. Every other word is a value, `null`, `nan` and `None
 pandas would otherwise have read as missing (`None` from pandas 2.0). A column is numeric only when
 every value is a plain decimal number, with an optional sign, point and exponent and no thousands
 separators. It is logical only when every value is TRUE or FALSE in upper, lower or title case, so
-`T` and `F` stay text. Any other column is text, a column of dates included. The columns a paradigm
-presents, and an item table's `item` and `condition`, are always text. A header that names a column
-twice is rejected with an error, and an empty header cell is named by its position (`...3`). Text
-columns keep the object dtype they had before pandas 3 made `str` its default string dtype.
+`T` and `F` stay text. Any other column is text, a column of dates included. Every row counts
+towards the type, so one cell such as `n/a` makes a column of numbers text. A range, a matched
+dimension and a continuous design's predictor and controls need numbers, and both engines stop with
+an error that names the column and the cell. Leave a cell without a value empty. The columns a
+paradigm presents, and an item table's `item` and `condition`, are always text. A header that names
+a column twice is rejected with an error, and an empty header cell is named by its position
+(`...3`). Text columns keep the object dtype they had before pandas 3 made `str` its default string
+dtype.
 
 The numbers themselves are parsed to the same double in both engines. Python parses a number with
 `float()`, which returns the nearest double. readr's parser and R's `as.numeric()` can each miss

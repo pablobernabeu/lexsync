@@ -419,6 +419,42 @@ test_that("build_pool keeps a degenerate range", {
   expect_identical(build_pool(df, list(frequency = c(2, 2)))$word, "b")
 })
 
+# The error for a text column where numbers are needed, the same in both engines.
+text_column <- function(name, held) {
+  sprintf(paste("lexsync: column '%s' is needed as numbers, but it holds the text '%s'.",
+                "Write every value as a plain number and leave a missing one empty."),
+          name, held)
+}
+
+# Pins the same contract as test_build_pool_refuses_a_range_on_a_text_column in the
+# Python engine's test_querying.py. One 'n/a' cell leaves a norm column text, and the
+# bounds were then compared as text here: [1, 5] kept a word rated 10.4 and [3, 11]
+# kept nothing, with no message.
+test_that("build_pool refuses a range on a text column", {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path), add = TRUE)
+  writeLines(c("word,aoa,rated,code,none", "cat,3.1,TRUE,,", "dog,4.2,FALSE,,",
+               "tax,10.4,TRUE,,", "law,9.8,,,", "oat,n/a,TRUE,,"), path)
+  lex <- merge_norms(data.frame(word = c("cat", "dog", "tax", "law", "oat")), path)
+  expect_error(build_pool(lex, list(aoa = c(1, 5))), text_column("aoa", "n/a"), fixed = TRUE)
+  expect_error(build_pool(lex, list(aoa = c(3, 11))), text_column("aoa", "n/a"), fixed = TRUE)
+  # The cell is named even where an earlier filter has already dropped its row.
+  expect_error(build_pool(lex, list(word = c("cat", "dog"), aoa = c(1, 5))),
+               text_column("aoa", "n/a"), fixed = TRUE)
+  # Numbers held as text are text too, and a factor is judged by its labels.
+  lex$code <- c("3", "4", "10", "9", NA)
+  expect_error(build_pool(lex, list(code = c(1, 5))), text_column("code", "3"), fixed = TRUE)
+  lex$code <- factor(lex$code)
+  expect_error(build_pool(lex, list(code = c(1, 5))), text_column("code", "3"), fixed = TRUE)
+  # A set of values is compared as text, a logical column counts as 0 and 1, and a
+  # column with no values at all is numeric and keeps no row.
+  expect_identical(build_pool(lex, list(aoa = c("3.1", "n/a")))$word, c("cat", "oat"))
+  expect_identical(build_pool(lex, list(rated = c(1, 5)))$word, c("cat", "tax", "oat"))
+  expect_identical(nrow(build_pool(lex, list(none = c(1, 5)))), 0L)
+  lex$none <- NA_character_
+  expect_identical(nrow(build_pool(lex, list(none = c(1, 5)))), 0L)
+})
+
 # The lexicon of the four tests below, which test_querying.py writes row for row. Four
 # words lack `animate` and one lacks `n_morph`, so the Python reader holds both columns
 # as floats. `is_noun` is logical, and `is_noun01` holds the same codes as 0 and 1.

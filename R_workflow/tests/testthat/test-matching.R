@@ -691,6 +691,31 @@ test_that("a condition without define_by draws on the whole pool", {
   expect_identical(s$word[s$condition == "low"], c("lab", "lac", "lae"))
 })
 
+test_that("a dimension that holds text is refused by both selectors", {
+  # One cell such as 'n/a' leaves a column text. A continuous design then ordered the
+  # pool by the text of its predictor, so 10.4 came before 3.1, and selected the item
+  # rated 'n/a'. A matched design stopped with an error that named no column. Pinned
+  # identically in test_matching.py.
+  refused <- function(name) {
+    sprintf(paste("lexsync: column '%s' is needed as numbers, but it holds the text 'n/a'.",
+                  "Write every value as a plain number and leave a missing one empty."), name)
+  }
+  pool <- small_pool()
+  pool$concreteness <- as.character(pool$concreteness)
+  pool$concreteness[2] <- "n/a"
+  for (method in c("standardised_euclidean", "joint", "mahalanobis")) {
+    d <- small_design(3L, matching = list(method = method))
+    expect_error(match_stimuli(pool, d, tiny_schema()), refused("concreteness"), fixed = TRUE)
+  }
+  for (column in c("x", "length")) {
+    pool <- continuous_x_pool()
+    pool[[column]] <- as.character(pool[[column]])
+    pool[[column]][4] <- "n/a"
+    expect_error(select_continuous_stimuli(pool, continuous_x_design(), tiny_schema()),
+                 refused(column), fixed = TRUE)
+  }
+})
+
 test_that("duplicate condition names are an error", {
   d <- small_design(3L)
   d$conditions[[2]]$name <- "high"

@@ -10,6 +10,14 @@ no function signature changes.
 
 ## [Unreleased]
 
+### Fixed
+
+- A range, a matched dimension or a continuous predictor on a column that holds
+  text, as one cell such as `n/a` makes a norm column, is refused in both
+  engines with an error that names the column and the cell. R compared the
+  numbers as text, so `aoa: [1, 5]` kept a word rated 10.4, Python stopped with
+  a `TypeError`, and in both a continuous design chose its items in text order.
+
 ## [0.2.0] - 2026-11-22
 
 ### Upgrading from 0.1.1

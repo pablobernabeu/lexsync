@@ -174,6 +174,23 @@ count_syllables <- function(word) {
                      "it holds '%s'."), name, bad[1]), call. = FALSE)
 }
 
+# Refuse a text column where numbers are needed: under a range, as a matched dimension
+# and as the predictor or a control of a continuous design. One cell such as 'n/a' leaves
+# a column text under the shared CSV rule, and R then compares and sorts its numbers as
+# text, so '10.4' lies between '1' and '5'. The cell named is the first that is not a
+# plain decimal number, or the first of all when every cell is one. A missing cell is
+# not text. Mirrors _require_number_cells in python_workflow/src/lexsync/querying.py.
+#' @keywords internal
+.require_number_cells <- function(x, name) {
+  if (!is.character(x) && !is.factor(x)) return(invisible(NULL))
+  v <- as.character(x[!is.na(x)])
+  if (!length(v)) return(invisible(NULL))
+  held <- c(v[!grepl(.NUMERIC_CELL, v, perl = TRUE)], v)[1L]
+  stop(sprintf(paste("lexsync: column '%s' is needed as numbers, but it holds the text '%s'.",
+                     "Write every value as a plain number and leave a missing one empty."),
+               name, held), call. = FALSE)
+}
+
 # Refuses Zipf values outside 0 to 9, naming the likely cause. A Zipf value is log10 of
 # a frequency per million plus 3 (van Heuven et al., 2014), so 9 is a word making up
 # the whole corpus and 0 one in a thousand million words. A larger value is almost
@@ -894,7 +911,8 @@ load_items <- function(path, required_fields) {
 #'   text, as in `c("1", "3")`.
 #' @return The filtered lexicon, with row names dropped. A row missing the filtered
 #'   column is dropped under either kind of filter, and a range with a reversed or
-#'   non-finite bound is an error rather than an empty pool.
+#'   non-finite bound is an error rather than an empty pool. So is a range on a column
+#'   that holds text, as one cell such as `n/a` makes a column read from a CSV file.
 #' @examples
 #' schema <- yaml::read_yaml(system.file("extdata", "schema.yaml", package = "lexsync"))
 #' lex <- load_lexicon(system.file("extdata", "en_example.csv", package = "lexsync"),
@@ -908,6 +926,7 @@ build_pool <- function(lexicon, filters = NULL) {
       if (!col %in% names(df)) next
       rng <- unlist(filters[[col]], use.names = FALSE)
       if (is.numeric(rng) && length(rng) == 2) {
+        .require_number_cells(lexicon[[col]], col)
         # YAML's .inf and .nan arrive as ordinary doubles, and either one, like a
         # reversed range, silently empties the pool row by row. Non-finite
         # first: a NaN bound would make the reversal test meaningless. Equal

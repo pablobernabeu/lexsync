@@ -1,3 +1,13 @@
+# lexsync (development version)
+
+## Fixes
+
+* A range, a matched dimension or a continuous predictor on a column that holds
+  text, as one cell such as `n/a` makes a norm column, is refused with an error
+  that names the column and the cell. The numbers were compared as text, so
+  `aoa = c(1, 5)` kept a word rated 10.4, and a continuous design chose its items
+  in text order.
+
 # lexsync 0.2.0
 
 ## Upgrading from the previous release (0.1.1)

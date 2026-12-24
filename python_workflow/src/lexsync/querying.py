@@ -168,6 +168,26 @@ def _require_numbers(col: pd.Series, name: str) -> None:
             "'%s'." % (name, bad))
 
 
+def _require_number_cells(col: pd.Series, name: str) -> None:
+    """Refuse a text column where numbers are needed: under a range, as a matched
+    dimension and as the predictor or a control of a continuous design.
+
+    One cell such as "n/a" leaves a column text under the shared CSV rule. The R engine
+    then compares and sorts its numbers as text, so "10.4" lies between "1" and "5", and
+    this engine sorts them in the same way. The cell named is the first that is not a
+    plain decimal number, or the first of all when every cell is one. A missing cell is
+    not text. Mirrors .require_number_cells in R_workflow/R/querying.R.
+    """
+    if pd.api.types.is_numeric_dtype(col):
+        return
+    held = [v for v in col if isinstance(v, str)]
+    if held:
+        raise ValueError(
+            "lexsync: column '%s' is needed as numbers, but it holds the text '%s'. Write "
+            "every value as a plain number and leave a missing one empty."
+            % (name, next((v for v in held if not _NUMERIC_CELL.fullmatch(v)), held[0])))
+
+
 def _check_zipf_range(values) -> None:
     """Refuse Zipf values outside 0 to 9, naming the likely cause.
 
@@ -922,7 +942,8 @@ def build_pool(lexicon: pd.DataFrame, filters: dict | None = None) -> pd.DataFra
     ``filters`` maps a column to either a two-element numeric range or a list of
     permitted values. A row missing the filtered column is dropped under either
     kind, and a range with a reversed or non-finite bound is an error rather than an
-    empty pool.
+    empty pool. So is a range on a column that holds text, as one cell such as ``n/a``
+    makes a column read from a CSV file.
 
     Two numbers make a range, and a boolean is not a number, so YAML's
     ``[true, false]`` is a list of permitted values. A list of numbers is compared
@@ -947,6 +968,7 @@ def build_pool(lexicon: pd.DataFrame, filters: dict | None = None) -> pd.DataFra
                 continue
             vals = list(rng) if isinstance(rng, (list, tuple)) else [rng]
             if len(vals) == 2 and all(_is_number(v) for v in vals):
+                _require_number_cells(lexicon[col], col)
                 # YAML's .inf and .nan arrive as ordinary floats, and either one,
                 # like a reversed range, silently empties the pool row by row.
                 # Non-finite first: a NaN bound would make the reversal test

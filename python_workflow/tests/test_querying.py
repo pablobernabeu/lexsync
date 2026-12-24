@@ -393,6 +393,43 @@ def test_build_pool_keeps_a_degenerate_range():
     assert build_pool(df, {"frequency": [2, 2]})["word"].tolist() == ["b"]
 
 
+def _text_column(name, held):
+    """The error for a text column where numbers are needed, the same in both engines."""
+    return re.escape(
+        "lexsync: column '%s' is needed as numbers, but it holds the text '%s'. Write "
+        "every value as a plain number and leave a missing one empty." % (name, held))
+
+
+# Pins the same contract as "build_pool refuses a range on a text column" in the R
+# engine's test-querying.R. One 'n/a' cell leaves a norm column text. The R engine then
+# compared the bounds as text, and this one failed with a TypeError of Python's own.
+def test_build_pool_refuses_a_range_on_a_text_column(tmp_path):
+    path = tmp_path / "norms.csv"
+    path.write_text("word,aoa,rated,code,none\ncat,3.1,TRUE,,\ndog,4.2,FALSE,,\n"
+                    "tax,10.4,TRUE,,\nlaw,9.8,,,\noat,n/a,TRUE,,\n", encoding="utf-8")
+    lex = merge_norms(pd.DataFrame({"word": ["cat", "dog", "tax", "law", "oat"]}), str(path))
+    for bounds in ([1, 5], [3, 11]):
+        with pytest.raises(ValueError, match=_text_column("aoa", "n/a")):
+            build_pool(lex, {"aoa": bounds})
+    # The cell is named even where an earlier filter has already dropped its row.
+    with pytest.raises(ValueError, match=_text_column("aoa", "n/a")):
+        build_pool(lex, {"word": ["cat", "dog"], "aoa": [1, 5]})
+    # Numbers held as text are text too, and a category is judged by its values.
+    lex["code"] = ["3", "4", "10", "9", None]
+    with pytest.raises(ValueError, match=_text_column("code", "3")):
+        build_pool(lex, {"code": [1, 5]})
+    lex["code"] = lex["code"].astype("category")
+    with pytest.raises(ValueError, match=_text_column("code", "3")):
+        build_pool(lex, {"code": [1, 5]})
+    # A set of values is compared as text, a logical column counts as 0 and 1, and a
+    # column with no values at all is numeric and keeps no row.
+    assert build_pool(lex, {"aoa": ["3.1", "n/a"]})["word"].tolist() == ["cat", "oat"]
+    assert build_pool(lex, {"rated": [1, 5]})["word"].tolist() == ["cat", "tax", "oat"]
+    assert len(build_pool(lex, {"none": [1, 5]})) == 0
+    lex["none"] = pd.Series([None] * 5, dtype=object)
+    assert len(build_pool(lex, {"none": [1, 5]})) == 0
+
+
 # The lexicon of the four tests below, which test-querying.R writes row for row. Four
 # words lack `animate` and one lacks `n_morph`, so this engine's reader holds both
 # columns as floats. `is_noun` is logical, and `is_noun01` holds the same codes as 0

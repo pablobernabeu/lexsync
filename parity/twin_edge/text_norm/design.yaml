@@ -1,0 +1,21 @@
+# Twin-edge case: a norm table with one cell written `n/a`, which leaves its whole
+# column text by the shared CSV rule. A range on the column was then compared as text in
+# the R engine, so the window from 1 to 5 also took words rated 10 and above, and the
+# run completed on the wrong items. The Python engine stopped with a TypeError that
+# named no column. Both engines now refuse the design and name the column and the cell.
+# The word forms are common English words. The Zipf frequencies and the age-of-
+# acquisition ratings are invented for this fixture and describe no corpus or norm study.
+name: twin_edge_text_norm
+language: english
+lexicon: lexicon.csv
+n_per_condition: 3
+norms:
+  - path: norms.csv
+conditions:
+  - name: early
+    define_by:
+      aoa: [1, 5]
+  - name: late
+    define_by:
+      aoa: [9, 18]
+match_on: [length, frequency]
