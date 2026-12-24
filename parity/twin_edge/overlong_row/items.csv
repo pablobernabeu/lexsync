@@ -1,0 +1,5 @@
+item,condition,sentence,question,answer
+1,a,The cat|sat|on the mat.,Was it a cat?,f
+1,b,The dog, a poodle|sat|on the mat.,Was it a cat?,j
+2,a,The bird|sang|at dawn.,Did it sing?,f
+2,b,The bird|slept|at dawn.,Did it sing?,j

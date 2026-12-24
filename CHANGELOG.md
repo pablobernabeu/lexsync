@@ -22,6 +22,15 @@ no function signature changes.
   of about 1e-34. `tost_equiv` then called two identical conditions not
   equivalent, `cohens_d` and `variance_ratio` gave values such as 1.29 and
   3.5e31, and the R run could stop while writing the comparisons.
+- A CSV row with more cells than the header, or with a quotation mark that is
+  never closed, stops both engines with one error that names the file and the
+  row. R read such a file with no more than a general warning. An unquoted comma
+  moved the later cells of its row one column along, so an experiment could
+  present a target cut in two, and an open quotation mark took the rest of the
+  file into one cell. Python refused the file without naming it.
+- The R engine keeps the last row of a CSV file that has no line break after it
+  when the row has fewer cells than the header. It dropped the row and gave no
+  message, where Python read it with its last cells missing.
 
 ## [0.2.0] - 2026-11-22
 

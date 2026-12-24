@@ -187,6 +187,62 @@ def test_read_csv_utf8_names_an_empty_header_cell_by_its_position(tmp_path):
     assert list(out.columns) == ["word", "...2", "freq_zipf", "...4"]
 
 
+# Pins the same contract as "read_csv_utf8 refuses a row it cannot place" in
+# test-io_utils.R. pandas refused such a file with an error that named neither the file
+# nor the row, and the R engine read it, moving the cells of an overlong row into the
+# wrong columns.
+@pytest.mark.parametrize("lines, row, cells, columns", [
+    (["item,condition,prime,target", "1,a,doctor,nurse", "1,b,doctor, MD,nurse",
+      "2,a,b,c,d,e"], 3, 5, 4),
+    # A trailing comma makes a cell too, and a header with one column is a header.
+    (["a,b", "1,2,", "3,4"], 2, 3, 2),
+    (["a", "1", "2,3"], 3, 2, 1),
+    # A quoted line break does not end a row, and an empty line is not one.
+    (["a,b", '"x', 'y",2', "", "3,4,5"], 3, 3, 2),
+    (["a,b", "1,2", '3,"4', "5,6", ""], 3, None, 2),
+    (["a,b", '1,"2'], 2, None, 2),
+    (["a,b", "1,2", '"'], 3, None, 2),
+    # The first bad row is the one named, and an unclosed mark before a surplus of cells.
+    (["a,b", "1,2,3", '4,"5', "6,7"], 2, 3, 2),
+    (["a,b", '1,2,"3', "4,5"], 2, None, 2),
+])
+def test_read_csv_utf8_refuses_a_row_it_cannot_place(tmp_path, lines, row, cells, columns):
+    path = tmp_path / "f.csv"
+    path.write_bytes("\n".join(lines).encode("utf-8"))
+    head = "lexsync: row %d of '%s', counting the header, has " % (row, path)
+    if cells is None:
+        message = head + "a quotation mark that is never closed."
+    else:
+        message = head + ("%d cells, but the header has %d. Put a cell that holds a comma "
+                          "in quotation marks, and double any quotation mark inside it."
+                          % (cells, columns))
+    with pytest.raises(ValueError, match="^" + re.escape(message) + "$"):
+        read_csv_utf8(str(path))
+
+
+def test_read_csv_utf8_refuses_an_overlong_row_of_a_tab_separated_file(tmp_path):
+    # A tab-separated file is read with no quoting, so there is no hint about it.
+    path = tmp_path / "f.tsv"
+    path.write_bytes(b'a\tb\n1\t"2\n3\t4\t5')
+    message = ("lexsync: row 3 of '%s', counting the header, has 3 cells, but the header "
+               "has 2." % path)
+    with pytest.raises(ValueError, match="^" + re.escape(message) + "$"):
+        read_csv_utf8(str(path), delim="\t")
+
+
+def test_read_csv_utf8_reads_quoted_commas_and_fills_a_short_row(tmp_path):
+    path = tmp_path / "f.csv"
+    path.write_bytes(b'word,gloss,freq\ncat,"small, furry",4\ndog,"a ""best"" friend",5\n')
+    assert list(read_csv_utf8(str(path))["gloss"]) == ["small, furry", 'a "best" friend']
+    # The cells a short row lacks are missing, as in the R engine, which dropped such a
+    # row altogether when it was the last and no line break came after it.
+    for text in (b"a,b,c\n3,4,5\n1,2\n", b"a,b,c\n3,4,5\n1,2"):
+        path.write_bytes(text)
+        out = read_csv_utf8(str(path))
+        assert out["a"].tolist() == [3, 1] and out["b"].tolist() == [4, 2]
+        assert out["c"].isna().tolist() == [False, True] and out["c"][0] == 5
+
+
 def test_read_csv_utf8_reads_an_empty_file_as_no_columns(tmp_path):
     path = tmp_path / "f.csv"
     path.write_bytes(b"")

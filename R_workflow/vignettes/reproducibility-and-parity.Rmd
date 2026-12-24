@@ -256,6 +256,13 @@ value empty. The columns a paradigm presents, and an item table's `item` and
 `condition`, are always text. A header that names a column twice is rejected with
 an error, and an empty header cell is named by its position (`...3`).
 
+A row with more cells than the header is rejected too, with an error that names
+the file and the row. The usual cause is a comma in a sentence that has no
+quotation marks round it, which would move the later cells of the row one column
+along. Put a cell that holds a comma in quotation marks, and double any quotation
+mark inside it. A quotation mark that is never closed is rejected in the same way.
+The cells that a short row lacks are missing.
+
 The numbers themselves are parsed to the same double in both engines. Python's
 `float()` returns the double nearest the decimal. readr's parser and R's
 `as.numeric()` can each miss it by one unit in the last place, readr's on

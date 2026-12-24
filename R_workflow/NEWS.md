@@ -12,6 +12,13 @@
   about 1e-34. `tost_equiv()` then called two identical conditions not
   equivalent, `cohens_d()` and `variance_ratio()` gave values such as 1.29 and
   3.5e31, and `run_pipeline()` could stop while writing the comparisons.
+* A CSV row with more cells than the header, or with a quotation mark that is
+  never closed, is an error that names the file and the row. Such a file was read
+  with no more than a general warning. An unquoted comma moved the later cells of
+  its row one column along, so an experiment could present a target cut in two,
+  and an open quotation mark took the rest of the file into one cell.
+* The last row of a CSV file that has no line break after it is kept when it has
+  fewer cells than the header. It was dropped, with no message.
 
 # lexsync 0.2.0
 

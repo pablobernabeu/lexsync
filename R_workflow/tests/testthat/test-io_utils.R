@@ -121,6 +121,51 @@ test_that("read_csv_utf8 names an empty header cell by its position", {
   expect_identical(names(out), c("word", "...2", "freq_zipf", "...4"))
 })
 
+# Pins the same contract as test_read_csv_utf8_refuses_a_row_it_cannot_place in
+# test_io_utils.py. readr puts the extra cells of an overlong row into its last column
+# and the rest of the file into a cell whose quotation mark is never closed, with a
+# warning that names neither the file nor the row, so an unquoted comma in an item table
+# moved every later cell of the row one column along.
+test_that("read_csv_utf8 refuses a row it cannot place", {
+  refused <- function(lines, message, delim = ",") {
+    path <- write_fixture(charToRaw(paste0(lines, collapse = "\n")))
+    expect_no_warning(expect_error(read_csv_utf8(path, delim = delim),
+                                   sprintf(message, path), fixed = TRUE))
+  }
+  hint <- paste(" Put a cell that holds a comma in quotation marks, and double any",
+                "quotation mark inside it.")
+  long <- "lexsync: row %d of '%%s', counting the header, has %d cells, but the header has %d."
+  unclosed <- paste("lexsync: row %d of '%%s', counting the header, has a quotation mark that",
+                    "is never closed.")
+  items <- c("item,condition,prime,target", "1,a,doctor,nurse", "1,b,doctor, MD,nurse", "2,a,b,c,d,e")
+  refused(items, paste0(sprintf(long, 3L, 5L, 4L), hint))
+  # A trailing comma makes a cell too, and a header with one column is a header.
+  refused(c("a,b", "1,2,", "3,4"), paste0(sprintf(long, 2L, 3L, 2L), hint))
+  refused(c("a", "1", "2,3"), paste0(sprintf(long, 3L, 2L, 1L), hint))
+  # A quoted line break does not end a row, and an empty line is not one.
+  refused(c("a,b", '"x', 'y",2', "", "3,4,5"), paste0(sprintf(long, 3L, 3L, 2L), hint))
+  refused(c("a,b", "1,2", '3,"4', "5,6", ""), sprintf(unclosed, 3L))
+  refused(c("a,b", '1,"2'), sprintf(unclosed, 2L))
+  refused(c("a,b", "1,2", '"'), sprintf(unclosed, 3L))
+  # The first bad row is the one named, and an unclosed mark before a surplus of cells.
+  refused(c("a,b", "1,2,3", '4,"5', "6,7"), paste0(sprintf(long, 2L, 3L, 2L), hint))
+  refused(c("a,b", '1,2,"3', "4,5"), sprintf(unclosed, 2L))
+  # A tab-separated file is read with no quoting, so there is no hint about it.
+  refused(c("a\tb", '1\t"2', "3\t4\t5"), paste0(sprintf(long, 3L, 3L, 2L)), delim = "\t")
+})
+
+test_that("read_csv_utf8 reads quoted commas and fills a short row", {
+  out <- read_csv_utf8(write_fixture(charToRaw(
+    'word,gloss,freq\ncat,"small, furry",4\ndog,"a ""best"" friend",5\n')))
+  expect_identical(out$gloss, c("small, furry", 'a "best" friend'))
+  # The cells a short row lacks are missing, as in the Python engine. readr dropped such
+  # a row altogether when it was the last and no line break came after it.
+  for (text in c("a,b,c\n3,4,5\n1,2\n", "a,b,c\n3,4,5\n1,2")) {
+    out <- suppressWarnings(read_csv_utf8(write_fixture(charToRaw(text))))
+    expect_identical(as.data.frame(out), data.frame(a = c(3, 1), b = c(4, 2), c = c(5, NA)))
+  }
+})
+
 test_that("read_csv_utf8 reads an empty file as no columns", {
   out <- read_csv_utf8(write_fixture(raw(0)))
   expect_identical(ncol(out), 0L)

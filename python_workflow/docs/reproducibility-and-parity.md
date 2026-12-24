@@ -72,6 +72,12 @@ a column twice is rejected with an error, and an empty header cell is named by i
 (`...3`). Text columns keep the object dtype they had before pandas 3 made `str` its default string
 dtype.
 
+A row with more cells than the header is rejected too, with an error that names the file and the
+row. The usual cause is a comma in a sentence that has no quotation marks round it, which would
+move the later cells of the row one column along. Put a cell that holds a comma in quotation marks,
+and double any quotation mark inside it. A quotation mark that is never closed is rejected in the
+same way. The cells that a short row lacks are missing.
+
 The numbers themselves are parsed to the same double in both engines. Python parses a number with
 `float()`, which returns the nearest double. readr's parser and R's `as.numeric()` can each miss
 that double by one unit in the last place. For a number of up to 15 significant digits, with a

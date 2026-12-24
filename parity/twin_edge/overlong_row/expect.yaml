@@ -1,0 +1,2 @@
+outcome: refusal
+refusal: "lexsync: row 3 of 'items.csv', counting the header, has 6 cells, but the header has 5. Put a cell that holds a comma in quotation marks, and double any quotation mark inside it."

@@ -264,6 +264,43 @@
   x
 }
 
+# Refuse a file with a row that cannot be split into the header's columns: one with more
+# cells than the header, or one with a quotation mark that is never closed. readr puts
+# the surplus cells into the last column and the rest of the file into the open cell, and
+# says no more than that there were parsing issues. The rows are counted with the header
+# and without empty lines. Must stay identical to _refuse_misread_row in
+# python_workflow/src/lexsync/io_utils.py.
+.refuse_misread_row <- function(raw, path, delim) {
+  issues <- readr::problems(raw)
+  # The counts of "4 columns" and "5 columns", and NA for "closing quote".
+  cells <- function(x) suppressWarnings(as.integer(sub(" columns$", "", x)))
+  long <- issues$row[which(cells(issues$actual) > cells(issues$expected))]
+  open <- issues$row[issues$expected %in% "closing quote"]
+  if (!length(c(long, open))) return(invisible(raw))
+  row <- min(long, open)
+  where <- sprintf("lexsync: row %d of '%s', counting the header, has", row, path)
+  if (row %in% open) stop(where, " a quotation mark that is never closed.", call. = FALSE)
+  found <- cells(issues$actual[issues$row == row])[1L]
+  stop(where, sprintf(" %d cells, but the header has %d.", found, ncol(raw)),
+       if (!identical(delim, "\t")) {
+         paste(" Put a cell that holds a comma in quotation marks, and double any",
+               "quotation mark inside it.")
+       }, call. = FALSE)
+}
+
+# The path of a copy of a file with a line break added at its end, or the path itself
+# when the file ends in one or is compressed. readr drops a last row with no line break
+# after it when the row has fewer cells than the header, and the surplus cells of such a
+# row when it has more, and reports neither.
+.with_final_newline <- function(path) {
+  if (grepl("[.](gz|bz2|xz|zip)$", path)) return(path)
+  bytes <- readBin(path, "raw", file.size(path))
+  if (!length(bytes) || bytes[length(bytes)] == as.raw(10L)) return(path)
+  copy <- tempfile("lexsync_", fileext = ".csv")
+  writeBin(c(bytes, as.raw(10L)), copy)
+  copy
+}
+
 #' Read a UTF-8 CSV file by the rule both engines share
 #'
 #' Every header name and cell is trimmed of spaces, tabs, carriage returns and line
@@ -273,6 +310,11 @@
 #' is a plain decimal number (no thousands separators), logical when every value is
 #' TRUE or FALSE in upper, lower or title case, and text otherwise. Dates are never
 #' parsed. A UTF-8 byte-order mark is ignored.
+#'
+#' A row with more cells than the header is refused, as is a quotation mark that is never
+#' closed, since the cells after it could not be told from one another. The error names
+#' the file and the row. A comma inside a cell needs quotation marks round the cell. The
+#' cells that a short row lacks are missing.
 #'
 #' @param path Path to a CSV file.
 #' @param as_character Character vector of column names that stay text, trimmed. A
@@ -298,15 +340,29 @@ read_csv_utf8 <- function(path, as_character = character(0), delim = ",") {
     trim_ws = FALSE,
     show_col_types = FALSE,
     progress = FALSE,
+    lazy = FALSE,
     locale = readr::locale(encoding = "UTF-8")
   )
-  raw <- if (identical(delim, "\t")) {
-    do.call(readr::read_delim, c(list(path, delim = "\t", quote = "", escape_double = FALSE),
-                                 options))
-  } else {
-    do.call(readr::read_csv, c(list(path), options))
-  }
+  source <- .with_final_newline(path)
+  if (!identical(source, path)) on.exit(unlink(source), add = TRUE)
+  # readr warns about any row that does not fit the header. The warning is held back, so
+  # that a refused file gives its error alone, and given again for a file that is read.
+  issue <- NULL
+  raw <- withCallingHandlers(
+    if (identical(delim, "\t")) {
+      do.call(readr::read_delim, c(list(source, delim = "\t", quote = "", escape_double = FALSE),
+                                   options))
+    } else {
+      do.call(readr::read_csv, c(list(source), options))
+    },
+    vroom_parse_issue = function(w) {
+      issue <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
   if (!nrow(raw)) return(raw)
+  .refuse_misread_row(raw, path, delim)
+  if (!is.null(issue)) warning(issue)
   nm <- .csv_names(unlist(raw[1L, ], use.names = FALSE), path)
   out <- raw[-1L, , drop = FALSE]
   names(out) <- nm
