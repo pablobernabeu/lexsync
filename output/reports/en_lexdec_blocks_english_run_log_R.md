@@ -1,8 +1,8 @@
 # lexsync run log: en_lexdec_blocks
 
 - Engine: R 4.6.1
-- Started: 2026-11-02 21:28:36.62483
-- Finished: 2026-11-02 21:28:40.454757
+- Started: 2026-12-24 19:34:06.739207
+- Finished: 2026-12-24 19:34:12.652997
 
 ## Run metadata
 
@@ -16,75 +16,75 @@
 
 ## Steps
 
-- **2026-11-02 21:28:36.625839**: loading lexicon 'corpora/derived/en_v2.csv'
-- **2026-11-02 21:28:38.02168**: lexicon loaded: 30000 words
+- **2026-12-24 19:34:06.743245**: loading lexicon 'corpora/derived/en_v2.csv'
+- **2026-12-24 19:34:08.384785**: lexicon loaded: 30000 words
     - words: 30000
-- **2026-11-02 21:28:38.027682**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
+- **2026-12-24 19:34:08.392291**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
     - exclude_words: config/exclude_en_demo.txt
     - sha256: cac9f88fb86fa6d0e6dbabc287c9ebb782100d071eeded13eb812584b9d41e9f
     - n_removed: 53
-- **2026-11-02 21:28:38.0656**: pool after filters: 6767 words
+- **2026-12-24 19:34:08.44961**: pool after filters: 6767 words
     - pool: 6767
-- **2026-11-02 21:28:38.343163**: pseudowords checked against 289023 known word form(s) from 'corpora/derived/en_known_forms.txt'
+- **2026-12-24 19:34:09.194071**: pseudowords checked against 289023 known word form(s) from 'corpora/derived/en_known_forms.txt'
     - exclude: corpora/derived/en_known_forms.txt
     - sha256: 31fa1bfbf347a94ca31dcdc0fe69be459b5829621b9b194469c725ab64e5e2b4
-- **2026-11-02 21:28:39.448681**: generated 40 items (words + pseudowords, letter_substitution)
+- **2026-12-24 19:34:11.439145**: generated 40 items (words + pseudowords, letter_substitution)
     - conditions: word, pseudoword
-- **2026-11-02 21:28:39.828161**: equivalence pseudoword vs word on 'length': d = 0.00 [-0.53, 0.53], TOST p = 0.061 (not shown equivalent)
-- **2026-11-02 21:28:39.828525**: equivalence pseudoword vs word on 'bigram_freq': d = -1.07 [-1.64, -0.50], TOST p = 0.960 (not shown equivalent)
-- **2026-11-02 21:28:39.828836**: equivalence pseudoword vs word on 'n_density': d = 0.59 [0.04, 1.13], TOST p = 0.608 (not shown equivalent)
-- **2026-11-02 21:28:39.829139**: equivalence pseudoword vs word on 'old20': d = -0.34 [-0.88, 0.19], TOST p = 0.313 (not shown equivalent)
-- **2026-11-02 21:28:39.844408**: block 'main': 40 trial(s) per list
+- **2026-12-24 19:34:12.10516**: equivalence pseudoword vs word on 'length': d = 0.00 [-0.53, 0.53], TOST p = 0.061 (not shown equivalent)
+- **2026-12-24 19:34:12.107076**: equivalence pseudoword vs word on 'bigram_freq': d = -1.07 [-1.64, -0.50], TOST p = 0.960 (not shown equivalent)
+- **2026-12-24 19:34:12.108975**: equivalence pseudoword vs word on 'n_density': d = 0.59 [0.04, 1.13], TOST p = 0.608 (not shown equivalent)
+- **2026-12-24 19:34:12.110849**: equivalence pseudoword vs word on 'old20': d = -0.34 [-0.88, 0.19], TOST p = 0.313 (not shown equivalent)
+- **2026-12-24 19:34:12.153372**: block 'main': 40 trial(s) per list
     - block: main
     - n_per_list: 40
-- **2026-11-02 21:28:39.844563**: block 'filler': 8 trial(s) per list, interleaved with the main trials by the seeded order
+- **2026-12-24 19:34:12.154813**: block 'filler': 8 trial(s) per list, interleaved with the main trials by the seeded order
     - block: filler
     - n_per_list: 8
-- **2026-11-02 21:28:39.844732**: block 'practice': 8 trial(s) per list, before the main trials
+- **2026-12-24 19:34:12.156136**: block 'practice': 8 trial(s) per list, before the main trials
     - block: practice
     - n_per_list: 8
-- **2026-11-02 21:28:39.844902**: presented 56 trial(s); 40 analysed
-- **2026-11-02 21:28:39.856579**: wrote 'en_lexdec_blocks_english_stimuli_R.csv'
+- **2026-12-24 19:34:12.157363**: presented 56 trial(s); 40 analysed
+- **2026-12-24 19:34:12.175548**: wrote 'en_lexdec_blocks_english_stimuli_R.csv'
     - path: output/stimuli/en_lexdec_blocks_english_stimuli_R.csv
     - rows: 40
     - md5: de3527f875f4ff136a699a94cd70a5c4
-- **2026-11-02 21:28:39.860255**: wrote 'en_lexdec_blocks_english_descriptives_R.csv'
+- **2026-12-24 19:34:12.201539**: wrote 'en_lexdec_blocks_english_descriptives_R.csv'
     - path: output/reports/en_lexdec_blocks_english_descriptives_R.csv
     - rows: 8
     - md5: 2a850cb740dd71a9e19df55114e81d07
-- **2026-11-02 21:28:39.863098**: wrote 'en_lexdec_blocks_english_comparisons_R.csv'
+- **2026-12-24 19:34:12.218057**: wrote 'en_lexdec_blocks_english_comparisons_R.csv'
     - path: output/reports/en_lexdec_blocks_english_comparisons_R.csv
     - rows: 4
     - md5: de9be9cf488d534d685f1e02fba7959a
-- **2026-11-02 21:28:39.987182**: wrote 'en_lexdec_blocks_english_psychopy.py'
+- **2026-12-24 19:34:12.311041**: wrote 'en_lexdec_blocks_english_psychopy.py'
     - path: output/experiments/en_lexdec_blocks_english_psychopy.py
     - rows: NA
     - md5: b255d9da92c4aeda2d8286d247273b81
-- **2026-11-02 21:28:39.987573**: wrote 'en_lexdec_blocks_english.osexp'
+- **2026-12-24 19:34:12.313156**: wrote 'en_lexdec_blocks_english.osexp'
     - path: output/experiments/en_lexdec_blocks_english.osexp
     - rows: NA
     - md5: 30132e2ddd04b0da32651459383a416e
-- **2026-11-02 21:28:39.987907**: wrote 'en_lexdec_blocks_english.html'
+- **2026-12-24 19:34:12.314793**: wrote 'en_lexdec_blocks_english.html'
     - path: output/experiments/en_lexdec_blocks_english.html
     - rows: NA
-    - md5: 520b39990eb0bc5c7009b6f7b89024e9
-- **2026-11-02 21:28:39.988255**: wrote 'en_lexdec_blocks_english_psychopy.csv'
+    - md5: 00195d0076a1a298a91b194914bbe4ea
+- **2026-12-24 19:34:12.34747**: wrote 'en_lexdec_blocks_english_psychopy.csv'
     - path: output/experiments/en_lexdec_blocks_english_psychopy.csv
     - rows: NA
     - md5: c42fb38924882488482cdc1e4a951151
-- **2026-11-02 21:28:39.988571**: wrote 'en_lexdec_blocks_english_opensesame.csv'
+- **2026-12-24 19:34:12.348937**: wrote 'en_lexdec_blocks_english_opensesame.csv'
     - path: output/experiments/en_lexdec_blocks_english_opensesame.csv
     - rows: NA
     - md5: 2f7351bc8df496f4eb354857d7c5d4a9
-- **2026-11-02 21:28:39.988888**: wrote 'en_lexdec_blocks_english_opensesame_text.csv'
+- **2026-12-24 19:34:12.35018**: wrote 'en_lexdec_blocks_english_opensesame_text.csv'
     - path: output/experiments/en_lexdec_blocks_english_opensesame_text.csv
     - rows: NA
     - md5: 2bb1b612e8a2cece78e53c81c07202b5
-- **2026-11-02 21:28:40.453876**: wrote 'en_lexdec_blocks_english_datasheet_R.json'
+- **2026-12-24 19:34:12.640579**: wrote 'en_lexdec_blocks_english_datasheet_R.json'
     - path: output/reports/en_lexdec_blocks_english_datasheet_R.json
     - rows: NA
-    - md5: 6df45792bffd34fcfe1d481d7c356a7f
-- **2026-11-02 21:28:40.454226**: wrote 'en_lexdec_blocks_english_datasheet_R.md'
+    - md5: 98e54815063e7939da386bc70b55393b
+- **2026-12-24 19:34:12.644519**: wrote 'en_lexdec_blocks_english_datasheet_R.md'
     - path: output/reports/en_lexdec_blocks_english_datasheet_R.md
     - rows: NA
-    - md5: 4d14c856608a0c1c6aac9a974feda58b
+    - md5: a28343cf1c369dd655498f234e830228

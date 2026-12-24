@@ -1,6 +1,6 @@
 # Materials datasheet — en_rastle_repro (english)
 
-*lexsync datasheet v1.2; python engine.*
+*lexsync datasheet v1.3; python engine.*
 
 ## Provenance
 

@@ -1,5 +1,5 @@
 {
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "design": {
     "name": "es_lexdec",
     "language": "spanish",
@@ -209,7 +209,7 @@
     },
     {
       "file": "output/experiments/es_lexdec_spanish.html",
-      "sha256": "d68f911c02ada82522f88184bc2b0e0b02d4d94373be6ef39a81ee52779621c3"
+      "sha256": "95b8222fa4654e20a5947f19c19d0d42992923b5d671c59e3b2046d2066ec28e"
     },
     {
       "file": "output/experiments/es_lexdec_spanish_psychopy.csv",

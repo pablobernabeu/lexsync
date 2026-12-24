@@ -283,7 +283,8 @@
         // The item's `answer` column holds the KEY that is correct, so scoring is a
         // string comparison. jsPsych records the pressed key on the preceding response
         // trial, so the verdict is computed when this screen is built, from the data
-        // store rather than from a variable threaded through the loop.
+        // store rather than from a variable threaded through the loop. lexsync writes
+        // all three texts into the event, and an empty one shows nothing.
         timeline.push({
           type: jsPsychHtmlKeyboardResponse,
           choices: "NO_KEYS",
@@ -293,9 +294,9 @@
               .last(1).values();
             const pressed = scored.length ? scored[0].response : null;
             const text = (pressed === null || pressed === undefined)
-              ? (ev.no_response || "Too slow")
+              ? ev.no_response
               : (String(pressed) === answerKey(trial[ev.answer])
-                 ? (ev.correct || "Correct") : (ev.incorrect || "Incorrect"));
+                 ? ev.correct : ev.incorrect);
             return stim(text);
           },
           data: Object.assign({}, trial, { lexsync_event: "feedback" })

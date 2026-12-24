@@ -1,5 +1,5 @@
 {
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "design": {
     "name": "en_richdim",
     "language": "english",
@@ -262,7 +262,7 @@
     },
     {
       "file": "output/experiments/en_richdim_english.html",
-      "sha256": "804a9245191fd10504c630a36be9dce7df380913c13b3c7962d342ae4c15ef16"
+      "sha256": "6ec51ad805ecf3c2cdd5546fd8d564ee6bd86f9826acf80e413f3e3e35a2caaf"
     },
     {
       "file": "output/experiments/en_richdim_english_psychopy.csv",

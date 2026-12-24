@@ -1,23 +1,23 @@
-{"time":"2026-11-02 21:29:02.926035","message":"lexsync: the design gives no `instructions` and its language is 'spanish', so the experiments show lexsync's instructions in English; give `instructions` in the participants' language.","data":null}
-{"time":"2026-11-02 21:29:02.926182","message":"lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a factorial design mean, so the experiments only name the keys; give `instructions` that say what each key means.","data":null}
-{"time":"2026-11-02 21:29:02.926371","message":"loading lexicon 'corpora/derived/es_gender.csv'","data":null}
-{"time":"2026-11-02 21:29:03.088463","message":"lexicon loaded: 10185 words","data":{"words":10185}}
-{"time":"2026-11-02 21:29:03.101264","message":"pool after filters: 9294 words","data":{"pool":9294}}
-{"time":"2026-11-02 21:29:03.163646","message":"matched 96 items across 2 conditions","data":{"conditions":"feminine, masculine"}}
-{"time":"2026-11-02 21:29:03.271222","message":"equivalence masculine vs feminine on 'length': d = 0.00 [-0.34, 0.34], TOST p = 0.008 (equivalent)","data":null}
-{"time":"2026-11-02 21:29:03.271602","message":"equivalence masculine vs feminine on 'frequency': d = 0.02 [-0.32, 0.36], TOST p = 0.010 (equivalent)","data":null}
-{"time":"2026-11-02 21:29:03.27191","message":"equivalence masculine vs feminine on 'n_density': d = 0.15 [-0.19, 0.49], TOST p = 0.043 (equivalent)","data":null}
-{"time":"2026-11-02 21:29:03.272238","message":"equivalence masculine vs feminine on 'old20': d = -0.01 [-0.35, 0.32], TOST p = 0.010 (equivalent)","data":null}
-{"time":"2026-11-02 21:29:03.272536","message":"equivalence masculine vs feminine on 'n_syllables': d = 0.13 [-0.21, 0.47], TOST p = 0.036 (equivalent)","data":null}
-{"time":"2026-11-02 21:29:03.27283","message":"equivalence masculine vs feminine on 'bigram_freq': d = 0.23 [-0.10, 0.57], TOST p = 0.099 (not shown equivalent)","data":null}
-{"time":"2026-11-02 21:29:03.297864","message":"wrote 'es_gender_repro_spanish_stimuli_R.csv'","data":{"path":"output/stimuli/es_gender_repro_spanish_stimuli_R.csv","rows":96,"md5":"fb913d59159b8ff0f28e2500e37293cc"}}
-{"time":"2026-11-02 21:29:03.302354","message":"wrote 'es_gender_repro_spanish_descriptives_R.csv'","data":{"path":"output/reports/es_gender_repro_spanish_descriptives_R.csv","rows":12,"md5":"6a7606491f66d8e7edc9d01c9c68d60c"}}
-{"time":"2026-11-02 21:29:03.30575","message":"wrote 'es_gender_repro_spanish_comparisons_R.csv'","data":{"path":"output/reports/es_gender_repro_spanish_comparisons_R.csv","rows":6,"md5":"616802681caa63a66084ad9584dbc44c"}}
-{"time":"2026-11-02 21:29:03.491852","message":"wrote 'es_gender_repro_spanish_psychopy.py'","data":{"path":"output/experiments/es_gender_repro_spanish_psychopy.py","rows":"NA","md5":"08e7085f3103aa681ec8cfd8db8b986c"}}
-{"time":"2026-11-02 21:29:03.492344","message":"wrote 'es_gender_repro_spanish.osexp'","data":{"path":"output/experiments/es_gender_repro_spanish.osexp","rows":"NA","md5":"756d79875c16731491313da0524ce791"}}
-{"time":"2026-11-02 21:29:03.492668","message":"wrote 'es_gender_repro_spanish.html'","data":{"path":"output/experiments/es_gender_repro_spanish.html","rows":"NA","md5":"06a74d5c5b082132859e69acb1132936"}}
-{"time":"2026-11-02 21:29:03.49304","message":"wrote 'es_gender_repro_spanish_psychopy.csv'","data":{"path":"output/experiments/es_gender_repro_spanish_psychopy.csv","rows":"NA","md5":"0eb63319194528c0c179c3b153236aa8"}}
-{"time":"2026-11-02 21:29:03.493341","message":"wrote 'es_gender_repro_spanish_opensesame.csv'","data":{"path":"output/experiments/es_gender_repro_spanish_opensesame.csv","rows":"NA","md5":"84fe9dd521f4209376f827234a0b89d1"}}
-{"time":"2026-11-02 21:29:03.493633","message":"wrote 'es_gender_repro_spanish_opensesame_text.csv'","data":{"path":"output/experiments/es_gender_repro_spanish_opensesame_text.csv","rows":"NA","md5":"6e3f3663c8f25af2fba15f45cb5c3ccc"}}
-{"time":"2026-11-02 21:29:03.552972","message":"wrote 'es_gender_repro_spanish_datasheet_R.json'","data":{"path":"output/reports/es_gender_repro_spanish_datasheet_R.json","rows":"NA","md5":"2b48ac4865255e1eaa016749b7ee744d"}}
-{"time":"2026-11-02 21:29:03.553334","message":"wrote 'es_gender_repro_spanish_datasheet_R.md'","data":{"path":"output/reports/es_gender_repro_spanish_datasheet_R.md","rows":"NA","md5":"edea94f82696c9aa80412e2b01c1c482"}}
+{"time":"2026-12-24 19:34:53.139095","message":"lexsync: the design gives no `instructions` and its language is 'spanish', so the experiments show lexsync's instructions in English; give `instructions` in the participants' language.","data":null}
+{"time":"2026-12-24 19:34:53.139851","message":"lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a factorial design mean, so the experiments only name the keys; give `instructions` that say what each key means.","data":null}
+{"time":"2026-12-24 19:34:53.140564","message":"loading lexicon 'corpora/derived/es_gender.csv'","data":null}
+{"time":"2026-12-24 19:34:53.39919","message":"lexicon loaded: 10185 words","data":{"words":10185}}
+{"time":"2026-12-24 19:34:53.406092","message":"pool after filters: 9294 words","data":{"pool":9294}}
+{"time":"2026-12-24 19:34:53.480049","message":"matched 96 items across 2 conditions","data":{"conditions":"feminine, masculine"}}
+{"time":"2026-12-24 19:34:53.619431","message":"equivalence masculine vs feminine on 'length': d = 0.00 [-0.34, 0.34], TOST p = 0.008 (equivalent)","data":null}
+{"time":"2026-12-24 19:34:53.621393","message":"equivalence masculine vs feminine on 'frequency': d = 0.02 [-0.32, 0.36], TOST p = 0.010 (equivalent)","data":null}
+{"time":"2026-12-24 19:34:53.623097","message":"equivalence masculine vs feminine on 'n_density': d = 0.15 [-0.19, 0.49], TOST p = 0.043 (equivalent)","data":null}
+{"time":"2026-12-24 19:34:53.624721","message":"equivalence masculine vs feminine on 'old20': d = -0.01 [-0.35, 0.32], TOST p = 0.010 (equivalent)","data":null}
+{"time":"2026-12-24 19:34:53.626269","message":"equivalence masculine vs feminine on 'n_syllables': d = 0.13 [-0.21, 0.47], TOST p = 0.036 (equivalent)","data":null}
+{"time":"2026-12-24 19:34:53.627811","message":"equivalence masculine vs feminine on 'bigram_freq': d = 0.23 [-0.10, 0.57], TOST p = 0.099 (not shown equivalent)","data":null}
+{"time":"2026-12-24 19:34:53.659498","message":"wrote 'es_gender_repro_spanish_stimuli_R.csv'","data":{"path":"output/stimuli/es_gender_repro_spanish_stimuli_R.csv","rows":96,"md5":"fb913d59159b8ff0f28e2500e37293cc"}}
+{"time":"2026-12-24 19:34:53.673506","message":"wrote 'es_gender_repro_spanish_descriptives_R.csv'","data":{"path":"output/reports/es_gender_repro_spanish_descriptives_R.csv","rows":12,"md5":"6a7606491f66d8e7edc9d01c9c68d60c"}}
+{"time":"2026-12-24 19:34:53.688123","message":"wrote 'es_gender_repro_spanish_comparisons_R.csv'","data":{"path":"output/reports/es_gender_repro_spanish_comparisons_R.csv","rows":6,"md5":"616802681caa63a66084ad9584dbc44c"}}
+{"time":"2026-12-24 19:34:53.754159","message":"wrote 'es_gender_repro_spanish_psychopy.py'","data":{"path":"output/experiments/es_gender_repro_spanish_psychopy.py","rows":"NA","md5":"08e7085f3103aa681ec8cfd8db8b986c"}}
+{"time":"2026-12-24 19:34:53.756188","message":"wrote 'es_gender_repro_spanish.osexp'","data":{"path":"output/experiments/es_gender_repro_spanish.osexp","rows":"NA","md5":"756d79875c16731491313da0524ce791"}}
+{"time":"2026-12-24 19:34:53.75757","message":"wrote 'es_gender_repro_spanish.html'","data":{"path":"output/experiments/es_gender_repro_spanish.html","rows":"NA","md5":"49e0e19b7a0849f6ef189786a0a9da9d"}}
+{"time":"2026-12-24 19:34:53.789095","message":"wrote 'es_gender_repro_spanish_psychopy.csv'","data":{"path":"output/experiments/es_gender_repro_spanish_psychopy.csv","rows":"NA","md5":"0eb63319194528c0c179c3b153236aa8"}}
+{"time":"2026-12-24 19:34:53.791005","message":"wrote 'es_gender_repro_spanish_opensesame.csv'","data":{"path":"output/experiments/es_gender_repro_spanish_opensesame.csv","rows":"NA","md5":"84fe9dd521f4209376f827234a0b89d1"}}
+{"time":"2026-12-24 19:34:53.792891","message":"wrote 'es_gender_repro_spanish_opensesame_text.csv'","data":{"path":"output/experiments/es_gender_repro_spanish_opensesame_text.csv","rows":"NA","md5":"6e3f3663c8f25af2fba15f45cb5c3ccc"}}
+{"time":"2026-12-24 19:34:53.938591","message":"wrote 'es_gender_repro_spanish_datasheet_R.json'","data":{"path":"output/reports/es_gender_repro_spanish_datasheet_R.json","rows":"NA","md5":"4f1917322f9207f8914f3c0a2b77263c"}}
+{"time":"2026-12-24 19:34:53.943033","message":"wrote 'es_gender_repro_spanish_datasheet_R.md'","data":{"path":"output/reports/es_gender_repro_spanish_datasheet_R.md","rows":"NA","md5":"a6bc87371686d91f62115e83cdd66e8b"}}

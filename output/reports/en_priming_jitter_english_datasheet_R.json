@@ -1,5 +1,5 @@
 {
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "design": {
     "name": "en_priming_jitter",
     "language": "english",
@@ -128,7 +128,7 @@
     },
     {
       "file": "output/experiments/en_priming_jitter_english.html",
-      "sha256": "3506de8a4cffbd2b14b60a1a3762152004538ea07c46ab9958126e203a2edfe8"
+      "sha256": "62c87877c0fa96cbe0c8f8cd010b0aca26349c01d4a0934a75f862cebd5a1ada"
     },
     {
       "file": "output/experiments/en_priming_jitter_english_psychopy.csv",

@@ -1,5 +1,5 @@
 {
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "design": {
     "name": "en_andrews_repro",
     "language": "english",
@@ -708,7 +708,7 @@
     },
     {
       "file": "output/experiments/en_andrews_repro_english.html",
-      "sha256": "e7ac20eb2ba6af377c5e890d21cd65aed97a6d6fb43f3342d79a1962cc21c6c7"
+      "sha256": "36adfd7562a4db2cc1382c3f3112f20980f68b5e44ae6862bc135608dd50831b"
     },
     {
       "file": "output/experiments/en_andrews_repro_english_psychopy.csv",

@@ -27,7 +27,7 @@
     },
     {
       "file": "output/experiments/es_gender_repro_spanish.html",
-      "sha256": "191ef0dd8229886bcab00da3d23da8850d59c0254d7e4f48cf5db52f270e0178"
+      "sha256": "eed85c0b1acbd40e878b70520f63b9cd8247fda3c1955d61be8082c172ea5b66"
     },
     {
       "file": "output/experiments/es_gender_repro_spanish_psychopy.csv",
@@ -126,7 +126,7 @@
     "stimuli_file": "output/stimuli/es_gender_repro_spanish_stimuli_py.csv",
     "stimuli_sha256": "ffd50635e93d6e6cd5904efbf53bdada3b05170674ad1d938342df315e21d3a4"
   },
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "materials_source": {
     "path": "corpora/derived/es_gender.csv",
     "provenance": "wordfreq (Speer, 2022), data CC BY-SA 4.0; full corpus licence and citation at https://github.com/pablobernabeu/lexsync/blob/main/corpora/ATTRIBUTION.md",

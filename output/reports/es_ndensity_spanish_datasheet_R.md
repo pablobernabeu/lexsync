@@ -1,6 +1,6 @@
 # Materials datasheet -- es_ndensity (spanish)
 
-*lexsync datasheet v1.2; R engine.*
+*lexsync datasheet v1.3; R engine.*
 
 ## Provenance
 

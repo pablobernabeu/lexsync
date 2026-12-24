@@ -1,5 +1,5 @@
 {
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "design": {
     "name": "es_gender_repro",
     "language": "spanish",
@@ -255,7 +255,7 @@
     },
     {
       "file": "output/experiments/es_gender_repro_spanish.html",
-      "sha256": "191ef0dd8229886bcab00da3d23da8850d59c0254d7e4f48cf5db52f270e0178"
+      "sha256": "eed85c0b1acbd40e878b70520f63b9cd8247fda3c1955d61be8082c172ea5b66"
     },
     {
       "file": "output/experiments/es_gender_repro_spanish_psychopy.csv",

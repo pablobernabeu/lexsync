@@ -1,8 +1,8 @@
 # lexsync run log: en_richdim
 
 - Engine: R 4.6.1
-- Started: 2026-11-02 21:28:58.164551
-- Finished: 2026-11-02 21:29:00.04673
+- Started: 2026-12-24 19:34:47.352754
+- Finished: 2026-12-24 19:34:49.938654
 
 ## Run metadata
 
@@ -16,66 +16,66 @@
 
 ## Steps
 
-- **2026-11-02 21:28:58.165443**: lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a factorial design mean, so the experiments only name the keys; give `instructions` that say what each key means.
-- **2026-11-02 21:28:58.165615**: loading lexicon 'corpora/derived/en_v2.csv'
-- **2026-11-02 21:28:59.038708**: lexicon loaded: 30000 words
+- **2026-12-24 19:34:47.355286**: lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a factorial design mean, so the experiments only name the keys; give `instructions` that say what each key means.
+- **2026-12-24 19:34:47.356057**: loading lexicon 'corpora/derived/en_v2.csv'
+- **2026-12-24 19:34:48.440675**: lexicon loaded: 30000 words
     - words: 30000
-- **2026-11-02 21:28:59.043321**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
+- **2026-12-24 19:34:48.450966**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
     - exclude_words: config/exclude_en_demo.txt
     - sha256: cac9f88fb86fa6d0e6dbabc287c9ebb782100d071eeded13eb812584b9d41e9f
     - n_removed: 53
-- **2026-11-02 21:28:59.051212**: pool after filters: 8597 words
+- **2026-12-24 19:34:48.509268**: pool after filters: 8597 words
     - pool: 8597
-- **2026-11-02 21:28:59.051406**: computing bigram frequency (phonotactic-probability proxy)
-- **2026-11-02 21:28:59.6548**: matched 120 items across 2 conditions
+- **2026-12-24 19:34:48.510435**: computing bigram frequency (phonotactic-probability proxy)
+- **2026-12-24 19:34:49.514044**: matched 120 items across 2 conditions
     - conditions: high_frequency, low_frequency
-- **2026-11-02 21:28:59.678086**: equivalence low_frequency vs high_frequency on 'length': d = 0.00 [-0.30, 0.30], TOST p = 0.004 (equivalent)
-- **2026-11-02 21:28:59.678452**: equivalence low_frequency vs high_frequency on 'frequency': d = 5.56 [4.89, 6.22], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:59.678771**: equivalence low_frequency vs high_frequency on 'n_density': d = -0.13 [-0.43, 0.17], TOST p = 0.022 (equivalent)
-- **2026-11-02 21:28:59.679079**: equivalence low_frequency vs high_frequency on 'old20': d = -0.07 [-0.37, 0.23], TOST p = 0.010 (equivalent)
-- **2026-11-02 21:28:59.679404**: equivalence low_frequency vs high_frequency on 'n_syllables': d = 0.02 [-0.28, 0.32], TOST p = 0.005 (equivalent)
-- **2026-11-02 21:28:59.679703**: equivalence low_frequency vs high_frequency on 'bigram_freq': d = 0.02 [-0.28, 0.33], TOST p = 0.005 (equivalent)
-- **2026-11-02 21:28:59.709953**: wrote 'en_richdim_english_stimuli_R.csv'
+- **2026-12-24 19:34:49.553451**: equivalence low_frequency vs high_frequency on 'length': d = 0.00 [-0.30, 0.30], TOST p = 0.004 (equivalent)
+- **2026-12-24 19:34:49.554535**: equivalence low_frequency vs high_frequency on 'frequency': d = 5.56 [4.89, 6.22], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:34:49.555419**: equivalence low_frequency vs high_frequency on 'n_density': d = -0.13 [-0.43, 0.17], TOST p = 0.022 (equivalent)
+- **2026-12-24 19:34:49.556483**: equivalence low_frequency vs high_frequency on 'old20': d = -0.07 [-0.37, 0.23], TOST p = 0.010 (equivalent)
+- **2026-12-24 19:34:49.557599**: equivalence low_frequency vs high_frequency on 'n_syllables': d = 0.02 [-0.28, 0.32], TOST p = 0.005 (equivalent)
+- **2026-12-24 19:34:49.558521**: equivalence low_frequency vs high_frequency on 'bigram_freq': d = 0.02 [-0.28, 0.33], TOST p = 0.005 (equivalent)
+- **2026-12-24 19:34:49.596849**: wrote 'en_richdim_english_stimuli_R.csv'
     - path: output/stimuli/en_richdim_english_stimuli_R.csv
     - rows: 120
     - md5: c91057197226d449b407d11cbad842ec
-- **2026-11-02 21:28:59.714569**: wrote 'en_richdim_english_descriptives_R.csv'
+- **2026-12-24 19:34:49.6126**: wrote 'en_richdim_english_descriptives_R.csv'
     - path: output/reports/en_richdim_english_descriptives_R.csv
     - rows: 12
     - md5: 43550dcba20992170506aa9212065cf5
-- **2026-11-02 21:28:59.718004**: wrote 'en_richdim_english_comparisons_R.csv'
+- **2026-12-24 19:34:49.625002**: wrote 'en_richdim_english_comparisons_R.csv'
     - path: output/reports/en_richdim_english_comparisons_R.csv
     - rows: 6
     - md5: 7f75c26160216125137214f43601aa2b
-- **2026-11-02 21:28:59.937448**: wrote 'en_richdim_english_psychopy.py'
+- **2026-12-24 19:34:49.722398**: wrote 'en_richdim_english_psychopy.py'
     - path: output/experiments/en_richdim_english_psychopy.py
     - rows: NA
     - md5: 9e072cd8ea62351426132216098524e9
-- **2026-11-02 21:28:59.937876**: wrote 'en_richdim_english.osexp'
+- **2026-12-24 19:34:49.724123**: wrote 'en_richdim_english.osexp'
     - path: output/experiments/en_richdim_english.osexp
     - rows: NA
     - md5: 113ca1a9575cbd027b18605f65577212
-- **2026-11-02 21:28:59.938218**: wrote 'en_richdim_english.html'
+- **2026-12-24 19:34:49.726377**: wrote 'en_richdim_english.html'
     - path: output/experiments/en_richdim_english.html
     - rows: NA
-    - md5: fa957d8d4e50dfd70c38cad9afd64820
-- **2026-11-02 21:28:59.938596**: wrote 'en_richdim_english_psychopy.csv'
+    - md5: 4e2acc9b23063fc05995706426e43858
+- **2026-12-24 19:34:49.751195**: wrote 'en_richdim_english_psychopy.csv'
     - path: output/experiments/en_richdim_english_psychopy.csv
     - rows: NA
     - md5: 15c3ec229ea2f235ea71993ff5884d51
-- **2026-11-02 21:28:59.938897**: wrote 'en_richdim_english_opensesame.csv'
+- **2026-12-24 19:34:49.752648**: wrote 'en_richdim_english_opensesame.csv'
     - path: output/experiments/en_richdim_english_opensesame.csv
     - rows: NA
     - md5: 688d6883920616305069d8117f36a179
-- **2026-11-02 21:28:59.939194**: wrote 'en_richdim_english_opensesame_text.csv'
+- **2026-12-24 19:34:49.753916**: wrote 'en_richdim_english_opensesame_text.csv'
     - path: output/experiments/en_richdim_english_opensesame_text.csv
     - rows: NA
     - md5: cb591bc0fa64c110771aa5242b43bc7b
-- **2026-11-02 21:29:00.045802**: wrote 'en_richdim_english_datasheet_R.json'
+- **2026-12-24 19:34:49.928929**: wrote 'en_richdim_english_datasheet_R.json'
     - path: output/reports/en_richdim_english_datasheet_R.json
     - rows: NA
-    - md5: 8c624ffdba7441d3ce7c0a8b179c380c
-- **2026-11-02 21:29:00.046166**: wrote 'en_richdim_english_datasheet_R.md'
+    - md5: 773af95fe23c5e4e57b4ba865069ee24
+- **2026-12-24 19:34:49.932772**: wrote 'en_richdim_english_datasheet_R.md'
     - path: output/reports/en_richdim_english_datasheet_R.md
     - rows: NA
-    - md5: fff0d5d230018b06f6de50ec50237955
+    - md5: d596028998b2c01e53a07947c4a4dcbb

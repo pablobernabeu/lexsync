@@ -1,8 +1,8 @@
 # lexsync run log: en_resample
 
 - Engine: R 4.6.1
-- Started: 2026-11-02 21:28:55.847961
-- Finished: 2026-11-02 21:28:58.149449
+- Started: 2026-12-24 19:34:44.412605
+- Finished: 2026-12-24 19:34:47.330674
 
 ## Run metadata
 
@@ -16,89 +16,89 @@
 
 ## Steps
 
-- **2026-11-02 21:28:55.848841**: lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a factorial design mean, so the experiments only name the keys; give `instructions` that say what each key means.
-- **2026-11-02 21:28:55.848995**: loading lexicon 'corpora/derived/en_v2.csv'
-- **2026-11-02 21:28:56.642405**: lexicon loaded: 30000 words
+- **2026-12-24 19:34:44.416241**: lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a factorial design mean, so the experiments only name the keys; give `instructions` that say what each key means.
+- **2026-12-24 19:34:44.417332**: loading lexicon 'corpora/derived/en_v2.csv'
+- **2026-12-24 19:34:45.605084**: lexicon loaded: 30000 words
     - words: 30000
-- **2026-11-02 21:28:56.680522**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
+- **2026-12-24 19:34:45.611747**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
     - exclude_words: config/exclude_en_demo.txt
     - sha256: cac9f88fb86fa6d0e6dbabc287c9ebb782100d071eeded13eb812584b9d41e9f
     - n_removed: 53
-- **2026-11-02 21:28:56.687604**: pool after filters: 8597 words
+- **2026-12-24 19:34:45.659176**: pool after filters: 8597 words
     - pool: 8597
-- **2026-11-02 21:28:57.277964**: resampled 3 disjoint matched sets (240 items total)
+- **2026-12-24 19:34:46.600254**: resampled 3 disjoint matched sets (240 items total)
     - conditions: high_frequency, low_frequency
-- **2026-11-02 21:28:57.443736**: equivalence low_frequency vs high_frequency on 'length': d = 0.06 [-0.15, 0.27], TOST p = 0.000 (equivalent)
-- **2026-11-02 21:28:57.444126**: equivalence low_frequency vs high_frequency on 'frequency': d = 5.44 [4.98, 5.90], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:57.444466**: equivalence low_frequency vs high_frequency on 'n_density': d = 0.03 [-0.18, 0.25], TOST p = 0.000 (equivalent)
-- **2026-11-02 21:28:57.44478**: equivalence low_frequency vs high_frequency on 'old20': d = 0.04 [-0.17, 0.26], TOST p = 0.000 (equivalent)
-- **2026-11-02 21:28:57.44514**: equivalence low_frequency vs high_frequency on 'n_syllables': d = 0.08 [-0.14, 0.29], TOST p = 0.001 (equivalent)
-- **2026-11-02 21:28:57.445454**: equivalence low_frequency vs high_frequency on 'bigram_freq': d = 0.10 [-0.11, 0.32], TOST p = 0.001 (equivalent)
-- **2026-11-02 21:28:57.505695**: wrote 'en_resample_english_stimuli_R.csv'
+- **2026-12-24 19:34:46.790244**: equivalence low_frequency vs high_frequency on 'length': d = 0.06 [-0.15, 0.27], TOST p = 0.000 (equivalent)
+- **2026-12-24 19:34:46.791939**: equivalence low_frequency vs high_frequency on 'frequency': d = 5.44 [4.98, 5.90], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:34:46.793357**: equivalence low_frequency vs high_frequency on 'n_density': d = 0.03 [-0.18, 0.25], TOST p = 0.000 (equivalent)
+- **2026-12-24 19:34:46.794671**: equivalence low_frequency vs high_frequency on 'old20': d = 0.04 [-0.17, 0.26], TOST p = 0.000 (equivalent)
+- **2026-12-24 19:34:46.795999**: equivalence low_frequency vs high_frequency on 'n_syllables': d = 0.08 [-0.14, 0.29], TOST p = 0.001 (equivalent)
+- **2026-12-24 19:34:46.797211**: equivalence low_frequency vs high_frequency on 'bigram_freq': d = 0.10 [-0.11, 0.32], TOST p = 0.001 (equivalent)
+- **2026-12-24 19:34:46.898082**: wrote 'en_resample_english_stimuli_R.csv'
     - path: output/stimuli/en_resample_english_stimuli_R.csv
     - rows: 240
     - md5: 5d0f694b6d637eb1fb5ee4ee1dcc2584
-- **2026-11-02 21:28:57.510343**: wrote 'en_resample_english_descriptives_R.csv'
+- **2026-12-24 19:34:46.912266**: wrote 'en_resample_english_descriptives_R.csv'
     - path: output/reports/en_resample_english_descriptives_R.csv
     - rows: 12
     - md5: 8601705efb80583ee86404ec89930b8e
-- **2026-11-02 21:28:57.513803**: wrote 'en_resample_english_comparisons_R.csv'
+- **2026-12-24 19:34:46.92979**: wrote 'en_resample_english_comparisons_R.csv'
     - path: output/reports/en_resample_english_comparisons_R.csv
     - rows: 6
     - md5: 14e581ef6ea391b74345441ab4b4cdb0
-- **2026-11-02 21:28:58.036351**: wrote 'en_resample_english_psychopy.py'
+- **2026-12-24 19:34:47.124335**: wrote 'en_resample_english_psychopy.py'
     - path: output/experiments/en_resample_english_psychopy.py
     - rows: NA
     - md5: df1e4fa4fd8dcebef2becc098fee3a79
-- **2026-11-02 21:28:58.036811**: wrote 'en_resample_english_rep1_list1.osexp'
+- **2026-12-24 19:34:47.126631**: wrote 'en_resample_english_rep1_list1.osexp'
     - path: output/experiments/en_resample_english_rep1_list1.osexp
     - rows: NA
     - md5: dfbaaa8e29e62febf0ecff007ba5dccf
-- **2026-11-02 21:28:58.037131**: wrote 'en_resample_english_rep2_list1.osexp'
+- **2026-12-24 19:34:47.128512**: wrote 'en_resample_english_rep2_list1.osexp'
     - path: output/experiments/en_resample_english_rep2_list1.osexp
     - rows: NA
     - md5: 5a668d354c6dc987e9e55eff76915bc0
-- **2026-11-02 21:28:58.037446**: wrote 'en_resample_english_rep3_list1.osexp'
+- **2026-12-24 19:34:47.129529**: wrote 'en_resample_english_rep3_list1.osexp'
     - path: output/experiments/en_resample_english_rep3_list1.osexp
     - rows: NA
     - md5: 0806f33bbd474f65a1f21fa43d2dd0ed
-- **2026-11-02 21:28:58.037755**: wrote 'en_resample_english.html'
+- **2026-12-24 19:34:47.130558**: wrote 'en_resample_english.html'
     - path: output/experiments/en_resample_english.html
     - rows: NA
-    - md5: 69f3dbeb565d6d30e5843610c1ed2350
-- **2026-11-02 21:28:58.038142**: wrote 'en_resample_english_psychopy.csv'
+    - md5: 8fbc6d52aa3a81e752b461b4021b5fb5
+- **2026-12-24 19:34:47.160025**: wrote 'en_resample_english_psychopy.csv'
     - path: output/experiments/en_resample_english_psychopy.csv
     - rows: NA
     - md5: 34986297f381c0f061e5879ed334404d
-- **2026-11-02 21:28:58.038491**: wrote 'en_resample_english_rep1_list1_opensesame.csv'
+- **2026-12-24 19:34:47.161431**: wrote 'en_resample_english_rep1_list1_opensesame.csv'
     - path: output/experiments/en_resample_english_rep1_list1_opensesame.csv
     - rows: NA
     - md5: faf6c046eb12e7ff7667246f48f04c90
-- **2026-11-02 21:28:58.038785**: wrote 'en_resample_english_rep1_list1_opensesame_text.csv'
+- **2026-12-24 19:34:47.162458**: wrote 'en_resample_english_rep1_list1_opensesame_text.csv'
     - path: output/experiments/en_resample_english_rep1_list1_opensesame_text.csv
     - rows: NA
     - md5: 9e3e21d6ff566e65c292da3b9a5317d9
-- **2026-11-02 21:28:58.039075**: wrote 'en_resample_english_rep2_list1_opensesame.csv'
+- **2026-12-24 19:34:47.163438**: wrote 'en_resample_english_rep2_list1_opensesame.csv'
     - path: output/experiments/en_resample_english_rep2_list1_opensesame.csv
     - rows: NA
     - md5: 53e1c07d9d8fabfe74108fb02f263493
-- **2026-11-02 21:28:58.039362**: wrote 'en_resample_english_rep2_list1_opensesame_text.csv'
+- **2026-12-24 19:34:47.164366**: wrote 'en_resample_english_rep2_list1_opensesame_text.csv'
     - path: output/experiments/en_resample_english_rep2_list1_opensesame_text.csv
     - rows: NA
     - md5: a170c848d8ab728547a7371eb838a86e
-- **2026-11-02 21:28:58.03965**: wrote 'en_resample_english_rep3_list1_opensesame.csv'
+- **2026-12-24 19:34:47.165259**: wrote 'en_resample_english_rep3_list1_opensesame.csv'
     - path: output/experiments/en_resample_english_rep3_list1_opensesame.csv
     - rows: NA
     - md5: fff54ac32667248a70d2bbde92cbc1be
-- **2026-11-02 21:28:58.039952**: wrote 'en_resample_english_rep3_list1_opensesame_text.csv'
+- **2026-12-24 19:34:47.166224**: wrote 'en_resample_english_rep3_list1_opensesame_text.csv'
     - path: output/experiments/en_resample_english_rep3_list1_opensesame_text.csv
     - rows: NA
     - md5: 1ed11abd8ba0d2baa6120708a223d190
-- **2026-11-02 21:28:58.148469**: wrote 'en_resample_english_datasheet_R.json'
+- **2026-12-24 19:34:47.323215**: wrote 'en_resample_english_datasheet_R.json'
     - path: output/reports/en_resample_english_datasheet_R.json
     - rows: NA
-    - md5: 754529bb667bb41bdc9ad3e7009e47c7
-- **2026-11-02 21:28:58.148848**: wrote 'en_resample_english_datasheet_R.md'
+    - md5: bc2c127d36440198bd94ab6d1df7ee6d
+- **2026-12-24 19:34:47.327099**: wrote 'en_resample_english_datasheet_R.md'
     - path: output/reports/en_resample_english_datasheet_R.md
     - rows: NA
-    - md5: 5ed284c9a1c997165a730032bd2cde88
+    - md5: c26ac9af54ff5875fcfceee995f0592e

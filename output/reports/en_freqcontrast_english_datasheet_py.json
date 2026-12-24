@@ -27,7 +27,7 @@
     },
     {
       "file": "output/experiments/en_freqcontrast_english.html",
-      "sha256": "1f8dce57ce0d2de5d598c2d1c4f69ba0e7b61fe885576fe0b0d23bc08de3a473"
+      "sha256": "fefc3d0a35e5764224b17cd27435c1be3033be252f5bff23ba834909d4d11436"
     },
     {
       "file": "output/experiments/en_freqcontrast_english_psychopy.csv",
@@ -126,7 +126,7 @@
     "stimuli_file": "output/stimuli/en_freqcontrast_english_stimuli_py.csv",
     "stimuli_sha256": "8e507400b5cca733b1f4c574501ccd297d5dbf160759322df1b8c27b8b20cc82"
   },
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "materials_source": {
     "exclusions": {
       "n_listed": 53,

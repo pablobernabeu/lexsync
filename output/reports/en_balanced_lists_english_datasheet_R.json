@@ -1,5 +1,5 @@
 {
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "design": {
     "name": "en_balanced_lists",
     "language": "english",
@@ -317,7 +317,7 @@
     },
     {
       "file": "output/experiments/en_balanced_lists_english.html",
-      "sha256": "21ff51d57255ebd334bd5168b07d6a8552e335ce3ea937babc01e04d988173a2"
+      "sha256": "2fdf6078515d032619069be4921199083a0d6030ef97b3a488aca2725efd0596"
     },
     {
       "file": "output/experiments/en_balanced_lists_english_psychopy.csv",

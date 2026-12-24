@@ -27,7 +27,7 @@
     },
     {
       "file": "output/experiments/en_lexdec_wuggy_english.html",
-      "sha256": "bac556418fb4db96d051d7b91b6a637a2c708808857b995a8548ad743025ad4d"
+      "sha256": "0604209a8d84133bff21d050c24021ece7bc41024eac6cf182d9e8f4a1b64543"
     },
     {
       "file": "output/experiments/en_lexdec_wuggy_english_psychopy.csv",
@@ -101,7 +101,7 @@
     "stimuli_file": "output/stimuli/en_lexdec_wuggy_english_stimuli_py.csv",
     "stimuli_sha256": "019e72e22b6ccf522da2fb9d130deca659050a9af3128b3ce6f91acaa2e74934"
   },
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "materials_source": {
     "exclusions": {
       "n_listed": 53,

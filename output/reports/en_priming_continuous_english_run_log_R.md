@@ -1,8 +1,8 @@
 # lexsync run log: en_priming_continuous
 
 - Engine: R 4.6.1
-- Started: 2026-11-02 21:28:54.467198
-- Finished: 2026-11-02 21:28:55.442518
+- Started: 2026-12-24 19:34:41.659843
+- Finished: 2026-12-24 19:34:43.747692
 
 ## Run metadata
 
@@ -16,71 +16,71 @@
 
 ## Steps
 
-- **2026-11-02 21:28:54.468075**: lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a priming design mean, so the experiments only name the keys; give `instructions` that say what each key means.
-- **2026-11-02 21:28:54.468228**: loading items 'items/priming_pairs_en.csv'
-- **2026-11-02 21:28:54.475133**: loaded 12 items across 2 conditions
+- **2026-12-24 19:34:41.662133**: lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a priming design mean, so the experiments only name the keys; give `instructions` that say what each key means.
+- **2026-12-24 19:34:41.663288**: loading items 'items/priming_pairs_en.csv'
+- **2026-12-24 19:34:41.682879**: loaded 12 items across 2 conditions
     - conditions: related, unrelated
-- **2026-11-02 21:28:54.475405**: loading member lexicon 'corpora/derived/en_v2.csv'
-- **2026-11-02 21:28:55.294134**: joined word-level norms onto prime and target
-- **2026-11-02 21:28:55.294962**: computed relational dimensions (pair.lev, pair.overlap)
-- **2026-11-02 21:28:55.303019**: selected 8 pairs spanning 'target.frequency' (12 eligible)
+- **2026-12-24 19:34:41.683769**: loading member lexicon 'corpora/derived/en_v2.csv'
+- **2026-12-24 19:34:43.354282**: joined word-level norms onto prime and target
+- **2026-12-24 19:34:43.374752**: computed relational dimensions (pair.lev, pair.overlap)
+- **2026-12-24 19:34:43.440465**: selected 8 pairs spanning 'target.frequency' (12 eligible)
     - sets: 8
     - eligible: 12
-- **2026-11-02 21:28:55.303631**: continuous: 'target.length' correlation with the predictor r = -0.292
-- **2026-11-02 21:28:55.303951**: continuous: 'pair.overlap' correlation with the predictor r = -0.227
-- **2026-11-02 21:28:55.323919**: wrote 'en_priming_continuous_english_stimuli_R.csv'
+- **2026-12-24 19:34:43.441665**: continuous: 'target.length' correlation with the predictor r = -0.292
+- **2026-12-24 19:34:43.442583**: continuous: 'pair.overlap' correlation with the predictor r = -0.227
+- **2026-12-24 19:34:43.485552**: wrote 'en_priming_continuous_english_stimuli_R.csv'
     - path: output/stimuli/en_priming_continuous_english_stimuli_R.csv
     - rows: 16
     - md5: f9f26ec729d71c3cba9486bca7922460
-- **2026-11-02 21:28:55.326722**: wrote 'en_priming_continuous_english_descriptives_R.csv'
+- **2026-12-24 19:34:43.505137**: wrote 'en_priming_continuous_english_descriptives_R.csv'
     - path: output/reports/en_priming_continuous_english_descriptives_R.csv
     - rows: 3
     - md5: 1cae97ee35a1cce758b47ec9cf803b60
-- **2026-11-02 21:28:55.329392**: wrote 'en_priming_continuous_english_comparisons_R.csv'
+- **2026-12-24 19:34:43.520777**: wrote 'en_priming_continuous_english_comparisons_R.csv'
     - path: output/reports/en_priming_continuous_english_comparisons_R.csv
     - rows: 3
     - md5: 2337e1a2887f5f003bdff5f87aae74ec
-- **2026-11-02 21:28:55.400839**: wrote 'en_priming_continuous_english_psychopy.py'
+- **2026-12-24 19:34:43.617967**: wrote 'en_priming_continuous_english_psychopy.py'
     - path: output/experiments/en_priming_continuous_english_psychopy.py
     - rows: NA
     - md5: e26e1597461fb5ce5614d5e917de1797
-- **2026-11-02 21:28:55.401236**: wrote 'en_priming_continuous_english_list1.osexp'
+- **2026-12-24 19:34:43.619432**: wrote 'en_priming_continuous_english_list1.osexp'
     - path: output/experiments/en_priming_continuous_english_list1.osexp
     - rows: NA
     - md5: 1314282ffdf145ea68f1980fe68039e8
-- **2026-11-02 21:28:55.401618**: wrote 'en_priming_continuous_english_list2.osexp'
+- **2026-12-24 19:34:43.620646**: wrote 'en_priming_continuous_english_list2.osexp'
     - path: output/experiments/en_priming_continuous_english_list2.osexp
     - rows: NA
     - md5: 4e13a107d66cf310342dab807d9f329d
-- **2026-11-02 21:28:55.402007**: wrote 'en_priming_continuous_english.html'
+- **2026-12-24 19:34:43.621794**: wrote 'en_priming_continuous_english.html'
     - path: output/experiments/en_priming_continuous_english.html
     - rows: NA
-    - md5: c46b8f3c8f002739f54c0ddd4f178c39
-- **2026-11-02 21:28:55.402352**: wrote 'en_priming_continuous_english_psychopy.csv'
+    - md5: e343bec53eec66f732389fa2a1a7c621
+- **2026-12-24 19:34:43.651973**: wrote 'en_priming_continuous_english_psychopy.csv'
     - path: output/experiments/en_priming_continuous_english_psychopy.csv
     - rows: NA
     - md5: 37075ba5ba8ac423190a777b28ab42e4
-- **2026-11-02 21:28:55.402654**: wrote 'en_priming_continuous_english_list1_opensesame.csv'
+- **2026-12-24 19:34:43.652903**: wrote 'en_priming_continuous_english_list1_opensesame.csv'
     - path: output/experiments/en_priming_continuous_english_list1_opensesame.csv
     - rows: NA
     - md5: f6665c70442c2cfc7db2939ba69f12e0
-- **2026-11-02 21:28:55.402952**: wrote 'en_priming_continuous_english_list1_opensesame_text.csv'
+- **2026-12-24 19:34:43.653895**: wrote 'en_priming_continuous_english_list1_opensesame_text.csv'
     - path: output/experiments/en_priming_continuous_english_list1_opensesame_text.csv
     - rows: NA
     - md5: 65933b101150b42c6bf3136068585ecd
-- **2026-11-02 21:28:55.403249**: wrote 'en_priming_continuous_english_list2_opensesame.csv'
+- **2026-12-24 19:34:43.655381**: wrote 'en_priming_continuous_english_list2_opensesame.csv'
     - path: output/experiments/en_priming_continuous_english_list2_opensesame.csv
     - rows: NA
     - md5: 5e5b668c988e0e22b58e9e0af03a80a8
-- **2026-11-02 21:28:55.403596**: wrote 'en_priming_continuous_english_list2_opensesame_text.csv'
+- **2026-12-24 19:34:43.656693**: wrote 'en_priming_continuous_english_list2_opensesame_text.csv'
     - path: output/experiments/en_priming_continuous_english_list2_opensesame_text.csv
     - rows: NA
     - md5: 54a1e29418d4dbbf64d89aa8251bbb9b
-- **2026-11-02 21:28:55.441639**: wrote 'en_priming_continuous_english_datasheet_R.json'
+- **2026-12-24 19:34:43.737814**: wrote 'en_priming_continuous_english_datasheet_R.json'
     - path: output/reports/en_priming_continuous_english_datasheet_R.json
     - rows: NA
-    - md5: b26a94eee80255ed5a41871318a1408f
-- **2026-11-02 21:28:55.442006**: wrote 'en_priming_continuous_english_datasheet_R.md'
+    - md5: f9c5d9d9ce72fb96545f7b0064e52ae5
+- **2026-12-24 19:34:43.739713**: wrote 'en_priming_continuous_english_datasheet_R.md'
     - path: output/reports/en_priming_continuous_english_datasheet_R.md
     - rows: NA
-    - md5: 373948894d707a9bb021a0f707b93c40
+    - md5: e7246878cdb867291696e5f373c7661e

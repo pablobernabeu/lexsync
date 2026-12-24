@@ -1,5 +1,5 @@
 {
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "design": {
     "name": "zh_freqcontrast",
     "language": "chinese",
@@ -243,7 +243,7 @@
     },
     {
       "file": "output/experiments/zh_freqcontrast_chinese.html",
-      "sha256": "4c696189b256c680d053ad72c889d05bbb5eb03521eac7b765f7838aa4ee4ece"
+      "sha256": "93457c4da1f124be3cda7939d0f5861a827f8e0a488c43894d6b4d1fc5c6573c"
     },
     {
       "file": "output/experiments/zh_freqcontrast_chinese_psychopy.csv",
