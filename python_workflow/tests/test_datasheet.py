@@ -58,7 +58,7 @@ def test_datasheet_structure_and_realised_control(schema):
     report = match_report(stim, ["length", "frequency", "n_density", "old20"], schema)
     ds = build_datasheet(_design(), schema, report, stim, "corpora/derived/en.csv",
                          {"stimuli": None, "experiments": {}}, 2026, engine="python")
-    assert ds["lexsync_datasheet_version"] == "1.2"
+    assert ds["lexsync_datasheet_version"] == "1.3"
     assert ds["design"]["name"] == "t"
     assert ds["reproducibility"]["seed"] == 2026
     assert "python" in ds["reproducibility"]["versions"]
@@ -140,7 +140,7 @@ def test_write_datasheet_emits_json_and_prereg(schema, tmp_path):
                          {"stimuli": None, "experiments": {}}, 2026)
     jp, mp = write_datasheet(ds, str(tmp_path / "d.json"), str(tmp_path / "d.md"))
     loaded = json.load(open(jp, encoding="utf-8"))
-    assert loaded["lexsync_datasheet_version"] == "1.2"
+    assert loaded["lexsync_datasheet_version"] == "1.3"
     md = open(mp, encoding="utf-8").read()
     assert "Pre-registration template" in md and "Materials (from the lexsync datasheet)" in md
 

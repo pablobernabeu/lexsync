@@ -115,8 +115,6 @@ from .scripting import (
 #                               control's window
 #   items.n_per_condition_realised  the items each condition holds, as {condition, n},
 #                               or {replicate, condition, n} for resampled sets
-#   items.n_items               the items an item table holds, present only for a design
-#                               whose items come from one
 #   design.n_per_condition      the request the selector applied, its default when the
 #                               design gives none
 #   presentation.response_mapping  the key each condition takes, {conditions, keys,
@@ -135,7 +133,12 @@ from .scripting import (
 #   counterbalancing.optimise.scale  the scale the balance optimiser quantised on,
 #                               present only when it is not the default, mean (whose
 #                               cost_unit names it)
-DATASHEET_VERSION = "1.2"
+#
+# 1.3 counts an item once in items.n_per_condition_realised, however many lists show it,
+# where 1.2 counted its trials, and adds one field.
+#   items.n_items               the distinct items of an item table that the stimuli hold,
+#                               present only for a design whose items come from one
+DATASHEET_VERSION = "1.3"
 
 # Datasheet labels for the pseudoword generators in generation.py, keyed by the
 # items.generation.method token. Kept character-for-character identical to
@@ -807,10 +810,12 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
     selector's default when the design gives none. ``items["n_per_condition_realised"]``
     counts the items each condition holds in ``stimuli``, per replicate for resampled
     sets, so a selection that fell short of the request under ``shortfall: allow``
-    shows it. An item is a ``set``, counted once however many lists show it. For an item
-    table, ``items["n_items"]`` counts the items the table holds. The suggested analysis
-    keys its by-item slope on the recipe that ran and adds a matched design's matched
-    dimensions that vary among its items as covariates.
+    shows it. An item is a ``set``, counted once however many lists show it. For a design
+    whose items come from a table, ``items["n_items"]`` is the number of distinct items of
+    the table that the stimuli hold, fewer than the table's own when the design selects
+    pairs from it. The suggested analysis keys its by-item slope on the recipe
+    that ran and adds a matched design's matched dimensions that vary among its items as
+    covariates.
     """
     source = _or_default((design.get("items") or {}).get("source"), "corpus")
     is_continuous = _is_continuous(design)

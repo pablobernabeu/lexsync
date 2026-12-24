@@ -73,12 +73,15 @@ no function signature changes.
   other, and R wrote 100000 as `1e+05` beside text. In Python, text beside a
   column of whole numbers stopped the run, and a practice or filler duration
   such as 33.6 ms beside whole ones became 33 ms, where R presented 34.
-- The methods paragraph gives the number of items an item table holds. It gave
-  the trials each condition has in the stimuli table, so a lexical decision on
-  80 items reported 40, and 12 priming items in four lists were reported as 24.
-  The datasheet records the number as `items.n_items`, and
-  `items.n_per_condition_realised` counts an item once however many lists show
-  it.
+- For an item table, the methods paragraph gives the number of distinct items
+  of the table that the stimuli hold. It gave the trials each condition has in
+  the stimuli table, so a lexical decision on 80 items reported 40, and 12
+  priming items in four lists were reported as 24. The datasheet records the
+  number as `items.n_items`, and `items.n_per_condition_realised` counts an item
+  once however many lists show it.
+- The datasheet's format number, `lexsync_datasheet_version`, is 1.3, because of
+  the two changes above to its `items` block. A datasheet of format 1.2 counts
+  trials in `items.n_per_condition_realised`.
 - A design or schema key with nothing after it, such as `lists:` or
   `timeout_ms:`, takes its default in Python, as it does in R and as a key left
   out does in both. Python stopped with a `TypeError` or an error about the value

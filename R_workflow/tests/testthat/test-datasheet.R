@@ -28,7 +28,7 @@ test_that("datasheet captures structure and realised control", {
   report <- match_report(stim, c("length", "frequency", "n_density", "old20"), schema)
   ds <- build_datasheet(ds_design(), schema, report, stim, "x.csv",
                         list(stimuli = NULL, experiments = list()), 2026, engine = "R")
-  expect_identical(ds$lexsync_datasheet_version, "1.2")
+  expect_identical(ds$lexsync_datasheet_version, "1.3")
   expect_equal(ds$reproducibility$seed, 2026)
   roles <- stats::setNames(vapply(ds$realised_control, function(r) r$role, character(1)),
                            vapply(ds$realised_control, function(r) r$dimension, character(1)))
@@ -138,7 +138,7 @@ test_that("methods paragraph reads naturally and prereg template is emitted", {
   out <- tempfile("ds"); dir.create(out)
   paths <- write_datasheet(ds, file.path(out, "d.json"), file.path(out, "d.md"))
   loaded <- jsonlite::fromJSON(paths[1], simplifyVector = FALSE)
-  expect_identical(loaded$lexsync_datasheet_version, "1.2")
+  expect_identical(loaded$lexsync_datasheet_version, "1.3")
   md <- paste(readLines(paths[2], warn = FALSE), collapse = "\n")
   expect_true(grepl("Pre-registration template", md, fixed = TRUE))
 })

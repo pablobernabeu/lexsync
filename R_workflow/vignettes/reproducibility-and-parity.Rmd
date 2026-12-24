@@ -554,8 +554,8 @@ recipe that ran, the lists the stimuli table holds and the trials each list give
 each condition, and it says whether a Latin-square rotation is complete. How many
 items there are is in `items`, whose `n_per_condition_realised` counts the items
 each condition holds, per replicate for resampled sets. An item is counted once,
-however many lists show it. For an item table, `n_items` gives the number of items
-the table holds, which the methods paragraph states. The request the selector
+however many lists show it. For an item table, `n_items` gives the number of
+distinct items of the table that the stimuli hold. The request the selector
 applied is `design$n_per_condition`, the selector's default when the design gives
 none.
 
