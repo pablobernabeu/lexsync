@@ -487,8 +487,9 @@ the two engines on the same assignment and stops list 1 being favoured for being
 It is off by default, and the default will not change. Switching it on changes which items a
 participant sees, so it has to be a design decision, and a package upgrade must never make that
 change for a study already running. It is rejected on a Latin-square design, where every item
-already appears in every list and the lists are balanced on the items by construction.
-`balance_lists` runs the search alone if you want the assignment without applying it.
+already appears in every list and the lists are balanced on the items by construction. With
+`resample`, each replicate is balanced on its own, and the imbalance reported is the sum over the
+replicates. `balance_lists` runs the search alone if you want the assignment without applying it.
 `config/design_en_balanced_lists.yaml` is the worked example.
 
 Each dimension is counted in a unit of its own before the totals are compared. By default, the unit
@@ -498,7 +499,8 @@ in `config/design_en_balanced_lists.yaml` it counts for least of the four dimens
 Zipf - 3, it would move 22 of the 40 item sets to another list. `counterbalance.scale: mad` counts
 each dimension's deviations from its mean in units of its mean absolute deviation. The values are
 rounded to hundredths first, so adding a constant that is a whole number of hundredths leaves the
-lists as they were. The default stays `mean` so that a study already running keeps its lists, and
+lists as they were. When the mean absolute deviation is below one hundredth, as for a bigram
+frequency, the rounding is finer. The default stays `mean` so that a study already running keeps its lists, and
 under `mad` the datasheet and the Methods text name the scale.
 
 `participant_table` allocates participants to the cells of any crossed factors, cycling through the

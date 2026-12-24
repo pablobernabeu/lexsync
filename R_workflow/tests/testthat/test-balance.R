@@ -271,6 +271,64 @@ test_that("the mad quantiser arithmetic is pinned across engines", {
   }
 })
 
+test_that("under mad, a dimension of small values counts", {
+  # A bigram frequency, whose mean absolute deviation is below one hundredth. A grid of
+  # 10^-5 gives a unit of 100, and the first grid tried, of 10^-2, gives 0. Pinned
+  # identically in test_balance.py.
+  expect_identical(lexsync:::.quantise_dim(c(0.001, 0.0025, 0.0040, 0.0015), "x", "mad"),
+                   c(-125000, 25000, 175000, -75000))
+  # The unit is also 0 when the mean absolute deviation is a little more than one hundredth
+  # and most values are equal. Such a dimension keeps its values.
+  expect_identical(lexsync:::.quantise_dim(c(rep(0, 9), 0.06), "x", "mad"),
+                   c(rep(0, 9), 600000))
+  stim <- bal_mk()
+  stim$bigram_freq <- 0.001 * stim$set
+  d <- bal_design()
+  d$counterbalance$scale <- "mad"
+  d$counterbalance$balance_on <- list("bigram_freq")
+  small <- balance_lists(stim, d, bal_schema)
+  expect_gt(small$report$cost_before, 0)
+  expect_lt(small$report$cost_after, small$report$cost_before)
+  # The unit of measurement decides nothing: thousandths and wholes give the same lists.
+  stim$bigram_freq <- as.numeric(stim$set)
+  expect_identical(balance_lists(stim, d, bal_schema)$list_of_set, small$list_of_set)
+})
+
+test_that("each replicate is balanced on its own", {
+  # Two item samples whose lengths run in opposite directions. Their sum is flat, so one
+  # map for both had nothing to balance and left each replicate as the rank deal had it.
+  sets <- 1:8
+  stim <- do.call(rbind, lapply(1:2, function(r) {
+    data.frame(word = sprintf("r%ds%d", r, sets), set = sets, condition = "hi",
+               replicate = r, length = if (r == 1L) sets else 9L - sets,
+               stringsAsFactors = FALSE)
+  }))
+  d <- list(name = "b", language = "english",
+            counterbalance = list(lists = 2L, optimise = TRUE, balance_on = list("length")))
+  res <- balance_lists(stim, d, bal_schema)
+  alone <- lapply(1:2, function(r) {
+    balance_lists(stim[stim$replicate == r, names(stim) != "replicate"], d, bal_schema)
+  })
+  expect_identical(res$list_of_set, list("1" = alone[[1]]$list_of_set,
+                                         "2" = alone[[2]]$list_of_set))
+  for (k in c("cost_before", "cost_after", "n_swaps")) {
+    expect_equal(res$report[[k]], alone[[1]]$report[[k]] + alone[[2]]$report[[k]])
+  }
+  expect_gt(res$report$cost_before, 0)
+  expect_equal(res$report$cost_after, 0)
+  out <- counterbalance(stim, d, bal_schema, res$list_of_set)
+  expect_equal(as.vector(tapply(out$length, list(out$replicate, out$list), sum)), rep(18, 4))
+})
+
+test_that("replicates can have text labels", {
+  stim <- bal_mk()
+  one <- balance_lists(stim, bal_design(), bal_schema)$list_of_set
+  both <- rbind(cbind(stim, replicate = "a"), cbind(stim, replicate = "b"))
+  res <- balance_lists(both, bal_design(), bal_schema)
+  expect_identical(res$list_of_set, list(a = one, b = one))
+  expect_equal(nrow(counterbalance(both, bal_design(), bal_schema, res$list_of_set)), nrow(both))
+})
+
 test_that("an unknown scale is refused", {
   d <- bal_design()
   d$counterbalance$scale <- "range"

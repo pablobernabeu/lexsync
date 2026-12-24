@@ -596,24 +596,37 @@ def _quantise_mad(vals: list, name: str) -> list:
     value, and the mean with them, by the same whole number, and leaves the
     deviations and the unit as they were. The division by the unit is a single IEEE
     operation and the truncation is exact, so both engines hold the same integers.
-    Mirrors .quantise_mad in R_workflow/R/counterbalancing.R.
+
+    A dimension with small values, such as a bigram frequency, can have a mean absolute
+    deviation below one hundredth, and its values would then count alike or nearly so. For
+    such a dimension the grid is refined by powers of ten, until the unit reaches 100 or a finer
+    grid would leave the integer range. Mirrors .quantise_mad in
+    R_workflow/R/counterbalancing.R.
     """
-    hundredths = []
-    for v in vals:
-        y = v * 100
-        # An infinite value has no hundredths. The R twin's rounder passes it through
-        # to the size refusal, so it is refused here by the same message.
-        h = _round_dp_scaled(y) if math.isfinite(y) else None
-        if h is None or abs(h) > 2 ** 31 - 1:
-            raise ValueError(
-                "lexsync: dimension '%s' has values too large to balance on." % name)
-        hundredths.append(h)
-    n = len(hundredths)
-    # Floor division, as R's %/% gives, so a negative sum rounds down in both engines.
-    centre = sum(hundredths) // n
-    deviations = [h - centre for h in hundredths]
-    unit = max(1, sum(abs(d) for d in deviations) // n)
-    return [math.trunc(float(d * BALANCE_UNIT_SCALE) / unit) for d in deviations]
+    limit = 2 ** 31 - 1
+    # An infinite value has no hundredths. The R twin's rounder passes it through to the
+    # size refusal, so it is refused here by the same message.
+    if any(not math.isfinite(v * 100) or abs(_round_dp_scaled(v * 100)) > limit for v in vals):
+        raise ValueError(
+            "lexsync: dimension '%s' has values too large to balance on." % name)
+    n = len(vals)
+
+    def on_grid(steps):
+        # Floor division, as R's %/% gives, so a negative sum rounds down in both engines.
+        whole = [_round_dp_scaled(v * steps) for v in vals]
+        centre = sum(whole) // n
+        deviations = [w - centre for w in whole]
+        return whole, deviations, sum(abs(d) for d in deviations) // n
+
+    steps = 100
+    whole, deviations, unit = on_grid(steps)
+    total = sum(whole)
+    # The unit is also 0 for a deviation just above one hundredth, which keeps its values.
+    if unit == 0 and len(set(vals)) > 1 and sum(abs(n * w - total) for w in whole) < n * n:
+        while unit < 100 and max(abs(v) for v in vals) * steps * 10 <= limit:
+            steps *= 10
+            _, deviations, unit = on_grid(steps)
+    return [math.trunc(float(d * BALANCE_UNIT_SCALE) / max(1, unit)) for d in deviations]
 
 
 def _balance_values(stimuli: pd.DataFrame, dims: list, scale: str = "mean") -> dict:
@@ -667,6 +680,10 @@ def balance_lists(stimuli: pd.DataFrame, design: dict, schema: dict) -> dict:
     lists unchanged. The report then gives ``scale`` too, and ``cost_unit`` names the
     unit under either scale.
 
+    Resampled stimuli, which hold several replicates, are balanced one replicate at a
+    time, since each replicate is an item sample of its own. The report then gives the
+    costs and the swaps summed over the replicates.
+
     Some situations raise ``ValueError`` rather than being answered with an assignment
     that would mislead. A Latin-square design is refused because every item already
     appears in every list there, so there is nothing left to equate, and fewer than two
@@ -677,8 +694,11 @@ def balance_lists(stimuli: pd.DataFrame, design: dict, schema: dict) -> dict:
     the integer objective would leave the range that a double represents exactly, beyond
     which its comparisons would no longer be exact.
 
-    Returns ``{"list_of_set": {set: list}, "report": {...}}``.
+    Returns ``{"list_of_set": {set: list}, "report": {...}}``. For resampled stimuli,
+    ``list_of_set`` holds one such map for each replicate, ``{replicate: {set: list}}``.
     """
+    if "replicate" in stimuli.columns and stimuli["replicate"].nunique() > 1:
+        return _balance_replicates(stimuli, design, schema)
     cb = design.get("counterbalance") or {}
     n_lists = int(_or_default(cb.get("lists"), 1))
     seed = _or_default(schema.get("seed"), 1)
@@ -785,6 +805,24 @@ def balance_lists(stimuli: pd.DataFrame, design: dict, schema: dict) -> dict:
             "report": report}
 
 
+def _balance_replicates(stimuli: pd.DataFrame, design: dict, schema: dict) -> dict:
+    """balance_lists for each replicate on its own.
+
+    The sets of the replicates share their numbers and nothing else, so one map for all
+    of them would equate sums over unrelated items and leave the lists of each replicate
+    as they fell. The report's costs and swaps are summed. Mirrors .balance_replicates in
+    R_workflow/R/counterbalancing.R.
+    """
+    each = {r: balance_lists(g.drop(columns="replicate"), design, schema)
+            for r, g in stimuli.groupby("replicate", sort=True)}
+    reports = [b["report"] for b in each.values()]
+    report = dict(reports[0])
+    for k in ("cost_before", "cost_after", "n_swaps"):
+        report[k] = sum(r[k] for r in reports)
+    report["max_passes_reached"] = any(r["max_passes_reached"] for r in reports)
+    return {"list_of_set": {r: b["list_of_set"] for r, b in each.items()}, "report": report}
+
+
 def counterbalance(stimuli: pd.DataFrame, design: dict, schema: dict,
                    list_of_set=None) -> pd.DataFrame:
     """Assign stimuli to lists and a randomised, reproducible trial order.
@@ -795,7 +833,8 @@ def counterbalance(stimuli: pd.DataFrame, design: dict, schema: dict,
     design's own ``events`` list has no say in the recipe. The factorial recipe
     refuses more lists than item sets, since the surplus lists would be empty.
 
-    ``list_of_set`` optionally maps each ``set`` to a list, from ``balance_lists``.
+    ``list_of_set`` optionally maps each ``set`` to a list, or for resampled stimuli each
+    replicate to such a map, from ``balance_lists``.
     The pipeline supplies it when ``counterbalance.optimise`` is on. Without it, the
     factorial recipe deals sets to lists by rank, the first set to list 1, the second
     to list 2 and so on, cycling.
@@ -819,8 +858,10 @@ def counterbalance(stimuli: pd.DataFrame, design: dict, schema: dict,
     # Resampled designs counterbalance each replicate (an independent item set)
     # on its own, so trial order is numbered within each replicate.
     if "replicate" in stimuli.columns and stimuli["replicate"].nunique() > 1:
-        parts = [_counterbalance_one(g.reset_index(drop=True), design, schema, list_of_set)
-                 for _, g in stimuli.groupby("replicate", sort=True)]
+        nested = any(isinstance(m, dict) for m in (list_of_set or {}).values())
+        parts = [_counterbalance_one(g.reset_index(drop=True), design, schema,
+                                     list_of_set[r] if nested else list_of_set)
+                 for r, g in stimuli.groupby("replicate", sort=True)]
         return pd.concat(parts, ignore_index=True)
     return _counterbalance_one(stimuli, design, schema, list_of_set)
 

@@ -314,10 +314,10 @@ brackets.
 
 Word matching, deduplication and the `length` dimension operate on Unicode code
 points, and every text key is normalised to Unicode Normalization Form C (NFC).
-The words of a lexicon or a supplied pool and both sides of a norm-table or
-pair-member join are first trimmed and then lower-cased through ICU at the root
-locale. The item id, condition and presented fields of an item table, practice
-and filler tables included, and a supplied reference list are normalised as read.
+The words of a lexicon, a supplied pool or a supplied reference list and both
+sides of a norm-table or pair-member join are first trimmed and then lower-cased
+through ICU at the root locale. The item id, condition and presented fields of an
+item table, practice and filler tables included, are normalised as read.
 A precomposed character such as `é` and its decomposed counterpart, the base
 letter followed by a combining accent, are therefore one character, and a lexicon
 that mixes the two conventions holds each word once, in the first row the file

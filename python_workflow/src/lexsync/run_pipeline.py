@@ -52,6 +52,7 @@ from .paradigms import required_fields, resolve_events
 from .paths import resolve_schema
 from .querying import (
     _apply_exclude_words,
+    _fold_words,
     _neighbourhood_reference,
     _nfc_count,
     _nfc_record,
@@ -242,8 +243,8 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
             size and checksum and the columns it was applied to. A generate or table
             design does not use it, and the run log says so. A lone string is one
             word. A list that is empty or holds a missing value is refused. Its words
-            are normalised to Unicode NFC before use, like every other text key the
-            pipeline reads.
+            are trimmed, lower-cased and normalised to Unicode NFC before use, as a
+            lexicon's words are.
         verbose: Whether to print progress.
 
     Returns:
@@ -396,12 +397,14 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
                             {"norms": rec["path"], "sha256": rec["sha256"]})
         return joined["lexicon"]
 
-    # A supplied reference list is a set of word keys like any other, so it is put in
-    # NFC too, before any derived dimension is computed against it. The datasheet's
-    # checksum below stays that of the list as supplied.
+    # A supplied reference list is a set of word keys like any other, so it is trimmed,
+    # lower-cased and put in NFC too, and a word given twice counts once, before any derived
+    # dimension is computed against it. The datasheet's checksum below stays that of the list
+    # as supplied.
     ref_supplied = None
     if reference_words is not None:
-        ref_supplied, n_changed, n_collapsed = _nfc_count(list(reference_words))
+        ref_supplied, n_changed, n_collapsed = _nfc_count(_fold_words(reference_words))
+        ref_supplied = list(dict.fromkeys(ref_supplied))
         tally({"changed": n_changed, "collapsed": n_collapsed})
 
     ref_words = None
@@ -631,7 +634,7 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
         balance = bl["report"]
         runlog.log_step(
             log, "balanced %d item sets across %d lists on %s: cost %d -> %d in %d swap(s)"
-                 % (len(list_of_set),
+                 % (sum(len(m) if isinstance(m, dict) else 1 for m in list_of_set.values()),
                     _or_default((design.get("counterbalance") or {}).get("lists"), 1),
                     ", ".join(balance["dimensions"]), balance["cost_before"],
                     balance["cost_after"], balance["n_swaps"]),

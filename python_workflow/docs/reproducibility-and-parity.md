@@ -160,16 +160,16 @@ rejected here, so write a single value without brackets.
 ## The Unicode input contract
 
 Word matching, deduplication and the `length` dimension operate on Unicode code points, and every
-text key is normalised to Unicode Normalization Form C (NFC). The words of a lexicon or a supplied
-pool and both sides of a norm-table or pair-member join are first trimmed and then lower-cased.
-Python uses its own `str.strip()` and `str.lower()`, and R lower-cases through ICU at the root
+text key is normalised to Unicode Normalization Form C (NFC). The words of a lexicon, a supplied
+pool or a supplied reference list and both sides of a norm-table or pair-member join are first
+trimmed and then lower-cased. Python uses its own `str.strip()` and `str.lower()`, and R lower-cases through ICU at the root
 locale, which applies the same full Unicode case mapping. pandas' `.str.lower()` is avoided because
 under pandas 3 with pyarrow it applies Arrow's simple mapping. That mapping turns a final capital
 sigma into σ where `str.lower()` gives ς, and İ into a bare i where `str.lower()` keeps the dot as
 U+0307.
 
 The item id, condition and presented fields of an item table, practice and filler tables included,
-and a supplied reference list are normalised as read. A precomposed character such as é and its
+are normalised as read. A precomposed character such as é and its
 decomposed counterpart, the base letter followed by a combining accent, are therefore one character,
 and a lexicon that mixes the two conventions holds each word once, in the first row the file gives
 it. Unnormalised, the two spellings would be two words of different lengths, which the matcher could

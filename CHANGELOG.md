@@ -111,6 +111,26 @@ no function signature changes.
   question, and the PsychoPy and OpenSesame scripts stopped at a field that does
   not exist.
 
+### Changed
+
+These change the lists or the items of a design that uses the feature named. Keep
+version 0.2.0 for a study that is already running.
+
+- With `resample`, `counterbalance.optimise` balances each replicate on its own.
+  It balanced the sum over the replicates, whose item sets share only their
+  numbers, so the lists of each could stay unequal while the report gave an
+  imbalance of 0. `balance_lists` then returns one map for each replicate.
+- Under `counterbalance.scale: mad`, a dimension of small values, such as
+  `bigram_freq`, counts like any other. It was rounded to hundredths, which left
+  no difference between its values, and lists that differed twofold were
+  reported as equal. Dimensions whose mean absolute deviation, taken over the
+  values rounded to hundredths, is one hundredth or more keep their lists.
+- The words of a supplied `reference_words` list are trimmed and lower-cased, as
+  a lexicon's words are, and a word given twice counts once. In a capitalised
+  list, each word counted as its own neighbour at one edit, and the
+  neighbourhood sizes and OLD20 were wrong. A word given twice counted twice in
+  the bigram frequencies.
+
 ## [0.2.0] - 2026-11-22
 
 ### Upgrading from 0.1.1

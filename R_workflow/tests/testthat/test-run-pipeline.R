@@ -1119,6 +1119,23 @@ test_that("reference_words_recomputes_n_and_old20_and_is_recorded", {
                     read_log(res), fixed = TRUE))
 })
 
+test_that("reference_words_are_compared_whatever_their_case", {
+  # A capitalised list, as of German nouns, made each word its own neighbour at one edit.
+  # A word that the list holds in two forms counts once, in the bigram frequency too.
+  lines <- corpus_lines(name = "guard_test")
+  lines[startsWith(lines, "match_on")] <- "match_on: [length, bigram_freq]"
+  stimuli <- lapply(list(c("house", "mouse", "tiger"),
+                         c("House", " MOUSE ", "Tiger", "house")), function(words) {
+    out <- tmp_out()
+    design <- write_design(out, lines)
+    res <- run_pipeline(design, extdata("schema.yaml"), outdir = out,
+                        reference_words = words, verbose = FALSE)
+    read_csv_utf8(res$stimuli)
+  })
+  expect_true("bigram_freq" %in% names(stimuli[[1]]))
+  expect_identical(stimuli[[2]], stimuli[[1]])
+})
+
 test_that("reference_words_recomputes_bigram_freq_when_the_design_uses_it", {
   out <- tmp_out()
   lines <- corpus_lines(name = "guard_test")

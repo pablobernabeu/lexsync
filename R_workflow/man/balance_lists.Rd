@@ -18,7 +18,7 @@ predictor and controls), \code{counterbalance.max_passes} and \code{counterbalan
 }
 \value{
 A list with \code{list_of_set} (a named integer vector mapping each set to a
-list) and \code{report} (the dimensions, the integer cost before and after, the number
+list, or for resampled stimuli a list of such vectors named by replicate) and \code{report} (the dimensions, the integer cost before and after, the number
 of swaps taken, whether the pass bound was reached, the unit the cost is counted
 in and, under the \code{mad} scale, the scale).
 }
@@ -41,6 +41,10 @@ the mean in units of the mean absolute deviation, so adding a constant to a
 dimension, such as writing Zipf frequency as Zipf - 3, leaves the lists unchanged.
 The report then gives \code{scale} too, and \code{cost_unit} names the unit under either
 scale.
+
+Resampled stimuli, which hold several replicates, are balanced one replicate at a
+time, since each replicate is an item sample of its own. The report then gives the
+costs and the swaps summed over the replicates.
 
 Some situations are refused rather than answered with an assignment that would
 mislead. A Latin-square design is refused because every item already appears in

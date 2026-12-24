@@ -3,6 +3,7 @@ expectation and message here must stay in step with the R suite."""
 import json
 import os
 import re
+from pathlib import Path
 
 import pytest
 import yaml
@@ -998,6 +999,22 @@ def test_reference_words_recomputes_n_and_old20_and_is_recorded(tmp_path):
     with open(res["log"], encoding="utf-8") as handle:
         assert ("recomputed n_density, old20 against a supplied reference of 2 words"
                 in handle.read())
+
+
+def test_reference_words_are_compared_whatever_their_case(tmp_path):
+    # A capitalised list, as of German nouns, made each word its own neighbour at one edit.
+    # A word that the list holds in two forms counts once, in the bigram frequency too.
+    import pandas as pd
+    design = Path(_corpus_design(str(tmp_path)))
+    design.write_text(design.read_text(encoding="utf-8").replace(
+        "match_on: [length]", "match_on: [length, bigram_freq]"), encoding="utf-8")
+    stimuli = {}
+    for words in (["house", "mouse", "tiger"], ["House", " MOUSE ", "Tiger", "house"]):
+        res = run_pipeline(str(design), _pkg_data("schema.yaml"), outdir=str(tmp_path),
+                           reference_words=words, verbose=False)
+        stimuli[words[0]] = pd.read_csv(res["stimuli"])
+    assert "bigram_freq" in stimuli["house"]
+    pd.testing.assert_frame_equal(stimuli["house"], stimuli["House"])
 
 
 def test_reference_words_recomputes_bigram_freq_when_the_design_uses_it(tmp_path):

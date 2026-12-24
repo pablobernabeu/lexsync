@@ -577,23 +577,40 @@
 # is a whole number of hundredths then moves every value, and the mean with them, by
 # the same whole number, and leaves the deviations and the unit as they were. The
 # division by the unit is a single IEEE operation and the truncation is exact, so both
-# engines hold the same integers. Mirrors _quantise_mad in counterbalancing.py.
+# engines hold the same integers.
+#
+# A dimension with small values, such as a bigram frequency, can have a mean absolute
+# deviation below one hundredth, and its values would then count alike or nearly so. For
+# such a dimension the grid is refined by powers of ten, until the unit reaches 100 or a finer
+# grid would leave the integer range. Mirrors _quantise_mad in counterbalancing.py.
 .quantise_mad <- function(values, name) {
+  values <- as.numeric(values)
   # An infinite value passes through the rounder unchanged and is refused here, with
   # any finite value too large for its hundredths to be summed exactly.
-  hundredths <- .round_dp_scaled(as.numeric(values) * 100)
-  if (max(abs(hundredths), 0) > .Machine$integer.max) {
+  if (max(abs(.round_dp_scaled(values * 100)), 0) > .Machine$integer.max) {
     stop(sprintf("lexsync: dimension '%s' has values too large to balance on.", name),
          call. = FALSE)
   }
-  n <- length(hundredths)
+  n <- length(values)
   # Whole numbers held in doubles, exact below 2^53, which the bound above and any
   # realistic number of items keep the sums well inside. %/% on doubles is floor
   # division, as Python's // is, so a negative sum rounds down in both engines.
-  centre <- sum(hundredths) %/% n
-  deviations <- hundredths - centre
-  unit <- max(1, sum(abs(deviations)) %/% n)
-  trunc(deviations * .BALANCE_UNIT_SCALE / unit)
+  on_grid <- function(steps) {
+    whole <- .round_dp_scaled(values * steps)
+    deviations <- whole - sum(whole) %/% n
+    list(whole = whole, deviations = deviations, unit = sum(abs(deviations)) %/% n)
+  }
+  steps <- 100
+  q <- on_grid(steps)
+  # The unit is also 0 for a deviation just above one hundredth, which keeps its values.
+  if (q$unit == 0 && length(unique(values)) > 1L &&
+        sum(abs(n * q$whole - sum(q$whole))) < n^2) {
+    while (q$unit < 100 && max(abs(values)) * steps * 10 <= .Machine$integer.max) {
+      steps <- steps * 10
+      q <- on_grid(steps)
+    }
+  }
+  trunc(q$deviations * .BALANCE_UNIT_SCALE / max(1, q$unit))
 }
 
 # One integer per set per dimension: the set's total, because a list receives whole
@@ -647,6 +664,10 @@
 #' The report then gives `scale` too, and `cost_unit` names the unit under either
 #' scale.
 #'
+#' Resampled stimuli, which hold several replicates, are balanced one replicate at a
+#' time, since each replicate is an item sample of its own. The report then gives the
+#' costs and the swaps summed over the replicates.
+#'
 #' Some situations are refused rather than answered with an assignment that would
 #' mislead. A Latin-square design is refused because every item already appears in
 #' every list there, so there is nothing left to equate, and fewer than two lists
@@ -664,11 +685,14 @@
 #'   (`mean` or `mad`, defaulting to `mean`).
 #' @param schema The parsed global schema, which provides the seed.
 #' @return A list with `list_of_set` (a named integer vector mapping each set to a
-#'   list) and `report` (the dimensions, the integer cost before and after, the number
+#'   list, or for resampled stimuli a list of such vectors named by replicate) and `report` (the dimensions, the integer cost before and after, the number
 #'   of swaps taken, whether the pass bound was reached, the unit the cost is counted
 #'   in and, under the `mad` scale, the scale).
 #' @export
 balance_lists <- function(stimuli, design, schema) {
+  if ("replicate" %in% names(stimuli) && length(unique(stimuli$replicate)) > 1L) {
+    return(.balance_replicates(stimuli, design, schema))
+  }
   n_lists <- as.integer(design[["counterbalance"]][["lists"]] %||% 1L)
   seed <- schema[["seed"]] %||% 1L
   if (identical(.cb_recipe(design), "latin_square_target")) {
@@ -780,6 +804,24 @@ balance_lists <- function(stimuli, design, schema) {
        report = report)
 }
 
+# balance_lists() for each replicate on its own. The sets of the replicates share their
+# numbers and nothing else, so one map for all of them would equate sums over unrelated
+# items and leave the lists of each replicate as they fell. The report's costs and swaps
+# are summed. Mirrors _balance_replicates in counterbalancing.py.
+.balance_replicates <- function(stimuli, design, schema) {
+  each <- lapply(split(stimuli, stimuli$replicate), function(g) {
+    balance_lists(g[setdiff(names(g), "replicate")], design, schema)
+  })
+  report <- each[[1L]]$report
+  for (k in c("cost_before", "cost_after", "n_swaps")) {
+    report[[k]] <- sum(vapply(each, function(b) as.numeric(b$report[[k]]), numeric(1)))
+  }
+  report$n_swaps <- as.integer(report$n_swaps)
+  report$max_passes_reached <- any(vapply(each, function(b) b$report$max_passes_reached,
+                                          logical(1)))
+  list(list_of_set = lapply(each, `[[`, "list_of_set"), report = report)
+}
+
 #' Assign stimuli to lists and a randomised, reproducible trial order
 #'
 #' The recipe is `counterbalance.recipe` when the design names one, and otherwise
@@ -800,8 +842,9 @@ balance_lists <- function(stimuli, design, schema) {
 #'   `counterbalance.recipe`, `counterbalance.lists`, `counterbalance.max_run`,
 #'   `counterbalance.run_on`, `counterbalance.orders` and `fillers`.
 #' @param schema The parsed global schema, which provides the seed.
-#' @param list_of_set Optional named integer vector mapping each `set` to a list,
-#'   from [balance_lists()]. The pipeline supplies it when
+#' @param list_of_set Optional named integer vector mapping each `set` to a list, or
+#'   for resampled stimuli a list of such vectors named by replicate, from
+#'   [balance_lists()]. The pipeline supplies it when
 #'   `counterbalance.optimise` is on. When it is `NULL`, the factorial recipe deals
 #'   sets to lists by rank, the first set to list 1, the second to list 2 and so on,
 #'   cycling.
@@ -817,9 +860,12 @@ counterbalance <- function(stimuli, design, schema, list_of_set = NULL) {
   # Resampled designs counterbalance each replicate (an independent item set) on
   # its own, so trial order is numbered within each replicate.
   if ("replicate" %in% names(stimuli) && length(unique(stimuli$replicate)) > 1L) {
-    parts <- lapply(split(stimuli, stimuli$replicate), function(g) {
+    groups <- split(stimuli, stimuli$replicate)
+    parts <- lapply(names(groups), function(r) {
+      g <- groups[[r]]
       rownames(g) <- NULL
-      .counterbalance_one(g, design, schema, list_of_set)
+      own <- if (is.list(list_of_set)) list_of_set[[r]] else list_of_set
+      .counterbalance_one(g, design, schema, own)
     })
     out <- do.call(rbind, parts); rownames(out) <- NULL
     return(out)

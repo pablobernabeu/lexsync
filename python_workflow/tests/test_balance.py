@@ -291,6 +291,58 @@ def test_the_mad_quantiser_arithmetic_is_pinned_across_engines():
             _quantise_dim([1.0, big], "x", "mad")
 
 
+def test_under_mad_a_dimension_of_small_values_counts():
+    # A bigram frequency, whose mean absolute deviation is below one hundredth. A grid of
+    # 10^-5 gives a unit of 100, and the first grid tried, of 10^-2, gives 0. Pinned
+    # identically in test-balance.R.
+    assert _quantise_dim([0.001, 0.0025, 0.0040, 0.0015], "x", "mad") == [
+        -125000, 25000, 175000, -75000]
+    # The unit is also 0 when the mean absolute deviation is a little more than one hundredth
+    # and most values are equal. Such a dimension keeps its values.
+    assert _quantise_dim([0.0] * 9 + [0.06], "x", "mad") == [0] * 9 + [600000]
+    stim = mk()
+    stim["bigram_freq"] = [0.001 * s for s in stim["set"]]
+    d = _with_scale(DESIGN, "mad")
+    d["counterbalance"]["balance_on"] = ["bigram_freq"]
+    small = balance_lists(stim, d, SCHEMA)
+    assert small["report"]["cost_before"] > 0
+    assert small["report"]["cost_after"] < small["report"]["cost_before"]
+    # The unit of measurement decides nothing: thousandths and wholes give the same lists.
+    stim["bigram_freq"] = [float(s) for s in stim["set"]]
+    assert balance_lists(stim, d, SCHEMA)["list_of_set"] == small["list_of_set"]
+
+
+def test_each_replicate_is_balanced_on_its_own():
+    # Two item samples whose lengths run in opposite directions. Their sum is flat, so one
+    # map for both had nothing to balance and left each replicate as the rank deal had it.
+    sets = list(range(1, 9))
+    stim = pd.concat([pd.DataFrame({
+        "word": ["r%ds%d" % (r, s) for s in sets], "set": sets, "condition": "hi",
+        "replicate": r, "length": [s if r == 1 else 9 - s for s in sets]}) for r in (1, 2)],
+        ignore_index=True)
+    d = {"name": "b", "language": "english",
+         "counterbalance": {"lists": 2, "optimise": True, "balance_on": ["length"]}}
+    res = balance_lists(stim, d, SCHEMA)
+    assert sorted(res["list_of_set"]) == [1, 2]
+    alone = [balance_lists(g.drop(columns="replicate"), d, SCHEMA)
+             for _, g in stim.groupby("replicate")]
+    assert [res["list_of_set"][r] for r in (1, 2)] == [b["list_of_set"] for b in alone]
+    for k in ("cost_before", "cost_after", "n_swaps"):
+        assert res["report"][k] == sum(b["report"][k] for b in alone)
+    assert res["report"]["cost_before"] > 0 and res["report"]["cost_after"] == 0
+    out = counterbalance(stim, d, SCHEMA, res["list_of_set"])
+    assert out.groupby(["replicate", "list"])["length"].sum().tolist() == [18, 18, 18, 18]
+
+
+def test_replicates_can_have_text_labels():
+    stim = mk()
+    one = balance_lists(stim, DESIGN, SCHEMA)["list_of_set"]
+    both = pd.concat([stim.assign(replicate=r) for r in ("a", "b")], ignore_index=True)
+    res = balance_lists(both, DESIGN, SCHEMA)
+    assert res["list_of_set"] == {"a": one, "b": one}
+    assert len(counterbalance(both, DESIGN, SCHEMA, res["list_of_set"])) == len(both)
+
+
 def test_an_unknown_scale_is_refused():
     with pytest.raises(ValueError, match=re.escape(
             "lexsync: unknown counterbalance.scale 'range'. Known scales: mean, mad.")):

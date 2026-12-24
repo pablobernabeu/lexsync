@@ -140,8 +140,8 @@
 #'   lexicon's columns. The datasheet then records the list's size and checksum and
 #'   the columns it was applied to. A generate or table design does not use it, and
 #'   the run log says so. A list that is empty or holds a missing value is refused.
-#'   Its words are normalised to Unicode NFC before use, like every other text key
-#'   the pipeline reads.
+#'   Its words are trimmed, lower-cased and normalised to Unicode NFC before use, as a
+#'   lexicon's words are.
 #' @param verbose Whether to print progress.
 #' @return Invisibly, a named list. `stimuli` is the path of
 #'   `stimuli/<stem>_stimuli_R.csv` under `outdir`. `descriptives` and `comparisons`
@@ -303,13 +303,14 @@ run_pipeline <- function(design_path, schema_path = NULL,
     list(lexicon = joined$lexicon, log = log)
   }
 
-  # A supplied reference list is a set of word keys like any other, so it is put in
-  # NFC too, before any derived dimension is computed against it. The datasheet's
-  # checksum below stays that of the list as supplied.
+  # A supplied reference list is a set of word keys like any other, so it is trimmed,
+  # lower-cased and put in NFC too, and a word given twice counts once, before any derived
+  # dimension is computed against it. The datasheet's checksum below stays that of the list
+  # as supplied.
   ref_supplied <- NULL
   if (!is.null(reference_words)) {
-    nf <- .nfc_count(reference_words)
-    ref_supplied <- nf$value
+    nf <- .nfc_count(.lower_invariant(.trim_invariant(reference_words)))
+    ref_supplied <- unique(nf$value)
     tally(nf)
   }
 
@@ -547,7 +548,7 @@ run_pipeline <- function(design_path, schema_path = NULL,
     balance <- bl$report
     log <- log_step(log, sprintf(
       "balanced %d item sets across %d lists on %s: cost %s -> %s in %d swap(s)",
-      length(list_of_set), design[["counterbalance"]][["lists"]] %||% 1L,
+      length(unlist(list_of_set)), design[["counterbalance"]][["lists"]] %||% 1L,
       paste(unlist(balance$dimensions), collapse = ", "),
       format(balance$cost_before, scientific = FALSE),
       format(balance$cost_after, scientific = FALSE), balance$n_swaps),
