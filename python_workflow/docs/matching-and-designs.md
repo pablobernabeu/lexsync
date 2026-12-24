@@ -52,11 +52,16 @@ below says what such forms do to a selection and how to screen them out.
 
 `build_pool` narrows that lexicon to the candidates a design will consider. A two-element numeric
 range is read as an inclusive `[min, max]` band, and a range on a column that holds text is an error.
-Anything else, `[true, false]` included, is read as a set of allowed values. A set of numbers is
-compared with a numeric column as numbers. Any other set is compared as text, with a number written
-in full, so `['100000', '300000']` permits those two numbers and not the range between them. `true`
-matches TRUE in a logical column and never 1 in a 0/1 column. Rows missing a value in a filtered
-column are dropped.
+Anything else, `[true, false]` included, is read as a set of allowed values. Two numbers written as
+text, `['100000', '300000']`, permit those two and not the range between them. `true` matches TRUE
+in a logical column and never 1 in a 0/1 column. Rows missing a value in a filtered column are
+dropped.
+
+A set is compared as text. A whole number is written in full and any other number to 15 significant
+digits, neither with an exponent, so a cell computed as `0.1 + 0.2` matches 0.3. Text that writes a
+number counts as that number beside a number, so `'1e-05'` and `'0.00001'` permit the same cells of
+a numeric column. Two texts match only when they are the same. A norms join compares its keys in the
+same way.
 
 `build_pool` silently skips a filter naming a column the lexicon does not have. A design's filters
 are therefore checked first. `run_pipeline` raises an error on a `pool_filters` key that names

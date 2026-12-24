@@ -11,9 +11,8 @@ build_pool(lexicon, filters = NULL)
 
 \item{filters}{A named list mapping columns to filters. A numeric vector of two
 values is an inclusive range, \code{c(min, max)}, and any other vector a set of
-permitted values. A set of numbers is compared with a numeric column as numbers,
-and any other set as text, with a number written in full, \code{100000} and not \code{1e+05}.
-To permit exactly two numbers, write them as text, as in \code{c("1", "3")}.}
+permitted values, compared as the details describe. To permit exactly two numbers,
+write them as text, as in \code{c("1", "3")}.}
 }
 \value{
 The filtered lexicon, with row names dropped. A row missing the filtered
@@ -28,6 +27,17 @@ different columns. The cost is that a misspelt key silently widens a
 selection, so every caller that takes its filters from a design checks the names
 against the frame first: \code{\link[=run_pipeline]{run_pipeline()}} for \code{pool_filters}, \code{\link[=match_stimuli]{match_stimuli()}}
 for a condition's \code{define_by}, and the pair selector for both.
+}
+\details{
+The cells and the permitted values of a set are compared as text. A whole
+number is written in full, \code{100000} and not \code{1e+05}, and any other number to 15
+significant digits without an exponent, so the computed value \code{0.1 + 0.2} matches
+0.3. Where one of the two is a number and the other is text, text that writes a
+number counts as that number, so \code{1e-5}, \code{"1e-05"} and \code{"0.00001"} permit the same
+cells of a numeric column. Two texts match only when they are the same text. A
+whole number past 2^53 is compared as the double nearest it, which it may share with
+its neighbours, so an identifier that long is better given a letter, which makes it
+text.
 }
 \examples{
 schema <- yaml::read_yaml(system.file("extdata", "schema.yaml", package = "lexsync"))

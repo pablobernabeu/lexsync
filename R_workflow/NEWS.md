@@ -22,12 +22,18 @@
   out with 17 digits, such as 0.053900000000000003 for 0.0539. A mask sized from
   a numeric field now has as many marks as the number has characters in the CSV
   file, where 100000 counted as the five characters of `1e+05`.
-* `build_pool()` keeps the rows of a round number that a filter permits. The cell
-  100000 was compared as `1e+05`, so neither `100000` nor `"100000"` matched it.
-  A set given as text now matches a small number written in full, such as
-  `"0.00001"`.
-* `merge_norms()` joins on a key such as 100000 when one table holds integers and
-  the other decimals. The two were compared as `100000` and `1e+05`.
+* `build_pool()` compares the numbers of a set by the rule the Python engine
+  follows. A whole number is written in full and any other number to 15
+  significant digits, neither with an exponent, and beside a number, a text that
+  writes a number counts as that number. The cell 100000 was compared as `1e+05`,
+  so neither `100000` in a design file nor the text `"100000"` matched it. The
+  texts `"0.00001"` and `"0.50"` matched no number, and the number 1 did not match
+  the cells `1.0` and `01` of a text column. Whole numbers with the same first 15
+  digits matched one another.
+* `merge_norms()` compares its keys by the same rule. A key such as 100000 did not
+  join when one table held integers and the other decimals, which were compared as
+  `100000` and `1e+05`. Keys of more than 15 digits that differ only in the last
+  ones took the norms of the first.
 * `add_bigram_frequency()` gives a missing word a missing value and leaves it out
   of the reference, where it stopped with 'missing value where TRUE/FALSE needed'.
   `add_neighbourhood()` gives such a word a missing `n_density`, not 0.

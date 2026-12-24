@@ -26,8 +26,9 @@
 # trim_ws removed. A no-break space is data in both engines.
 .CSV_TRIM <- "^[ \t\r\n]+|[ \t\r\n]+$"
 # A plain decimal number: an optional sign, digits with an optional point, and an
-# optional exponent. No thousands separators and no Inf or NaN.
-.NUMERIC_CELL <- "^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$"
+# optional exponent. No thousands separators and no Inf or NaN. \z and not $, for the
+# reason given beside .PORT_SHAPE below.
+.NUMERIC_CELL <- "^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?\\z"
 # Not T and F, which readr took as logical: a design coding its two response keys as
 # f and t had them turned into FALSE and TRUE (see NEWS for 0.1.0).
 .LOGICAL_TRUE <- c("TRUE", "true", "True")
@@ -316,6 +317,16 @@
   s
 }
 
+# Each positive double x to 15 significant digits, ties to even, in the same form. Most
+# numbers are decimals of up to 15 digits, which sprintf() writes whatever the C library's
+# rounding. Another number is rounded in exact arithmetic, as Python's format() rounds it.
+.fifteen_digits <- function(x) {
+  s <- sprintf("%.14e", x)
+  left <- which(x < .Machine$double.xmin | .parse_decimal(s) != x)
+  if (length(left)) s[left] <- .nearest_decimal(x[left], 15L)
+  s
+}
+
 # The text write_csv_utf8() gives each number of a double column: the shortest decimal
 # that reads back as the double, in readr's layout. readr's own formatter gives up on
 # about 0.3% of decimals, writes 17 digits for them (0.053900000000000003 for 0.0539)
@@ -323,8 +334,9 @@
 # for every double. The layout is fixed from 1e-3 and scientific below, a whole number
 # has no point and a negative zero no sign. A missing value is NA. Must stay identical
 # to _readr_cell in python_workflow/src/lexsync/io_utils.py, below the 1e15 from which
-# .check_csv_writable() refuses a value. With `fixed`, a small number is in fixed
-# notation too (see .plain_text()).
+# .check_csv_writable() refuses a value. With `fixed`, the text is the one .plain_text()
+# describes: a small number is in fixed notation too, and a number that is not whole has
+# at most 15 significant digits.
 .csv_number <- function(v, fixed = FALSE) {
   out <- rep(NA_character_, length(v))
   out[which(v == 0)] <- "0"
@@ -332,7 +344,10 @@
   rest <- which(is.finite(v) & v != 0)
   if (length(rest)) {
     x <- unique(abs(v[rest]))
-    s <- .shortest_decimal(x)
+    s <- character(length(x))
+    short <- fixed & x != trunc(x)
+    s[!short] <- .shortest_decimal(x[!short])
+    s[short] <- .fifteen_digits(x[short])
     e <- as.integer(sub("^.*e", "", s))
     d <- sub("0+$", "", sub(".", "", sub("e.*$", "", s), fixed = TRUE))
     n <- nchar(d)
@@ -357,14 +372,28 @@
 }
 
 # The text a cell, a filter value or a join key is compared by, NA for a missing one. A
-# number is the shortest decimal that reads back as it, in fixed notation and with no
-# point when it is whole, as it stands in most files: 100000 and 0.00001, where
-# as.character() gives 1e+05 and 1e-05. Anything else is as as.character() gives it.
-# Must stay identical to _plain_text in python_workflow/src/lexsync/querying.py.
+# whole number is written in full, 100000 where as.character() gives 1e+05. Past 2^53,
+# where not every whole number is a double, it is the shortest decimal that reads back as
+# the double. Any other number has at most 15 significant digits and no exponent, 0.00001
+# where as.character() gives 1e-05, so 0.1 + 0.2 is 0.3 although the two doubles differ.
+# Anything else is as as.character() gives it. Must stay identical to _plain_text in
+# python_workflow/src/lexsync/querying.py, which differs only in writing an integer past
+# 2^53, a type R does not have, digit by digit.
 .plain_text <- function(x) {
   if (is.list(x)) return(as.character(unlist(lapply(x, .plain_text), use.names = FALSE)))
   if (is.object(x) || !is.numeric(x)) return(as.character(x))
   .csv_number(as.numeric(x), fixed = TRUE)
+}
+
+# The text .plain_text() gives the number that each value is or, for text, writes, and NA
+# for any other value. '1e-05' and '0.00001' write one number, and so do '01' and '1'.
+# Must stay identical to _number_text in python_workflow/src/lexsync/querying.py.
+.number_text <- function(x) {
+  if (is.list(x)) return(as.character(unlist(lapply(x, .number_text), use.names = FALSE)))
+  if (is.numeric(x) && !is.object(x)) return(.plain_text(x))
+  text <- as.character(x)
+  text[!grepl(.NUMERIC_CELL, text, perl = TRUE)] <- NA_character_
+  .plain_text(.parse_decimal(text))
 }
 
 #' Type one column by the rule both engines share

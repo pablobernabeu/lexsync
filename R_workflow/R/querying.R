@@ -461,7 +461,7 @@ add_bigram_frequency <- function(df, reference = NULL) {
 # engines: trimmed and case-folded under Python's Unicode semantics (see
 # .trim_invariant and .lower_invariant), then put in NFC (.nfc), which is also
 # exactly what load_lexicon does to `word`. A numeric key is its plain text, 100000
-# whether the column holds integers or doubles (see .plain_text). A missing value stays
+# whether the column holds integers or doubles (see .plain_text()). A missing value stays
 # missing, so it never joins: R's merge() pairs NA with NA, whereas a pandas NaN never
 # compares equal to itself.
 .norm_key <- function(x) .nfc(.lower_invariant(.trim_invariant(.plain_text(x))))
@@ -479,9 +479,12 @@ add_bigram_frequency <- function(df, reference = NULL) {
 #' The key is trimmed, case-folded and normalised to NFC on both sides, so a
 #' lexicon holding `Dog` matches a norm row for `dog`. The lexicon's own spelling is
 #' preserved rather than folded in place: `word` is the byte-order tie-break behind
-#' every selection, so the join must not rewrite it. A numeric key joins on its value,
-#' whichever type either table holds it in. A missing key never matches, and when two
-#' rows of the norm table share a key once it is normalised, the first of them is used.
+#' every selection, so the join must not rewrite it. A numeric key is compared as
+#' [build_pool()] compares the numbers of a set, so 100000 joins 100000 whichever type
+#' either table holds it in, and `0.1 + 0.2` joins 0.3. A key that is text in one table
+#' and a number in the other joins on the number the text writes. A missing key never
+#' matches, and when two rows of the norm table share a key once it is normalised, the
+#' first of them is used.
 #'
 #' @param lexicon A lexicon data frame.
 #' @param norms A data frame, or the path to a UTF-8 CSV, holding the `on` column and
@@ -514,13 +517,18 @@ merge_norms <- function(lexicon, norms, on = "word", columns = NULL) {
                        "Rename them in the norm table, or name the ones you want",
                        "in `columns`."),
                  paste(sprintf("'%s'", clash), collapse = ", ")), call. = FALSE)
+  own <- .norm_key(lexicon[[on]])
   key <- .norm_key(n[[on]])
-  keep <- !is.na(key) & !duplicated(key)
-  idx <- match(.norm_key(lexicon[[on]]), key[keep])
-  add <- n[keep, cols, drop = FALSE]
+  idx <- match(own, key, incomparables = NA)
+  # Where one table holds the key as text and the other as a number, a text such as 1e-05
+  # or 2.0, the plain text of no number, still joins the number it writes.
+  if (is.numeric(lexicon[[on]]) != is.numeric(n[[on]])) {
+    left <- which(is.na(idx))
+    idx[left] <- match(.number_text(own[left]), .number_text(key), incomparables = NA)
+  }
   out <- lexicon
   # Indexing by NA yields NA of the column's own type, which is a left join.
-  for (cl in cols) out[[cl]] <- add[[cl]][idx]
+  for (cl in cols) out[[cl]] <- n[[cl]][idx]
   rownames(out) <- NULL
   out
 }
@@ -907,6 +915,24 @@ load_items <- function(path, required_fields) {
   df
 }
 
+# Whether each cell is one of the values a set filter permits. The two are compared as
+# .plain_text() writes them. Where one is a number and the other a text, a text that writes
+# a number counts as that number. A missing cell is never one of them. Mirrors _in_set in
+# python_workflow/src/lexsync/querying.py.
+.in_set <- function(cells, set) {
+  text <- .plain_text(cells)
+  kept <- text %in% .plain_text(set)
+  if (is.numeric(cells)) {
+    kept <- kept | text %in% .number_text(set)
+  } else {
+    numbers <- .number_text(Filter(is.numeric, as.list(set)))
+    if (length(numbers)) {
+      kept <- kept | .number_text(cells) %in% numbers[!is.na(numbers)]
+    }
+  }
+  kept & !is.na(cells)
+}
+
 #' Build an experimental candidate pool by filtering a lexicon
 #'
 #' A filter naming a column the frame does not have is silently skipped, because the
@@ -919,9 +945,17 @@ load_items <- function(path, required_fields) {
 #' @param lexicon A lexicon data frame.
 #' @param filters A named list mapping columns to filters. A numeric vector of two
 #'   values is an inclusive range, `c(min, max)`, and any other vector a set of
-#'   permitted values. A set of numbers is compared with a numeric column as numbers,
-#'   and any other set as text, with a number written in full, `100000` and not `1e+05`.
-#'   To permit exactly two numbers, write them as text, as in `c("1", "3")`.
+#'   permitted values, compared as the details describe. To permit exactly two numbers,
+#'   write them as text, as in `c("1", "3")`.
+#' @details The cells and the permitted values of a set are compared as text. A whole
+#'   number is written in full, `100000` and not `1e+05`, and any other number to 15
+#'   significant digits without an exponent, so the computed value `0.1 + 0.2` matches
+#'   0.3. Where one of the two is a number and the other is text, text that writes a
+#'   number counts as that number, so `1e-5`, `"1e-05"` and `"0.00001"` permit the same
+#'   cells of a numeric column. Two texts match only when they are the same text. A
+#'   whole number past 2^53 is compared as the double nearest it, which it may share with
+#'   its neighbours, so an identifier that long is better given a letter, which makes it
+#'   text.
 #' @return The filtered lexicon, with row names dropped. A row missing the filtered
 #'   column is dropped under either kind of filter, and a range with a reversed or
 #'   non-finite bound is an error rather than an empty pool. So is a range on a column
@@ -954,13 +988,7 @@ build_pool <- function(lexicon, filters = NULL) {
         }
         df <- df[!is.na(df[[col]]) & df[[col]] >= rng[1] & df[[col]] <= rng[2], , drop = FALSE]
       } else {
-        cells <- df[[col]]
-        kept <- if (is.numeric(cells) && is.numeric(rng)) {
-          cells %in% rng
-        } else {
-          .plain_text(cells) %in% .plain_text(filters[[col]])
-        }
-        df <- df[!is.na(cells) & kept, , drop = FALSE]
+        df <- df[.in_set(df[[col]], filters[[col]]), , drop = FALSE]
       }
     }
   }

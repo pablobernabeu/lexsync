@@ -199,6 +199,29 @@ test_that("merge_norms joins a numeric key of either type", {
   expect_identical(joined(c(1L, 2L, 100000L, NA)), c(3.1, 4.2, 2.5, NA))
   expect_identical(joined(c(1, 100000, 0.5, NA)), c(3.1, 2.5, 6.1, NA))
   expect_identical(joined(c("1", "100000", "0.5")), c(3.1, 2.5, 6.1))
+  # Identifiers of 17 digits beside an empty one, which made the column float in the
+  # Python engine and rounded them.
+  writeLines(c("lemma_id,aoa", "20261224123456789,3.1", "20261224123456785,4.2", ",5"), path)
+  expect_identical(joined(c(20261224123456789, 20261224123456785)), c(3.1, 4.2))
+  expect_identical(joined(c("20261224123456785", "x")), c(4.2, NA))
+})
+
+# Pins the same contract as test_merge_norms_joins_a_key_however_it_is_written in the
+# Python engine's test_dimensions.py.
+test_that("merge_norms joins a key however it is written", {
+  joined <- function(id, key) {
+    merge_norms(data.frame(id = id), data.frame(id = key, v = seq_along(key)), on = "id")$v
+  }
+  expect_identical(joined(0.1 + 0.2, c(0.5, 0.3)), 2L)
+  # A key that is text in one table and a number in the other joins on its value.
+  texts <- c("x", "1e-05", "1e+05", "2.0", NA)
+  numbers <- c(1e-5, 100000, 2, 7, NA)
+  expect_identical(joined(numbers, texts), c(2L, 3L, 4L, NA, NA))
+  expect_identical(joined(texts, numbers), c(NA, 1L, 2L, 3L, NA))
+  # The text that stands as the number does is taken first.
+  expect_identical(joined(c(1, 2), c("01", "1", "02", "x")), c(2L, 3L))
+  # Two texts join only when they are the same text.
+  expect_identical(joined(c("1", "x"), c("01", "x")), c(NA, 2L))
 })
 
 test_that("merge_norms does not join on a missing key", {

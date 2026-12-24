@@ -197,6 +197,35 @@ def test_merge_norms_joins_a_numeric_key_of_either_type(tmp_path):
     assert joined([1, 2, 100000]) == [3.1, 4.2, 2.5]
     assert joined([1.0, 100000.0, 0.5, None]) == [3.1, 2.5, 6.1, None]
     assert joined(["1", "100000", "0.5"]) == [3.1, 2.5, 6.1]
+    # Identifiers of 17 digits beside an empty one, which makes the column float and
+    # rounds them.
+    path.write_text("lemma_id,aoa\n20261224123456789,3.1\n20261224123456785,4.2\n,5\n",
+                    encoding="utf-8")
+    assert joined([20261224123456789, 20261224123456785]) == [3.1, 4.2]
+    assert joined(["20261224123456785", "x"]) == [4.2, None]
+
+
+# Pins the same contract as "merge_norms joins a key however it is written" in
+# test-dimensions.R.
+def test_merge_norms_joins_a_key_however_it_is_written():
+    def joined(ids, keys):
+        out = merge_norms(pd.DataFrame({"id": ids}),
+                          pd.DataFrame({"id": keys, "v": range(1, len(keys) + 1)}), on="id")
+        return [None if v != v else v for v in out["v"]]
+
+    assert joined([0.1 + 0.2], [0.5, 0.3]) == [2]
+    # A key that is text in one table and a number in the other joins on its value.
+    texts = ["x", "1e-05", "1e+05", "2.0", None]
+    numbers = [1e-5, 100000, 2, 7, None]
+    assert joined(numbers, texts) == [2, 3, 4, None, None]
+    assert joined(texts, numbers) == [None, 1, 2, 3, None]
+    # The text that stands as the number does is taken first.
+    assert joined([1, 2], ["01", "1", "02", "x"]) == [2, 3]
+    # Two texts join only when they are the same text.
+    assert joined(["1", "x"], ["01", "x"]) == [None, 2]
+    # Two columns of whole numbers are compared exactly, past 2^53 too.
+    ids = [20261224123456789, 20261224123456788]
+    assert joined(ids, ids[::-1]) == [2, 1]
 
 
 def test_merge_norms_keeps_the_first_of_a_duplicated_norm_key():

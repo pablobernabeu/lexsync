@@ -520,6 +520,62 @@ test_that("a set filter finds a round number", {
   expect_identical(kept("{size: ['100000', '300000']}"), c("aa", "bb"))
 })
 
+# Pins the same texts as test_a_number_is_compared_by_one_text in the Python engine's
+# test_querying.py. The 13th and 14th numbers lie halfway between two decimals of 15
+# digits, and the last is the smallest double. Those that R's own parser may miss are read
+# by .parse_decimal() or built by exact arithmetic.
+test_that("a number is compared by one text", {
+  numbers <- c(100000, 1e-5, 0.1 + 0.2, 1 / 3, 3 - 2^-51, -0.5, -0, 2^53,
+               .parse_decimal("20261224123456789"), .parse_decimal("1e23"), 1e15,
+               123456789012345 + 0.6, 100000000000000 + 0.5, 100000000000001 + 0.5,
+               1234567890123456 + 0.5, Inf, .parse_decimal("0.1234567890123455"), 2^-1074)
+  texts <- c("100000", "0.00001", "0.3", "0.333333333333333", "3", "-0.5", "0",
+             "9007199254740992", "20261224123456788", "100000000000000000000000",
+             "1000000000000000", "123456789012346", "100000000000000", "100000000000002",
+             "1234567890123460", "Inf", "0.123456789012345",
+             paste0("0.", strrep("0", 323), "494065645841247"))
+  expect_identical(.plain_text(numbers), texts)
+  expect_identical(.number_text(numbers), texts)
+  # A text that writes a number has that number's text, and any other text has none.
+  expect_identical(.number_text(c("1e+05", "1E-5", "+0.30", ".5", "3.", "01", "-0",
+                                  "20261224123456789", "x", "1,000", "1\n", "Inf", "", NA)),
+                   c("100000", "0.00001", "0.3", "0.5", "3", "1", "0", "20261224123456788",
+                     rep(NA, 6)))
+  expect_identical(.number_text(list(1L, "1e1", TRUE, "x")), c("1", "10", NA, NA))
+})
+
+# Pins the same contract as test_a_set_filter_matches_a_number_however_it_is_written in
+# the Python engine's test_querying.py.
+test_that("a set filter matches a number however it is written", {
+  # A computed decimal matches the decimal it is meant to be.
+  d <- data.frame(word = c("aa", "bb", "cc"), step = c(0.1, 0.1 + 0.2, 0.7 - 0.1))
+  expect_identical(build_pool(d, list(step = c(0.3, 0.6, 0.7)))$word, c("bb", "cc"))
+  expect_identical(build_pool(d, list(step = 0.3))$word, "bb")
+  expect_identical(build_pool(d, list(step = "0.3"))$word, "bb")
+  expect_identical(build_pool(d, list(step = c("0.30000000000000004", "x")))$word, "bb")
+  # A number given as text, in any form, against numbers.
+  d <- data.frame(word = c("aa", "bb", "cc"), size = c(100000, 300000, 1e-5))
+  for (set in list(c("1e+05", "x"), c("1e5", "x"), c("100000.0", "x"), list(1e5, "x"))) {
+    expect_identical(build_pool(d, list(size = set))$word, "aa")
+  }
+  for (set in list(c("1e-05", "x"), c("0.00001", "x"), "1E-5", 1e-5)) {
+    expect_identical(build_pool(d, list(size = set))$word, "cc")
+  }
+  # A number against text, as one cell such as 'n/a' leaves a column. Text against text
+  # is compared as it stands.
+  d <- data.frame(word = c("aa", "bb", "cc", "dd", "ee"),
+                  size = c("1e+05", "100000", "1e-05", "n/a", NA))
+  expect_identical(build_pool(d, list(size = 100000L))$word, c("aa", "bb"))
+  expect_identical(build_pool(d, list(size = 1e-5))$word, "cc")
+  expect_identical(build_pool(d, list(size = list(1e-5, "n/a", NA)))$word, c("cc", "dd"))
+  expect_identical(build_pool(d, list(size = "100000"))$word, "bb")
+  expect_identical(build_pool(d, list(size = NA))$word, character(0))
+  # Two whole numbers that agree to 15 digits are two numbers.
+  d <- data.frame(word = c("aa", "bb"), id = c(20261224123456789, 20261224123456785))
+  expect_identical(build_pool(d, list(id = 20261224123456789))$word, "aa")
+  expect_identical(build_pool(d, list(id = "20261224123456785"))$word, "bb")
+})
+
 # Pins the same contract as test_a_boolean_filter_on_a_logical_column in the Python
 # engine's test_querying.py, which took [true, false] for a reversed numeric range.
 test_that("a boolean filter on a logical column", {

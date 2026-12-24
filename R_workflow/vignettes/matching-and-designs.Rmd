@@ -206,10 +206,15 @@ c(lexicon = nrow(lex), pool = nrow(pool))
 A numeric pair is read as an inclusive range, and a range on a column that holds
 text is an error. Any other vector is read as a set of permitted values, so
 `list(pos = c("noun", "verb"))` would keep nouns and verbs if the lexicon carried
-a `pos` column. A set of numbers is compared with a numeric column as numbers. Any
-other set is compared as text, with a number written in full, so
-`c("100000", "300000")` permits those two numbers and not the range between them.
-Rows missing a value on a filtered column are always dropped.
+a `pos` column. Two numbers written as text, `c("100000", "300000")`, permit those
+two and not the range between them. Rows missing a value on a filtered column are
+always dropped.
+
+A set is compared as text. A whole number is written in full and any other number to
+15 significant digits, neither with an exponent, so a cell computed as `0.1 + 0.2`
+matches 0.3. Text that writes a number counts as that number beside a number, so
+`"1e-05"` and `"0.00001"` permit the same cells of a numeric column. Two texts match
+only when they are the same. A norms join compares its keys in the same way.
 
 Called directly, `build_pool()` skips a filter naming a column the frame does
 not have, because it filters lexica, supplied pools and pair tables, which carry

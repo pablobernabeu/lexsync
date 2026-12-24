@@ -1,3 +1,4 @@
+import math
 import re
 import unicodedata
 
@@ -8,6 +9,8 @@ import yaml
 
 from lexsync.io_utils import read_csv_utf8
 from lexsync.querying import (
+    _number_text,
+    _plain_text,
     add_neighbourhood,
     build_pool,
     load_items,
@@ -518,6 +521,72 @@ def test_a_set_filter_finds_a_round_number(tmp_path):
     assert kept("{size: ['0.00001', '0.5']}") == ["dd", "ee"]
     assert kept("{size: [100000, x]}") == ["aa"]
     assert kept("{size: [0.00001, 0.5, x]}") == ["dd", "ee"]
+
+
+# Pins the same texts as "a number is compared by one text" in the R engine's
+# test-querying.R. The 13th and 14th numbers lie halfway between two decimals of 15
+# digits, and the last is the smallest double.
+def test_a_number_is_compared_by_one_text():
+    numbers = [100000, 1e-5, 0.1 + 0.2, 1 / 3, 2.9999999999999996, -0.5, -0.0, 2.0 ** 53,
+               20261224123456789.0, 1e23, 1e15, 123456789012345.6, 100000000000000.5,
+               100000000000001.5, 1234567890123456.5, math.inf, 0.1234567890123455, 5e-324]
+    texts = ["100000", "0.00001", "0.3", "0.333333333333333", "3", "-0.5", "0",
+             "9007199254740992", "20261224123456788", "100000000000000000000000",
+             "1000000000000000", "123456789012346", "100000000000000", "100000000000002",
+             "1234567890123460", "Inf", "0.123456789012345",
+             "0." + "0" * 323 + "494065645841247"]
+    assert [_plain_text(v) for v in numbers] == texts
+    assert [_number_text(v) for v in numbers] == texts
+    # A text that writes a number has that number's text, and any other text has none.
+    written = ["1e+05", "1E-5", "+0.30", ".5", "3.", "01", "-0", "20261224123456789"]
+    assert [_number_text(v) for v in written] == [
+        "100000", "0.00001", "0.3", "0.5", "3", "1", "0", "20261224123456788"]
+    others = ["x", "1,000", "1\n", "Inf", "", None, math.nan, True]
+    assert [_number_text(v) for v in others] == [None] * len(others)
+    # Python holds a whole number in full, whatever its length.
+    assert _plain_text(20261224123456789) == "20261224123456789"
+    assert _number_text(np.int64(20261224123456789)) == "20261224123456788"
+
+
+# Pins the same contract as "a set filter matches a number however it is written" in the
+# R engine's test-querying.R.
+def test_a_set_filter_matches_a_number_however_it_is_written():
+    def kept(col, wanted):
+        words = ["aa", "bb", "cc", "dd", "ee"][:len(col)]
+        return build_pool(pd.DataFrame({"word": words, "col": col}),
+                          {"col": wanted})["word"].tolist()
+
+    # A computed decimal matches the decimal it is meant to be.
+    steps = [0.1, 0.1 + 0.2, 0.7 - 0.1]
+    assert kept(steps, [0.3, 0.6, 0.7]) == ["bb", "cc"]
+    for wanted in (0.3, "0.3", ["0.30000000000000004", "x"]):
+        assert kept(steps, wanted) == ["bb"]
+    # A number given as text, in any form, against numbers.
+    sizes = [100000, 300000, 1e-5]
+    for wanted in (["1e+05", "x"], ["1e5", "x"], ["100000.0", "x"], [1e5, "x"]):
+        assert kept(sizes, wanted) == ["aa"]
+    for wanted in (["1e-05", "x"], ["0.00001", "x"], "1E-5", 1e-5):
+        assert kept(sizes, wanted) == ["cc"]
+    # A number against text, as one cell such as 'n/a' leaves a column. Text against text
+    # is compared as it stands.
+    sizes = ["1e+05", "100000", "1e-05", "n/a", None]
+    assert kept(sizes, 100000) == ["aa", "bb"]
+    assert kept(sizes, 1e-5) == ["cc"]
+    assert kept(sizes, [1e-5, "n/a", None]) == ["cc", "dd"]
+    assert kept(sizes, "100000") == ["bb"]
+    assert kept(sizes, None) == []
+    # Two whole numbers that agree to 15 digits are two numbers.
+    ids = [20261224123456789, 20261224123456785]
+    for col in (ids, [float(v) for v in ids]):
+        assert kept(col, 20261224123456789) == ["aa"]
+        assert kept(col, "20261224123456785") == ["bb"]
+
+
+# A NumPy array of no dimensions is one value, as np.array(4) or the result of a NumPy
+# reduction is.
+def test_build_pool_takes_an_array_of_no_dimensions_as_one_value():
+    lex = pd.DataFrame({"word": ["aa", "bb"], "length": [3, 4]})
+    assert build_pool(lex, {"length": np.array(4)})["word"].tolist() == ["bb"]
 
 
 # Pins the same contract as "a boolean filter on a logical column" in the R engine's
