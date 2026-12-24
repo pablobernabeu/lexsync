@@ -389,7 +389,8 @@ difference as `mean_diff`. For a continuous design, it gives each dimension's re
 ratio to an even spread or to the pool, and each control's window. The record also counts the
 items each condition holds, per replicate for resampled sets, as `items.n_per_condition_realised`,
 and gives the request the selector applied as `design.n_per_condition`, the selector's default when
-the design gives none.
+the design gives none. An item is counted once, however many lists show it. For an item table,
+`items.n_items` gives the number of items the table holds, which the methods paragraph states.
 
 The JSON keeps each statistic as the comparisons report rounded it, to three places and the TOST
 *p* to four. The Markdown and the methods paragraph show them at two or three places and the TOST

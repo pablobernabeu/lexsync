@@ -58,6 +58,8 @@
 #                               control's window
 #   items$n_per_condition_realised  the items each condition holds, as (condition, n),
 #                               or (replicate, condition, n) for resampled sets
+#   items$n_items               the items an item table holds, present only for a design
+#                               whose items come from one
 #   design$n_per_condition      the request the selector applied, its default when the
 #                               design gives none
 #   presentation$response_mapping  the key each condition takes, (conditions, keys,
@@ -456,20 +458,24 @@ DATASHEET_VERSION <- "1.2"
 }
 
 # The items each condition holds in the stimuli, as (condition, n) records in the order
-# of items$conditions. Resampled stimuli are counted per replicate, as (replicate,
-# condition, n), replicates in ascending order, since each replicate is a set of its own.
-# A pair design holds one row per pair in each condition, so it counts pairs. Mirrors
-# _realised_counts in datasheet.py.
+# of items$conditions. An item is a set, counted once however many lists show it in the
+# condition, as a Latin square of more lists than conditions does. Resampled stimuli are
+# counted per replicate, as (replicate, condition, n), replicates in ascending order,
+# since each replicate is a set of its own. A pair design's sets are its pairs, so it
+# counts pairs. Mirrors _realised_counts in datasheet.py.
 .realised_counts <- function(stimuli, conditions) {
   labels <- as.character(stimuli[["condition"]])
+  sets <- stimuli[["set"]] %||% seq_len(nrow(stimuli))
   if (!"replicate" %in% names(stimuli)) {
-    return(lapply(conditions, function(cn) list(condition = cn, n = sum(labels == cn))))
+    return(lapply(conditions, function(cn) {
+      list(condition = cn, n = length(unique(sets[labels == cn])))
+    }))
   }
   out <- list()
   reps <- stimuli[["replicate"]]
   for (rep in sort(unique(reps))) {
     for (cn in conditions) {
-      n <- sum(reps == rep & labels == cn, na.rm = TRUE)
+      n <- length(unique(sets[which(reps == rep & labels == cn)]))
       if (n > 0L) {
         out[[length(out) + 1L]] <- list(replicate = as.integer(rep), condition = cn, n = n)
       }
@@ -692,9 +698,10 @@ DATASHEET_VERSION <- "1.2"
 #'   selector's default when the design gives none. `items$n_per_condition_realised`
 #'   counts the items each condition holds in `stimuli`, per replicate for resampled
 #'   sets, so a selection that fell short of the request under `shortfall: allow`
-#'   shows it. The
-#'   suggested analysis keys its by-item slope on the recipe that ran and adds a matched
-#'   design's matched dimensions that vary among its items as covariates.
+#'   shows it. An item is a `set`, counted once however many lists show it. For an item
+#'   table, `items$n_items` counts the items the table holds. The suggested analysis
+#'   keys its by-item slope on the recipe that ran and adds a matched design's matched
+#'   dimensions that vary among its items as covariates.
 #' @references Forster, K. I. (2000). The potential for experimenter bias effects in word
 #'   recognition experiments. *Memory & Cognition, 28*(7), 1109-1115.
 #'   \doi{10.3758/BF03211812}
@@ -973,11 +980,13 @@ build_datasheet <- function(design, schema, report, stimuli, source_path, artifa
     presentation = presentation,
     resampling = if (!is.null(design[["resample"]]))
       list(n_sets = design[["resample"]][["n_sets"]], disjoint = TRUE) else NULL,
-    items = list(n_total = nrow(stimuli), n_conditions = length(conditions),
-                 conditions = as.list(conditions),
-                 n_per_condition_realised = .realised_counts(stimuli, conditions),
-                 stimuli_file = .posix_path(artifacts$stimuli),
-                 stimuli_sha256 = sha256_file(artifacts$stimuli)),
+    items = c(list(n_total = nrow(stimuli), n_conditions = length(conditions),
+                   conditions = as.list(conditions),
+                   n_per_condition_realised = .realised_counts(stimuli, conditions)),
+              if (identical(source, "table") && "set" %in% names(stimuli))
+                list(n_items = length(unique(stimuli[["set"]]))),
+              list(stimuli_file = .posix_path(artifacts$stimuli),
+                   stimuli_sha256 = sha256_file(artifacts$stimuli))),
     reproducibility = reproducibility,
     artifacts = lapply(Filter(Negate(is.null), .artifact_paths(artifacts)),
                        function(p) list(file = .posix_path(p), sha256 = sha256_file(p)))
@@ -1490,8 +1499,11 @@ methods_paragraph <- function(ds) {
                    "lexical-decision contrast", .known_forms_note(ds))
   } else {
     # An item table selects nothing, so it has the items it holds and no request. A
-    # record written before the realised counts existed divides its rows.
-    if (!length(ds[["items"]][["n_per_condition_realised"]])) {
+    # record without their number gives those each condition holds, and one written
+    # before the realised counts existed divides its rows.
+    if (!is.null(ds[["items"]][["n_items"]])) {
+      lo <- hi <- ds[["items"]][["n_items"]]
+    } else if (!length(ds[["items"]][["n_per_condition_realised"]])) {
       lo <- hi <- ds[["items"]][["n_total"]] %/% max(1L, ds[["items"]][["n_conditions"]])
     }
     lead <- sprintf("%s %s drawn from an item table for a %s design (%s)",

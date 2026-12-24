@@ -66,6 +66,12 @@ no function signature changes.
   other, and R wrote 100000 as `1e+05` beside text. In Python, text beside a
   column of whole numbers stopped the run, and a practice or filler duration
   such as 33.6 ms beside whole ones became 33 ms, where R presented 34.
+- The methods paragraph gives the number of items an item table holds. It gave
+  the trials each condition has in the stimuli table, so a lexical decision on
+  80 items reported 40, and 12 priming items in four lists were reported as 24.
+  The datasheet records the number as `items.n_items`, and
+  `items.n_per_condition_realised` counts an item once however many lists show
+  it.
 
 ## [0.2.0] - 2026-11-22
 

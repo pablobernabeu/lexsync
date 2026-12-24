@@ -229,6 +229,45 @@ def test_the_datasheet_records_the_realised_lists(schema):
     assert "| 2 | unrelated | 2 |" in md
 
 
+def test_the_methods_text_counts_the_items_of_a_table_once(schema):
+    """An item table's items are the sets it holds, whatever the lists show of each.
+
+    The text gave the stimuli rows per condition, which is the number of items only in a
+    Latin square with as many lists as conditions. Four lists of a two-condition square
+    show each item twice in each condition, and a lexical decision gives each item one
+    condition.
+    """
+    from lexsync.counterbalancing import counterbalance
+    files = {"stimuli": None, "experiments": {}}
+    four = _table_design(counterbalance={"lists": 4})
+    out = counterbalance(_priming_table(), four, schema)
+    ds = build_datasheet(four, schema, None, out, "items/p.csv", files, 2026)
+    assert ds["items"]["n_total"] == 16 and ds["items"]["n_items"] == 4
+    assert [r["n"] for r in ds["items"]["n_per_condition_realised"]] == [4, 4]
+    assert methods_paragraph(ds).startswith("4 items were drawn from an item table for a "
+                                            "priming design (English)")
+    words = pd.DataFrame({"item": range(1, 6), "set": range(1, 6),
+                          "condition": ["word", "pseudoword", "word", "pseudoword", "word"],
+                          "target": ["house", "blick", "table", "storp", "river"]})
+    lexdec = _table_design(paradigm="lexical_decision")
+    ds = build_datasheet(lexdec, schema, None, counterbalance(words, lexdec, schema),
+                         "items/p.csv", files, 2026)
+    assert ds["items"]["n_items"] == 5
+    assert sorted(r["n"] for r in ds["items"]["n_per_condition_realised"]) == [2, 3]
+    assert methods_paragraph(ds).startswith("5 items were drawn from an item table for a "
+                                            "lexical_decision design (English)")
+    one = _table_design()
+    ds = build_datasheet(one, schema, None, counterbalance(_priming_table(n_sets=1), one, schema),
+                         "items/p.csv", files, 2026)
+    assert methods_paragraph(ds).startswith("1 item was drawn from an item table")
+    # A matched selection dealt twice round the square has the items it selected.
+    corpus = dict(_design(), counterbalance={"recipe": "latin_square_target", "lists": 4})
+    ds = build_datasheet(corpus, schema, None, counterbalance(_stim(), corpus, schema),
+                         "x.csv", files, 2026)
+    assert "n_items" not in ds["items"]
+    assert methods_paragraph(ds).startswith("2 items per condition were selected")
+
+
 def test_build_datasheet_accepts_a_frame_without_list(schema):
     # build_datasheet is exported, so it may be given a frame that was never
     # counterbalanced. The record then gives the lists counterbalance() would deal:

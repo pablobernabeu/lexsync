@@ -114,6 +114,8 @@ from .scripting import (
 #                               control's window
 #   items.n_per_condition_realised  the items each condition holds, as {condition, n},
 #                               or {replicate, condition, n} for resampled sets
+#   items.n_items               the items an item table holds, present only for a design
+#                               whose items come from one
 #   design.n_per_condition      the request the selector applied, its default when the
 #                               design gives none
 #   presentation.response_mapping  the key each condition takes, {conditions, keys,
@@ -555,19 +557,24 @@ def _requested_n(design: dict, source: str, is_continuous: bool):
 
 def _realised_counts(stimuli, conditions) -> list:
     """The items each condition holds in the stimuli, as ``{condition, n}`` records in
-    the order of ``items.conditions``. Resampled stimuli are counted per replicate, as
-    ``{replicate, condition, n}``, replicates in ascending order, since each replicate
-    is a set of its own. A pair design holds one row per pair in each condition, so it
-    counts pairs. Mirrors .realised_counts in datasheet.R.
+    the order of ``items.conditions``. An item is a set, counted once however many lists
+    show it in the condition, as a Latin square of more lists than conditions does.
+    Resampled stimuli are counted per replicate, as ``{replicate, condition, n}``,
+    replicates in ascending order, since each replicate is a set of its own. A pair
+    design's sets are its pairs, so it counts pairs. Mirrors .realised_counts in
+    datasheet.R.
     """
     labels = stimuli["condition"].astype(str).to_numpy()
+    sets = pd.Series(stimuli["set"].to_numpy() if "set" in stimuli.columns
+                     else range(len(stimuli)))
     if "replicate" not in stimuli.columns:
-        return [{"condition": str(c), "n": int((labels == str(c)).sum())} for c in conditions]
+        return [{"condition": str(c), "n": int(sets[labels == str(c)].nunique())}
+                for c in conditions]
     out = []
     reps = stimuli["replicate"].to_numpy()
     for rep in sorted(set(stimuli["replicate"])):
         for c in conditions:
-            n = int(((reps == rep) & (labels == str(c))).sum())
+            n = int(sets[(reps == rep) & (labels == str(c))].nunique())
             if n:
                 out.append({"replicate": int(rep), "condition": str(c), "n": n})
     return out
@@ -799,8 +806,10 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
     selector's default when the design gives none. ``items["n_per_condition_realised"]``
     counts the items each condition holds in ``stimuli``, per replicate for resampled
     sets, so a selection that fell short of the request under ``shortfall: allow``
-    shows it. The suggested analysis keys its by-item slope on the recipe that ran and
-    adds a matched design's matched dimensions that vary among its items as covariates.
+    shows it. An item is a ``set``, counted once however many lists show it. For an item
+    table, ``items["n_items"]`` counts the items the table holds. The suggested analysis
+    keys its by-item slope on the recipe that ran and adds a matched design's matched
+    dimensions that vary among its items as covariates.
     """
     source = (design.get("items") or {}).get("source", "corpus")
     is_continuous = _is_continuous(design)
@@ -1054,6 +1063,8 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
             "n_total": int(len(stimuli)), "n_conditions": len(conditions),
             "conditions": conditions,
             "n_per_condition_realised": _realised_counts(stimuli, conditions),
+            **({"n_items": int(stimuli["set"].nunique())}
+               if source == "table" and "set" in stimuli.columns else {}),
             "stimuli_file": _posix(artifacts.get("stimuli")),
             "stimuli_sha256": sha256_file(artifacts.get("stimuli")),
         },
@@ -1589,8 +1600,11 @@ def methods_paragraph(ds: dict) -> str:
                 f"contrast{_known_forms_note(ds)}")
     else:
         # An item table selects nothing, so it has the items it holds and no request. A
-        # record written before the realised counts existed divides its rows.
-        if not (ds.get("items") or {}).get("n_per_condition_realised"):
+        # record without their number gives those each condition holds, and one written
+        # before the realised counts existed divides its rows.
+        if (ds.get("items") or {}).get("n_items") is not None:
+            lo = hi = ds["items"]["n_items"]
+        elif not (ds.get("items") or {}).get("n_per_condition_realised"):
             lo = hi = ds["items"]["n_total"] // max(1, ds["items"]["n_conditions"])
         lead = ("%s drawn from an item table for a %s design (%s)"
                 % (_count_text(lo, hi, "item") + (" was" if hi == 1 else " were"),

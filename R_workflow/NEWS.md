@@ -39,6 +39,12 @@
 * A practice or filler table leaves the main trials' cells in the stimuli file as
   they are. A column of TRUE and FALSE came out as 1 and 0 when the table left it
   blank or held numbers there, and 100000 as `1e+05` when it held text.
+* The methods paragraph gives the number of items an item table holds. It gave
+  the trials each condition has in the stimuli table, so a lexical decision on
+  80 items reported 40, and 12 priming items in four lists were reported as 24.
+  The datasheet records the number as `items$n_items`, and
+  `items$n_per_condition_realised` counts an item once however many lists show
+  it.
 
 # lexsync 0.2.0
 

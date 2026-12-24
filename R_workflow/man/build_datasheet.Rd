@@ -145,9 +145,10 @@ and any other file by its file name and checksum.
 selector's default when the design gives none. \code{items$n_per_condition_realised}
 counts the items each condition holds in \code{stimuli}, per replicate for resampled
 sets, so a selection that fell short of the request under \code{shortfall: allow}
-shows it. The
-suggested analysis keys its by-item slope on the recipe that ran and adds a matched
-design's matched dimensions that vary among its items as covariates.
+shows it. An item is a \code{set}, counted once however many lists show it. For an item
+table, \code{items$n_items} counts the items the table holds. The suggested analysis
+keys its by-item slope on the recipe that ran and adds a matched design's matched
+dimensions that vary among its items as covariates.
 }
 \references{
 Forster, K. I. (2000). The potential for experimenter bias effects in word

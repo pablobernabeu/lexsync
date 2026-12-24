@@ -200,6 +200,42 @@ test_that("the datasheet records the realised lists", {
   expect_true(grepl("| 2 | unrelated | 2 |", md, fixed = TRUE))
 })
 
+test_that("the methods text counts the items of a table once", {
+  # An item table's items are the sets it holds, whatever the lists show of each. The
+  # text gave the stimuli rows per condition, which is the number of items only in a
+  # Latin square with as many lists as conditions. Four lists of a two-condition square
+  # show each item twice in each condition, and a lexical decision gives each item one
+  # condition.
+  schema <- ds_schema()
+  record <- function(design, stim, source = "items/p.csv") {
+    build_datasheet(design, schema, NULL, counterbalance(stim, design, schema), source,
+                    list(stimuli = NULL, experiments = list()), 2026, engine = "R")
+  }
+  starts <- function(ds, text) expect_true(startsWith(methods_paragraph(ds), text))
+  ds <- record(ds_table_design(counterbalance = list(lists = 4L)), ds_priming_table())
+  expect_identical(ds$items$n_total, 16L)
+  expect_identical(ds$items$n_items, 4L)
+  counts <- function(ds) sort(vapply(ds$items$n_per_condition_realised, `[[`, 0L, "n"))
+  expect_identical(counts(ds), c(4L, 4L))
+  starts(ds, "4 items were drawn from an item table for a priming design (English)")
+  words <- data.frame(item = 1:5, set = 1:5,
+                      condition = c("word", "pseudoword", "word", "pseudoword", "word"),
+                      target = c("house", "blick", "table", "storp", "river"),
+                      stringsAsFactors = FALSE)
+  ds <- record(ds_table_design(paradigm = "lexical_decision"), words)
+  expect_identical(ds$items$n_items, 5L)
+  expect_identical(counts(ds), 2:3)
+  starts(ds, "5 items were drawn from an item table for a lexical_decision design (English)")
+  starts(record(ds_table_design(), ds_priming_table(n_sets = 1L)),
+         "1 item was drawn from an item table")
+  # A matched selection dealt twice round the square has the items it selected.
+  corpus <- ds_design()
+  corpus$counterbalance <- list(recipe = "latin_square_target", lists = 4L)
+  ds <- record(corpus, ds_stim(), "x.csv")
+  expect_false("n_items" %in% names(ds$items))
+  starts(ds, "2 items per condition were selected")
+})
+
 test_that("build_datasheet accepts a frame without list", {
   # build_datasheet is exported, so it may be given a frame that was never
   # counterbalanced. The record then gives the lists counterbalance() would deal: one
