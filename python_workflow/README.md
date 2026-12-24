@@ -122,8 +122,8 @@ cd lexsync
 ```python
 import yaml, lexsync
 
-schema = yaml.safe_load(open("config/schema.yaml"))
-design = yaml.safe_load(open("config/design_en_freqcontrast.yaml"))
+schema = yaml.safe_load(open("config/schema.yaml", encoding="utf-8"))
+design = yaml.safe_load(open("config/design_en_freqcontrast.yaml", encoding="utf-8"))
 lex = lexsync.load_lexicon(design["lexicon"], schema, "english")   # en_v2.csv
 
 # The design leaves out the words its exclude_words file lists, as `lexsync run` does.
