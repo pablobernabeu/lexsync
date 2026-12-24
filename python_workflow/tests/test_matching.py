@@ -756,10 +756,18 @@ def test_duplicate_condition_names_raise():
 
 
 def test_negative_tolerance_raises():
-    with pytest.raises(ValueError, match="tolerance_k for dimension 'concreteness' is negative"):
-        match_stimuli(_small_pool(),
-                      _small_design(3, tolerance_k={"concreteness": -1}),
-                      _tiny_schema())
+    # A NumPy integer is no Python int, so it passed this check in both selectors.
+    for k in (-1, -0.5, np.int64(-1), np.float32(-0.5)):
+        with pytest.raises(ValueError,
+                           match="tolerance_k for dimension 'concreteness' is negative"):
+            match_stimuli(_small_pool(),
+                          _small_design(3, tolerance_k={"concreteness": k}),
+                          _tiny_schema())
+        with pytest.raises(ValueError, match="tolerance_k for dimension 'length' is negative"):
+            select_continuous_stimuli(_continuous_x_pool(),
+                                      dict(_continuous_x_design(),
+                                           matching={"tolerance_k": {"length": k}}),
+                                      _tiny_schema())
 
 
 def test_missing_conditions_raise():

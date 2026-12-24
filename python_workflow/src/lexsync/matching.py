@@ -39,7 +39,7 @@ from .design import (
     _resolve_tolerance_k,
 )
 from .io_utils import _exact_mean, _exact_sd, _round_dp_vec
-from .querying import _require_number_cells, build_pool
+from .querying import _is_number, _require_number_cells, build_pool
 
 # Fixed order, as documented in schema.yaml; not sorted(), because the R mirror's
 # sort() on character vectors is locale-collated and the two error messages must agree.
@@ -521,7 +521,7 @@ def match_stimuli(pool: pd.DataFrame, design: dict, schema: dict, verbose: bool 
             raise ValueError(f"lexsync: dimension '{d}' is absent from the pool.")
         _require_number_cells(pool[d], d)
         k = tol_k.get(d, 2)
-        if isinstance(k, (int, float)) and k < 0:
+        if _is_number(k) and k < 0:
             # A negative k inverts the window (upper bound below the lower), which
             # empties the candidate set and silently relaxes to the full pool,
             # which is never intended.
@@ -794,7 +794,7 @@ def select_continuous_stimuli(pool: pd.DataFrame, design: dict, schema: dict,
                              ("relax", "error"))
     for d in controls:
         k = tol_k.get(d, 2)
-        if isinstance(k, (int, float)) and k < 0:
+        if _is_number(k) and k < 0:
             raise ValueError(f"lexsync: tolerance_k for dimension '{d}' is negative; "
                              f"tolerances must be zero or positive.")
 

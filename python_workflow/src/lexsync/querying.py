@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import numbers
 import os
 import re
 import unicodedata
@@ -906,10 +907,17 @@ def _is_number(v) -> bool:
     """Whether a filter value is a number, as R's is.numeric() judges it.
 
     Python's bool is a kind of int, but R's logical is not numeric, so a YAML true or
-    false is never a number here. It is the test _is_number in datasheet.py applies to
-    a condition's window.
+    false is never a number here. A NumPy number is one, although NumPy's integers are
+    no kind of int. datasheet.py and matching.py apply the same test to a condition's
+    window and to a tolerance.
     """
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    return isinstance(v, numbers.Real) and not isinstance(v, bool)
+
+
+def _filter_values(rng) -> list:
+    """The bounds or permitted values a filter gives, as a list: those of a list, a
+    tuple, an array or a column, and otherwise the one value it is."""
+    return list(rng) if isinstance(rng, (list, tuple, np.ndarray, pd.Series)) else [rng]
 
 
 def _r_text(v):
@@ -940,7 +948,8 @@ def build_pool(lexicon: pd.DataFrame, filters: dict | None = None) -> pd.DataFra
     """Build an experimental candidate pool by filtering a lexicon.
 
     ``filters`` maps a column to either a two-element numeric range or a list of
-    permitted values. A row missing the filtered column is dropped under either
+    permitted values, either of which may be a list, a tuple, a NumPy array or a pandas
+    column. A row missing the filtered column is dropped under either
     kind, and a range with a reversed or non-finite bound is an error rather than an
     empty pool. So is a range on a column that holds text, as one cell such as ``n/a``
     makes a column read from a CSV file.
@@ -966,7 +975,7 @@ def build_pool(lexicon: pd.DataFrame, filters: dict | None = None) -> pd.DataFra
         for col, rng in filters.items():
             if col not in df.columns:
                 continue
-            vals = list(rng) if isinstance(rng, (list, tuple)) else [rng]
+            vals = _filter_values(rng)
             if len(vals) == 2 and all(_is_number(v) for v in vals):
                 _require_number_cells(lexicon[col], col)
                 # YAML's .inf and .nan arrive as ordinary floats, and either one,

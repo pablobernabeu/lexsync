@@ -28,6 +28,11 @@ no function signature changes.
   moved the later cells of its row one column along, so an experiment could
   present a target cut in two, and an open quotation mark took the rest of the
   file into one cell. Python refused the file without naming it.
+- The Python `build_pool` takes a range from NumPy integers, a NumPy array or a
+  pandas column, as in `{'length': np.array([4, 6])}`. It compared NumPy bounds
+  as two permitted values and an array as one, so the pool came back with too few
+  rows or with none. A design given to `match_stimuli` as a dict has a negative
+  NumPy tolerance refused, as any negative tolerance is.
 - The R engine writes every decimal as the shortest text that reads back as the
   same number, as the Python engine does. It wrote about 0.3% of decimals with
   17 digits, such as 0.053900000000000003 for 0.0539, and the two engines' CSV

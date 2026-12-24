@@ -1,9 +1,16 @@
 """The materials datasheet and pre-registration template."""
 import json
 
+import numpy as np
 import pandas as pd
 
-from lexsync.datasheet import build_datasheet, methods_paragraph, render_datasheet_md, write_datasheet
+from lexsync.datasheet import (
+    _same_window,
+    build_datasheet,
+    methods_paragraph,
+    render_datasheet_md,
+    write_datasheet,
+)
 from lexsync.validation import match_report, match_report_continuous
 
 
@@ -34,6 +41,16 @@ def _gen_design(method=None):
         items["generation"] = {"method": method}
     return {"name": "g", "language": "english", "paradigm": "lexical_decision",
             "items": items, "n_per_condition": 2, "counterbalance": {"lists": 1}}
+
+
+def test_two_windows_are_alike_whatever_holds_their_bounds():
+    # A NumPy integer is no Python int, and an array was taken as one value, so two
+    # equal windows were compared as text and the dimension was called manipulated.
+    for other in ([np.int64(5), np.int64(7)], np.array([5.0, 7.0]), pd.Series([5, 7]), (5, 7.0)):
+        assert _same_window([5, 7], other)
+        assert _same_window(other, [5.0, 7.0])
+        assert not _same_window(other, [5, 8])
+    assert _same_window(np.array([7, 5, 6]), [5, 6, 7])
 
 
 def test_datasheet_structure_and_realised_control(schema):

@@ -45,6 +45,7 @@ from .io_utils import _fmt_dp, _fmt_g, _is_continuous, _round_dp, sha256_file
 # record the values the selection used.
 from .matching import PAIRWISE_CAP, TIE_SALT, _resolve_tie_break
 from .paradigms import resolve_events
+from .querying import _filter_values, _is_number
 
 # The versions, the response windows and the response mapping come from the module that
 # writes the experiments, so the record counts the versions the participants are given
@@ -387,10 +388,6 @@ def _controlled(design: dict, source: str) -> list:
     return []
 
 
-def _is_number(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
-
-
 def _same_window(a, b) -> bool:
     """Whether two conditions' ``define_by`` entries on one dimension select alike.
 
@@ -402,8 +399,7 @@ def _same_window(a, b) -> bool:
     """
     if a is None or b is None:
         return a is None and b is None
-    a = list(a) if isinstance(a, (list, tuple)) else [a]
-    b = list(b) if isinstance(b, (list, tuple)) else [b]
+    a, b = _filter_values(a), _filter_values(b)
     if len(a) != len(b):
         return False
     if all(_is_number(v) for v in a + b):
@@ -1301,7 +1297,7 @@ def _pooled_counts(ds) -> list:
             totals[str(r["condition"])] = totals.get(str(r["condition"]), 0) + int(r["n"])
         return list(totals.values())
     n = (ds.get("design") or {}).get("n_per_condition")
-    return [n] if isinstance(n, (int, float)) and not isinstance(n, bool) else []
+    return [n] if _is_number(n) else []
 
 
 def _count_text(lo, hi, noun) -> str:
@@ -1317,7 +1313,7 @@ def _requested_note(ds, lo) -> str:
     otherwise. Mirrors .requested_note in datasheet.R."""
     req = (ds.get("design") or {}).get("n_per_condition")
     if (not (ds.get("items") or {}).get("n_per_condition_realised") or lo is None
-            or not isinstance(req, (int, float)) or isinstance(req, bool) or lo >= req):
+            or not _is_number(req) or lo >= req):
         return ""
     return " (of %d requested)" % int(req)
 

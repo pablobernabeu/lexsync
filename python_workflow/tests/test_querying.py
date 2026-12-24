@@ -1,6 +1,7 @@
 import re
 import unicodedata
 
+import numpy as np
 import pandas as pd
 import pytest
 import yaml
@@ -391,6 +392,25 @@ def test_build_pool_refuses_a_non_finite_bound():
 def test_build_pool_keeps_a_degenerate_range():
     df = pd.DataFrame({"word": list("abcde"), "frequency": [1, 2, 3, 4, 5]})
     assert build_pool(df, {"frequency": [2, 2]})["word"].tolist() == ["b"]
+
+
+def test_build_pool_takes_bounds_computed_with_numpy():
+    # A NumPy integer is no Python int, so bounds computed with NumPy were compared as
+    # permitted values, and an array was one value that no cell matches. The filter then
+    # kept two rows or none, without a word.
+    df = pd.DataFrame({"word": list("abcde"), "frequency": [1, 2, 3, 4, 5],
+                       "flag": [True, False, True, False, True]})
+    low, high = np.int64(2), np.int64(4)
+    for bounds in ([low, high], (low, high), [np.float32(2), np.int8(4)],
+                   np.array([2, 4]), pd.Series([2, 4], index=[7, 8])):
+        assert build_pool(df, {"frequency": bounds})["word"].tolist() == ["b", "c", "d"]
+    with pytest.raises(ValueError, match="filter 'frequency' has a reversed range"):
+        build_pool(df, {"frequency": np.array([4, 2])})
+    # Three numbers are permitted values, and two booleans are no range.
+    for values in ([low, high, np.int64(5)], np.array([2.0, 4.0, 5.0])):
+        assert build_pool(df, {"frequency": values})["word"].tolist() == ["b", "d", "e"]
+    assert build_pool(df, {"flag": np.array([True, False])})["word"].tolist() == list("abcde")
+    assert build_pool(df, {"flag": np.True_})["word"].tolist() == ["a", "c", "e"]
 
 
 def _text_column(name, held):
