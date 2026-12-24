@@ -19,7 +19,7 @@
     },
     {
       "file": "output/experiments/en_priming_continuous_english_psychopy.py",
-      "sha256": "9c23c37cb90867716dde673a23966f0508d9a314c99d0101000921f05e598efc"
+      "sha256": "f10d394cc926ba1d7d313374b8c2bc9599e0e1b5024b19d0a88b48249b781086"
     },
     {
       "file": "output/experiments/en_priming_continuous_english_list1.osexp",
@@ -31,7 +31,7 @@
     },
     {
       "file": "output/experiments/en_priming_continuous_english.html",
-      "sha256": "2f4ad0bbc473570be123d60528a119117d04c88c6067daf0dc07ffa65fca9bbb"
+      "sha256": "4f3e220f00315d07f88802b73ae7af3daaaeff8cda3aa8f9d148fec30c739dfe"
     },
     {
       "file": "output/experiments/en_priming_continuous_english_psychopy.csv",
@@ -134,6 +134,7 @@
       "unrelated"
     ],
     "n_conditions": 2,
+    "n_items": 8,
     "n_per_condition_realised": [
       {
         "condition": "related",

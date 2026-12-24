@@ -46,7 +46,7 @@
 - **2026-11-02 21:29:01.3299**: wrote 'en_supplied_pool_english_psychopy.py'
     - path: output/experiments/en_supplied_pool_english_psychopy.py
     - rows: NA
-    - md5: fcaed2e3a8834f8c3c64b9b9422026f8
+    - md5: 0aa4787a0e4085bfa5e532c5a80e627a
 - **2026-11-02 21:29:01.330279**: wrote 'en_supplied_pool_english.osexp'
     - path: output/experiments/en_supplied_pool_english.osexp
     - rows: NA
@@ -54,7 +54,7 @@
 - **2026-11-02 21:29:01.330605**: wrote 'en_supplied_pool_english.html'
     - path: output/experiments/en_supplied_pool_english.html
     - rows: NA
-    - md5: 76cf4dd27d917b3403474e96811c3cdb
+    - md5: 056b72cc6e6c1c135b087f5c48630eae
 - **2026-11-02 21:29:01.330947**: wrote 'en_supplied_pool_english_psychopy.csv'
     - path: output/experiments/en_supplied_pool_english_psychopy.csv
     - rows: NA
@@ -70,7 +70,7 @@
 - **2026-11-02 21:29:01.370882**: wrote 'en_supplied_pool_english_datasheet_R.json'
     - path: output/reports/en_supplied_pool_english_datasheet_R.json
     - rows: NA
-    - md5: d824749a53202ae0f65585783c2c5b4d
+    - md5: a8bc8f3189977f0c581b82f749803110
 - **2026-11-02 21:29:01.371199**: wrote 'en_supplied_pool_english_datasheet_R.md'
     - path: output/reports/en_supplied_pool_english_datasheet_R.md
     - rows: NA

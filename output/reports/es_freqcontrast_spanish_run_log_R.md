@@ -46,7 +46,7 @@
 - **2026-11-02 21:29:02.612055**: wrote 'es_freqcontrast_spanish_psychopy.py'
     - path: output/experiments/es_freqcontrast_spanish_psychopy.py
     - rows: NA
-    - md5: 250c5471c76847f0d615b6039f7204b1
+    - md5: 3c4f4ec3e79bf5b65d954d70d9c7ea88
 - **2026-11-02 21:29:02.612524**: wrote 'es_freqcontrast_spanish.osexp'
     - path: output/experiments/es_freqcontrast_spanish.osexp
     - rows: NA
@@ -54,7 +54,7 @@
 - **2026-11-02 21:29:02.612863**: wrote 'es_freqcontrast_spanish.html'
     - path: output/experiments/es_freqcontrast_spanish.html
     - rows: NA
-    - md5: cfca94f4effc255eced693a8c7c90668
+    - md5: 4a3fe05ccee983a6680a5e824e2cfc5d
 - **2026-11-02 21:29:02.613238**: wrote 'es_freqcontrast_spanish_psychopy.csv'
     - path: output/experiments/es_freqcontrast_spanish_psychopy.csv
     - rows: NA
@@ -70,7 +70,7 @@
 - **2026-11-02 21:29:02.91339**: wrote 'es_freqcontrast_spanish_datasheet_R.json'
     - path: output/reports/es_freqcontrast_spanish_datasheet_R.json
     - rows: NA
-    - md5: ee6053b601173eb659962a2800d2da39
+    - md5: 9cc7bf7f5a6eb4ff5807f6785a4f8938
 - **2026-11-02 21:29:02.913756**: wrote 'es_freqcontrast_spanish_datasheet_R.md'
     - path: output/reports/es_freqcontrast_spanish_datasheet_R.md
     - rows: NA

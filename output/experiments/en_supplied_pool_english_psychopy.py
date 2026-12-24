@@ -669,7 +669,7 @@ def run_event(win, port, text_stim, ev, trial):
                     shown)
         return shown
     if etype == "region":
-        regions = [r for r in trial[ev["field"]].split(ev.get("sep", "|")) if r != ""]
+        regions = [r for r in shown_text(ev, trial).split(ev.get("sep", "|")) if r != ""]
         crit = int(trial.get("critical_region", 0) or 0)
         keys = [ev.get("key", "space"), "escape"]
         rts = []
@@ -699,7 +699,7 @@ def run_event(win, port, text_stim, ev, trial):
         # timed from that flip.
         stim = None
         if etype == "question":
-            text_stim.text = trial.get(ev["field"], "")
+            text_stim.text = shown_text(ev, trial)
             stim = text_stim
         keys = list(ev.get("keys", [])) + ["escape"]
         open_window(win)

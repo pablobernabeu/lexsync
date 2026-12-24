@@ -11,7 +11,7 @@
     },
     {
       "file": "output/experiments/en_spr_english_psychopy.py",
-      "sha256": "04019603f5d1b34f615cb5478a349df7beda6887bfb66b24341ef97412b16dea"
+      "sha256": "703b6a9c5892899e4cde238b34f5fbeee5b8b34163b0d1013e3e85d19199d9fe"
     },
     {
       "file": "output/experiments/en_spr_english_list1.osexp",
@@ -23,7 +23,7 @@
     },
     {
       "file": "output/experiments/en_spr_english.html",
-      "sha256": "e6d0b88b30f2a45194ec4f8ee6783009990f1e4617f05847b5e75ce56dae358b"
+      "sha256": "23dc3441bdbf9acdcf2e3a0c93561acbbfdee71c7899b7b88ec1e82152f1838b"
     },
     {
       "file": "output/experiments/en_spr_english_psychopy.csv",
@@ -95,6 +95,7 @@
       "grammatical"
     ],
     "n_conditions": 2,
+    "n_items": 10,
     "n_per_condition_realised": [
       {
         "condition": "ungrammatical",

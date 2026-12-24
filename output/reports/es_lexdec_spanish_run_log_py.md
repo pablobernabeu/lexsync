@@ -46,7 +46,7 @@
 - **2026-11-02T21:29:28**: wrote 'es_lexdec_spanish_psychopy.py'
     - path: output\experiments\es_lexdec_spanish_psychopy.py
     - rows: None
-    - md5: 8b55ec02ebd76fdf6285e071a27665e1
+    - md5: 5941232eeb452565bbe49cf2c3c13857
 - **2026-11-02T21:29:28**: wrote 'es_lexdec_spanish.osexp'
     - path: output\experiments\es_lexdec_spanish.osexp
     - rows: None
@@ -54,7 +54,7 @@
 - **2026-11-02T21:29:28**: wrote 'es_lexdec_spanish.html'
     - path: output\experiments\es_lexdec_spanish.html
     - rows: None
-    - md5: f73efaeb95d782956b74247824611ff5
+    - md5: acb1534a53788b83d85b5bde9093c5c7
 - **2026-11-02T21:29:28**: wrote 'es_lexdec_spanish_psychopy.csv'
     - path: output\experiments\es_lexdec_spanish_psychopy.csv
     - rows: None
@@ -70,7 +70,7 @@
 - **2026-11-02T21:29:28**: wrote 'es_lexdec_spanish_datasheet_py.json'
     - path: output\reports\es_lexdec_spanish_datasheet_py.json
     - rows: None
-    - md5: b7bb0d486b7ffd17efd498193066b0f7
+    - md5: a768a16077e1a6ef4bd89e45c5fc080a
 - **2026-11-02T21:29:28**: wrote 'es_lexdec_spanish_datasheet_py.md'
     - path: output\reports\es_lexdec_spanish_datasheet_py.md
     - rows: None

@@ -700,7 +700,7 @@
     },
     {
       "file": "output/experiments/en_andrews_repro_english_psychopy.py",
-      "sha256": "9d7b183588b06dcdec190a78e000c72f8ac0cd68546d8ca4480f0433e9725d3d"
+      "sha256": "98729fb3b41bd22fd914709834b96e0a8b1c9d1a417e2297d878b1372da68609"
     },
     {
       "file": "output/experiments/en_andrews_repro_english.osexp",
@@ -708,7 +708,7 @@
     },
     {
       "file": "output/experiments/en_andrews_repro_english.html",
-      "sha256": "40a8c205a42946c47b13e3ca469be16a1afee262500ab52b0e293ec94b602f33"
+      "sha256": "e7ac20eb2ba6af377c5e890d21cd65aed97a6d6fb43f3342d79a1962cc21c6c7"
     },
     {
       "file": "output/experiments/en_andrews_repro_english_psychopy.csv",

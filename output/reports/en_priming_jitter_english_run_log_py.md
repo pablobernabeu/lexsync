@@ -27,7 +27,7 @@
 - **2026-11-02T21:29:23**: wrote 'en_priming_jitter_english_psychopy.py'
     - path: output\experiments\en_priming_jitter_english_psychopy.py
     - rows: None
-    - md5: 24d1e2233766b322b1f8b589327c9710
+    - md5: 0695b93522a283ec708d20d932b12517
 - **2026-11-02T21:29:23**: wrote 'en_priming_jitter_english_list1.osexp'
     - path: output\experiments\en_priming_jitter_english_list1.osexp
     - rows: None
@@ -39,7 +39,7 @@
 - **2026-11-02T21:29:23**: wrote 'en_priming_jitter_english.html'
     - path: output\experiments\en_priming_jitter_english.html
     - rows: None
-    - md5: f26c2b97da46f3d51ec27036f90b55c5
+    - md5: 9d027eb91a4ac1f75b14c409a4179846
 - **2026-11-02T21:29:23**: wrote 'en_priming_jitter_english_psychopy.csv'
     - path: output\experiments\en_priming_jitter_english_psychopy.csv
     - rows: None
@@ -63,7 +63,7 @@
 - **2026-11-02T21:29:23**: wrote 'en_priming_jitter_english_datasheet_py.json'
     - path: output\reports\en_priming_jitter_english_datasheet_py.json
     - rows: None
-    - md5: 9486e3d65e856befee4ec84d3e1d808f
+    - md5: 2d1c57c8a6594525287f3c3ce72c8734
 - **2026-11-02T21:29:23**: wrote 'en_priming_jitter_english_datasheet_py.md'
     - path: output\reports\en_priming_jitter_english_datasheet_py.md
     - rows: None

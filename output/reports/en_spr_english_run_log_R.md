@@ -26,7 +26,7 @@
 - **2026-11-02 21:29:00.167394**: wrote 'en_spr_english_psychopy.py'
     - path: output/experiments/en_spr_english_psychopy.py
     - rows: NA
-    - md5: f1bbbc4c20331fe470468a735b940d44
+    - md5: 03ecddf0a8465de7f92220359d560f31
 - **2026-11-02 21:29:00.167934**: wrote 'en_spr_english_list1.osexp'
     - path: output/experiments/en_spr_english_list1.osexp
     - rows: NA
@@ -38,7 +38,7 @@
 - **2026-11-02 21:29:00.168762**: wrote 'en_spr_english.html'
     - path: output/experiments/en_spr_english.html
     - rows: NA
-    - md5: d59d37fec1822395ffd79c38821f9828
+    - md5: d4803b182ae25a9d8d1945382917b4ff
 - **2026-11-02 21:29:00.169159**: wrote 'en_spr_english_psychopy.csv'
     - path: output/experiments/en_spr_english_psychopy.csv
     - rows: NA
@@ -62,7 +62,7 @@
 - **2026-11-02 21:29:00.195693**: wrote 'en_spr_english_datasheet_R.json'
     - path: output/reports/en_spr_english_datasheet_R.json
     - rows: NA
-    - md5: 75ccb480a67761e5daa10fd2a240dc38
+    - md5: e9ebce373401ee4484b676e438ca07d3
 - **2026-11-02 21:29:00.19601**: wrote 'en_spr_english_datasheet_R.md'
     - path: output/reports/en_spr_english_datasheet_R.md
     - rows: NA

@@ -248,7 +248,7 @@
     },
     {
       "file": "output/experiments/es_freqcontrast_spanish_psychopy.py",
-      "sha256": "0fe438b31b72627f80ffca7bae26faa3a076a1930de298d774f14aeeeb6cf7ae"
+      "sha256": "d4f0e05b6b6c41b8b52436ac39be9c66587758b7cb84c3bae8eaf9fc1fa55647"
     },
     {
       "file": "output/experiments/es_freqcontrast_spanish.osexp",
@@ -256,7 +256,7 @@
     },
     {
       "file": "output/experiments/es_freqcontrast_spanish.html",
-      "sha256": "f270ed5a025cb4ebe60a7dcfa0c3a255a3459d5f9c579b0719bb860507eeb373"
+      "sha256": "bf71654c08f7c23005e5cbad2dab92e8b11663141c113b4f9f612dce6619e007"
     },
     {
       "file": "output/experiments/es_freqcontrast_spanish_psychopy.csv",

@@ -33,7 +33,7 @@
 - **2026-11-02T21:29:16**: wrote 'en_categorisation_english_psychopy.py'
     - path: output\experiments\en_categorisation_english_psychopy.py
     - rows: None
-    - md5: de94d0c565495cdf9cec914e7065f32b
+    - md5: 2cf64c91a25d2ad6aad9dd75840475f7
 - **2026-11-02T21:29:16**: wrote 'en_categorisation_english_list1.osexp'
     - path: output\experiments\en_categorisation_english_list1.osexp
     - rows: None
@@ -45,7 +45,7 @@
 - **2026-11-02T21:29:16**: wrote 'en_categorisation_english.html'
     - path: output\experiments\en_categorisation_english.html
     - rows: None
-    - md5: 143c0f4d57a92ad68ef7a4d3c50a900f
+    - md5: 59acb10a12134b72fc44c54dd41290d3
 - **2026-11-02T21:29:16**: wrote 'en_categorisation_english_psychopy.csv'
     - path: output\experiments\en_categorisation_english_psychopy.csv
     - rows: None
@@ -69,7 +69,7 @@
 - **2026-11-02T21:29:16**: wrote 'en_categorisation_english_datasheet_py.json'
     - path: output\reports\en_categorisation_english_datasheet_py.json
     - rows: None
-    - md5: ce8e53e151685ec33052d3911c087241
+    - md5: 46c73a144f18e3b9cace49257a7ca843
 - **2026-11-02T21:29:16**: wrote 'en_categorisation_english_datasheet_py.md'
     - path: output\reports\en_categorisation_english_datasheet_py.md
     - rows: None

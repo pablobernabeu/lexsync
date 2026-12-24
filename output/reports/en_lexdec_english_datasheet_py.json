@@ -19,7 +19,7 @@
     },
     {
       "file": "output/experiments/en_lexdec_english_psychopy.py",
-      "sha256": "5b96f27e684b04426a1d69479227b514f7f2a96f9207b795364f48d1bea838a4"
+      "sha256": "7949ad3c49ddf1e4cdc15c57fffcf15737349b64629ad7a4bae6522f2eabf7f2"
     },
     {
       "file": "output/experiments/en_lexdec_english.osexp",
@@ -27,7 +27,7 @@
     },
     {
       "file": "output/experiments/en_lexdec_english.html",
-      "sha256": "24604d6b58bc5712911ef29bf6365b0a15e7a645c6c48dbae28930063fd1798d"
+      "sha256": "f9c5ad7a4b5e18ee763e93a8f07ffecee65234fc1a4f5205eab4fdaf66b071a9"
     },
     {
       "file": "output/experiments/en_lexdec_english_psychopy.csv",

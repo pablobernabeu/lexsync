@@ -87,6 +87,7 @@
         "n": 12
       }
     ],
+    "n_items": 12,
     "stimuli_file": "output/stimuli/en_priming_jitter_english_stimuli_R.csv",
     "stimuli_sha256": "74fd43b1058f08252522405397d8dcd839c385832ec57d99803ae3bab517fea4"
   },
@@ -115,7 +116,7 @@
     },
     {
       "file": "output/experiments/en_priming_jitter_english_psychopy.py",
-      "sha256": "b9f006ae8dd05849f1447e0803c2a5859217991bd8bc092bf64bc9543c139e2a"
+      "sha256": "9060314afe13c65af42b002c7006f6036c072b0444263bb770a4da8c2581066a"
     },
     {
       "file": "output/experiments/en_priming_jitter_english_list1.osexp",
@@ -127,7 +128,7 @@
     },
     {
       "file": "output/experiments/en_priming_jitter_english.html",
-      "sha256": "57774fa8f466a0cfec41f8880f0a94220e46348d0197ec1da4087ff32e5681d8"
+      "sha256": "3506de8a4cffbd2b14b60a1a3762152004538ea07c46ab9958126e203a2edfe8"
     },
     {
       "file": "output/experiments/en_priming_jitter_english_psychopy.csv",

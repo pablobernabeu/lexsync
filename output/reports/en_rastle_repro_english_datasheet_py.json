@@ -11,7 +11,7 @@
     },
     {
       "file": "output/experiments/en_rastle_repro_english_psychopy.py",
-      "sha256": "2d36d69a85d1db89036ef9b323f17085d74ffaf9187d5d7ffe329febb6d1418b"
+      "sha256": "990ee89a090718a4f793861895f1ba00072950609cfba56baa49b3291d80f0e3"
     },
     {
       "file": "output/experiments/en_rastle_repro_english_list1.osexp",
@@ -23,7 +23,7 @@
     },
     {
       "file": "output/experiments/en_rastle_repro_english.html",
-      "sha256": "c06fd292259bb44799b32c6e51975a4b2c64d21334440415673291c07dc11167"
+      "sha256": "27b102d38d8272f38641d47cf610bf0680837f29b024d64fc2d72cd91f09bca8"
     },
     {
       "file": "output/experiments/en_rastle_repro_english_psychopy.csv",
@@ -111,6 +111,7 @@
       "unrelated"
     ],
     "n_conditions": 2,
+    "n_items": 12,
     "n_per_condition_realised": [
       {
         "condition": "related",

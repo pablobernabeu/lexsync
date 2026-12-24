@@ -199,7 +199,7 @@
     },
     {
       "file": "output/experiments/en_freqcontinuous_english_psychopy.py",
-      "sha256": "245b862d9045e6ecda6ba580d5b06c3b1620080ded2d1c97944d94fc367621dd"
+      "sha256": "60365ec6094c6c482de94f1ff207933e7ff532ae8a6edd3b13cd9d104604f80f"
     },
     {
       "file": "output/experiments/en_freqcontinuous_english.osexp",
@@ -207,7 +207,7 @@
     },
     {
       "file": "output/experiments/en_freqcontinuous_english.html",
-      "sha256": "1a109504730792ef3fc0d534e3a294beebd4f6147ab766ad8b2aca66876f57e4"
+      "sha256": "e5f3b2fd8570c2fdd83b602aa5ac4862f8e71a38a8eb80ca50f52f82b4bdeafe"
     },
     {
       "file": "output/experiments/en_freqcontinuous_english_psychopy.csv",

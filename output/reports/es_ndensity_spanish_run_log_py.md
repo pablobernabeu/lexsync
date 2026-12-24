@@ -46,7 +46,7 @@
 - **2026-11-02T21:29:29**: wrote 'es_ndensity_spanish_psychopy.py'
     - path: output\experiments\es_ndensity_spanish_psychopy.py
     - rows: None
-    - md5: ad4ed2b863a2b3bd852257d8f2050899
+    - md5: 0beba5b45e2d6842d9594f924d876342
 - **2026-11-02T21:29:29**: wrote 'es_ndensity_spanish.osexp'
     - path: output\experiments\es_ndensity_spanish.osexp
     - rows: None
@@ -54,7 +54,7 @@
 - **2026-11-02T21:29:29**: wrote 'es_ndensity_spanish.html'
     - path: output\experiments\es_ndensity_spanish.html
     - rows: None
-    - md5: d70c046cb334be2f6b147ad5e0bc9e95
+    - md5: a0d7c67cd36463fc52df299c00fa1b6a
 - **2026-11-02T21:29:29**: wrote 'es_ndensity_spanish_psychopy.csv'
     - path: output\experiments\es_ndensity_spanish_psychopy.csv
     - rows: None
@@ -70,7 +70,7 @@
 - **2026-11-02T21:29:29**: wrote 'es_ndensity_spanish_datasheet_py.json'
     - path: output\reports\es_ndensity_spanish_datasheet_py.json
     - rows: None
-    - md5: d957a68964f0a942551e9f67ae91f687
+    - md5: 997b8264f608a3c66230993b2137c8c3
 - **2026-11-02T21:29:29**: wrote 'es_ndensity_spanish_datasheet_py.md'
     - path: output\reports\es_ndensity_spanish_datasheet_py.md
     - rows: None

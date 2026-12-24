@@ -14,11 +14,11 @@
 {"time":"2026-11-02 21:28:59.709953","message":"wrote 'en_richdim_english_stimuli_R.csv'","data":{"path":"output/stimuli/en_richdim_english_stimuli_R.csv","rows":120,"md5":"c91057197226d449b407d11cbad842ec"}}
 {"time":"2026-11-02 21:28:59.714569","message":"wrote 'en_richdim_english_descriptives_R.csv'","data":{"path":"output/reports/en_richdim_english_descriptives_R.csv","rows":12,"md5":"43550dcba20992170506aa9212065cf5"}}
 {"time":"2026-11-02 21:28:59.718004","message":"wrote 'en_richdim_english_comparisons_R.csv'","data":{"path":"output/reports/en_richdim_english_comparisons_R.csv","rows":6,"md5":"7f75c26160216125137214f43601aa2b"}}
-{"time":"2026-11-02 21:28:59.937448","message":"wrote 'en_richdim_english_psychopy.py'","data":{"path":"output/experiments/en_richdim_english_psychopy.py","rows":"NA","md5":"7150afe23de26521a78cd1c74fbac68d"}}
+{"time":"2026-11-02 21:28:59.937448","message":"wrote 'en_richdim_english_psychopy.py'","data":{"path":"output/experiments/en_richdim_english_psychopy.py","rows":"NA","md5":"9e072cd8ea62351426132216098524e9"}}
 {"time":"2026-11-02 21:28:59.937876","message":"wrote 'en_richdim_english.osexp'","data":{"path":"output/experiments/en_richdim_english.osexp","rows":"NA","md5":"113ca1a9575cbd027b18605f65577212"}}
-{"time":"2026-11-02 21:28:59.938218","message":"wrote 'en_richdim_english.html'","data":{"path":"output/experiments/en_richdim_english.html","rows":"NA","md5":"20d3519bcbd076e56447f3e0f352f20d"}}
+{"time":"2026-11-02 21:28:59.938218","message":"wrote 'en_richdim_english.html'","data":{"path":"output/experiments/en_richdim_english.html","rows":"NA","md5":"fa957d8d4e50dfd70c38cad9afd64820"}}
 {"time":"2026-11-02 21:28:59.938596","message":"wrote 'en_richdim_english_psychopy.csv'","data":{"path":"output/experiments/en_richdim_english_psychopy.csv","rows":"NA","md5":"15c3ec229ea2f235ea71993ff5884d51"}}
 {"time":"2026-11-02 21:28:59.938897","message":"wrote 'en_richdim_english_opensesame.csv'","data":{"path":"output/experiments/en_richdim_english_opensesame.csv","rows":"NA","md5":"688d6883920616305069d8117f36a179"}}
 {"time":"2026-11-02 21:28:59.939194","message":"wrote 'en_richdim_english_opensesame_text.csv'","data":{"path":"output/experiments/en_richdim_english_opensesame_text.csv","rows":"NA","md5":"cb591bc0fa64c110771aa5242b43bc7b"}}
-{"time":"2026-11-02 21:29:00.045802","message":"wrote 'en_richdim_english_datasheet_R.json'","data":{"path":"output/reports/en_richdim_english_datasheet_R.json","rows":"NA","md5":"f231f176686c9c2de146f03a32876692"}}
+{"time":"2026-11-02 21:29:00.045802","message":"wrote 'en_richdim_english_datasheet_R.json'","data":{"path":"output/reports/en_richdim_english_datasheet_R.json","rows":"NA","md5":"8c624ffdba7441d3ce7c0a8b179c380c"}}
 {"time":"2026-11-02 21:29:00.046166","message":"wrote 'en_richdim_english_datasheet_R.md'","data":{"path":"output/reports/en_richdim_english_datasheet_R.md","rows":"NA","md5":"fff0d5d230018b06f6de50ec50237955"}}

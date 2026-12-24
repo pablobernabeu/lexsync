@@ -49,7 +49,7 @@
 - **2026-11-02 21:28:54.201536**: wrote 'en_ndensity_english_psychopy.py'
     - path: output/experiments/en_ndensity_english_psychopy.py
     - rows: NA
-    - md5: add2b3fa0c90d10984e902e1167a8682
+    - md5: 88b97332dc3181c6610e9a9639cece6e
 - **2026-11-02 21:28:54.201931**: wrote 'en_ndensity_english.osexp'
     - path: output/experiments/en_ndensity_english.osexp
     - rows: NA
@@ -57,7 +57,7 @@
 - **2026-11-02 21:28:54.202258**: wrote 'en_ndensity_english.html'
     - path: output/experiments/en_ndensity_english.html
     - rows: NA
-    - md5: 699835b8a6068514afcf7e57f9ebdefb
+    - md5: 97e32e40312567cd5f20ff6d33bcaa54
 - **2026-11-02 21:28:54.202669**: wrote 'en_ndensity_english_psychopy.csv'
     - path: output/experiments/en_ndensity_english_psychopy.csv
     - rows: NA
@@ -73,7 +73,7 @@
 - **2026-11-02 21:28:54.272035**: wrote 'en_ndensity_english_datasheet_R.json'
     - path: output/reports/en_ndensity_english_datasheet_R.json
     - rows: NA
-    - md5: 111ed34a6a605199335364f34d052153
+    - md5: 976b4139e8a12de190b03f2a77908778
 - **2026-11-02 21:28:54.2724**: wrote 'en_ndensity_english_datasheet_R.md'
     - path: output/reports/en_ndensity_english_datasheet_R.md
     - rows: NA

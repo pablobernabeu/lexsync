@@ -46,7 +46,7 @@
 - **2026-11-02T21:29:27**: wrote 'es_gender_repro_spanish_psychopy.py'
     - path: output\experiments\es_gender_repro_spanish_psychopy.py
     - rows: None
-    - md5: 373d35d443ef8da39d7bc78bccbaa7b1
+    - md5: 08e7085f3103aa681ec8cfd8db8b986c
 - **2026-11-02T21:29:27**: wrote 'es_gender_repro_spanish.osexp'
     - path: output\experiments\es_gender_repro_spanish.osexp
     - rows: None
@@ -54,7 +54,7 @@
 - **2026-11-02T21:29:27**: wrote 'es_gender_repro_spanish.html'
     - path: output\experiments\es_gender_repro_spanish.html
     - rows: None
-    - md5: 810fd9cf891a3c11e06de2d4bb22c404
+    - md5: 06a74d5c5b082132859e69acb1132936
 - **2026-11-02T21:29:27**: wrote 'es_gender_repro_spanish_psychopy.csv'
     - path: output\experiments\es_gender_repro_spanish_psychopy.csv
     - rows: None
@@ -70,7 +70,7 @@
 - **2026-11-02T21:29:27**: wrote 'es_gender_repro_spanish_datasheet_py.json'
     - path: output\reports\es_gender_repro_spanish_datasheet_py.json
     - rows: None
-    - md5: ddf2f09bd2fdcc8c55320518fee2b761
+    - md5: 1add4ae1d90511d327809909b17fa8ea
 - **2026-11-02T21:29:27**: wrote 'es_gender_repro_spanish_datasheet_py.md'
     - path: output\reports\es_gender_repro_spanish_datasheet_py.md
     - rows: None

@@ -11,7 +11,7 @@
     },
     {
       "file": "output/experiments/en_categorisation_english_psychopy.py",
-      "sha256": "12b268c7bb0b1f213c37cebfae8927440d0d25a7cd53b23214862e3079c82a89"
+      "sha256": "6aaf8ee09dbc72841bf519cc1c3627fd4b576c854a8fadf255e5eed43db20e3c"
     },
     {
       "file": "output/experiments/en_categorisation_english_list1.osexp",
@@ -23,7 +23,7 @@
     },
     {
       "file": "output/experiments/en_categorisation_english.html",
-      "sha256": "a4f6772d5f9c1e3dfc215e9b3fa94c03b5d2a3b2f1b0879fe38033e2f4b6a14e"
+      "sha256": "e01aa44b7e25dc49302d037f1fd528bfb594e92a9618ab075dbe7f7b510e470a"
     },
     {
       "file": "output/experiments/en_categorisation_english_psychopy.csv",
@@ -111,6 +111,7 @@
       "broad"
     ],
     "n_conditions": 2,
+    "n_items": 16,
     "n_per_condition_realised": [
       {
         "condition": "narrow",

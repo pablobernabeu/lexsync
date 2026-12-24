@@ -45,7 +45,7 @@
 - **2026-11-02 21:29:13.337188**: wrote 'zh_freqcontrast_chinese_psychopy.py'
     - path: output/experiments/zh_freqcontrast_chinese_psychopy.py
     - rows: NA
-    - md5: 09bc0f8ee0c1455a605dfe8d504051e8
+    - md5: b23355b3bc47f20ba2a1ae57ea8d5ee3
 - **2026-11-02 21:29:13.337604**: wrote 'zh_freqcontrast_chinese.osexp'
     - path: output/experiments/zh_freqcontrast_chinese.osexp
     - rows: NA
@@ -53,7 +53,7 @@
 - **2026-11-02 21:29:13.337936**: wrote 'zh_freqcontrast_chinese.html'
     - path: output/experiments/zh_freqcontrast_chinese.html
     - rows: NA
-    - md5: 022f07eb1c5bd8b38c1a7b643de49591
+    - md5: d0742f2f678bfab55ef26eb7d4dc7804
 - **2026-11-02 21:29:13.338342**: wrote 'zh_freqcontrast_chinese_psychopy.csv'
     - path: output/experiments/zh_freqcontrast_chinese_psychopy.csv
     - rows: NA
@@ -69,7 +69,7 @@
 - **2026-11-02 21:29:13.390418**: wrote 'zh_freqcontrast_chinese_datasheet_R.json'
     - path: output/reports/zh_freqcontrast_chinese_datasheet_R.json
     - rows: NA
-    - md5: c0ee1b6d0aafa43d8e3af2edee2fb10b
+    - md5: 4034e4cc2daf367e7d4a8d2f17df936f
 - **2026-11-02 21:29:13.390809**: wrote 'zh_freqcontrast_chinese_datasheet_R.md'
     - path: output/reports/zh_freqcontrast_chinese_datasheet_R.md
     - rows: NA

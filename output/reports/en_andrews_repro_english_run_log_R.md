@@ -85,7 +85,7 @@
 - **2026-11-02 21:28:28.139347**: wrote 'en_andrews_repro_english_psychopy.py'
     - path: output/experiments/en_andrews_repro_english_psychopy.py
     - rows: NA
-    - md5: 77674bc835005f09bcc1d6547547493d
+    - md5: dfb7be7bfd7ded7b7b84b4c20f0c53f0
 - **2026-11-02 21:28:28.139738**: wrote 'en_andrews_repro_english.osexp'
     - path: output/experiments/en_andrews_repro_english.osexp
     - rows: NA
@@ -93,7 +93,7 @@
 - **2026-11-02 21:28:28.140102**: wrote 'en_andrews_repro_english.html'
     - path: output/experiments/en_andrews_repro_english.html
     - rows: NA
-    - md5: 8694b85d92f168edcbc6303e8dabf925
+    - md5: d1af9d711a879be8a7598483f654b9db
 - **2026-11-02 21:28:28.140501**: wrote 'en_andrews_repro_english_psychopy.csv'
     - path: output/experiments/en_andrews_repro_english_psychopy.csv
     - rows: NA
@@ -109,7 +109,7 @@
 - **2026-11-02 21:28:28.257518**: wrote 'en_andrews_repro_english_datasheet_R.json'
     - path: output/reports/en_andrews_repro_english_datasheet_R.json
     - rows: NA
-    - md5: 8f141295110f3659b6a6313a7a24d368
+    - md5: 0b99b8836aefc845ad4c6f9c4332de4a
 - **2026-11-02 21:28:28.257887**: wrote 'en_andrews_repro_english_datasheet_R.md'
     - path: output/reports/en_andrews_repro_english_datasheet_R.md
     - rows: NA

@@ -11,11 +11,11 @@
 {"time":"2026-11-02 21:29:08.804847","message":"wrote 'es_lexdec_spanish_stimuli_R.csv'","data":{"path":"output/stimuli/es_lexdec_spanish_stimuli_R.csv","rows":120,"md5":"f34a8e3b82774563ec5c6e51211fa385"}}
 {"time":"2026-11-02 21:29:08.808662","message":"wrote 'es_lexdec_spanish_descriptives_R.csv'","data":{"path":"output/reports/es_lexdec_spanish_descriptives_R.csv","rows":8,"md5":"a5359adc48f76fd75aefa9b95c83907e"}}
 {"time":"2026-11-02 21:29:08.811706","message":"wrote 'es_lexdec_spanish_comparisons_R.csv'","data":{"path":"output/reports/es_lexdec_spanish_comparisons_R.csv","rows":4,"md5":"a2b9a2754d018354bbe0abdbb5850666"}}
-{"time":"2026-11-02 21:29:09.036405","message":"wrote 'es_lexdec_spanish_psychopy.py'","data":{"path":"output/experiments/es_lexdec_spanish_psychopy.py","rows":"NA","md5":"8b55ec02ebd76fdf6285e071a27665e1"}}
+{"time":"2026-11-02 21:29:09.036405","message":"wrote 'es_lexdec_spanish_psychopy.py'","data":{"path":"output/experiments/es_lexdec_spanish_psychopy.py","rows":"NA","md5":"5941232eeb452565bbe49cf2c3c13857"}}
 {"time":"2026-11-02 21:29:09.036841","message":"wrote 'es_lexdec_spanish.osexp'","data":{"path":"output/experiments/es_lexdec_spanish.osexp","rows":"NA","md5":"275c631cd7a24cd5bd7d7b5c2f6d7dc5"}}
-{"time":"2026-11-02 21:29:09.037196","message":"wrote 'es_lexdec_spanish.html'","data":{"path":"output/experiments/es_lexdec_spanish.html","rows":"NA","md5":"f73efaeb95d782956b74247824611ff5"}}
+{"time":"2026-11-02 21:29:09.037196","message":"wrote 'es_lexdec_spanish.html'","data":{"path":"output/experiments/es_lexdec_spanish.html","rows":"NA","md5":"acb1534a53788b83d85b5bde9093c5c7"}}
 {"time":"2026-11-02 21:29:09.037608","message":"wrote 'es_lexdec_spanish_psychopy.csv'","data":{"path":"output/experiments/es_lexdec_spanish_psychopy.csv","rows":"NA","md5":"2a6f6f7cfb6929d91027c03e23698263"}}
 {"time":"2026-11-02 21:29:09.037923","message":"wrote 'es_lexdec_spanish_opensesame.csv'","data":{"path":"output/experiments/es_lexdec_spanish_opensesame.csv","rows":"NA","md5":"d0ffb15c8bb700fa775f65d16d8ae164"}}
 {"time":"2026-11-02 21:29:09.038226","message":"wrote 'es_lexdec_spanish_opensesame_text.csv'","data":{"path":"output/experiments/es_lexdec_spanish_opensesame_text.csv","rows":"NA","md5":"bf9c50c952be24b560b4a1ce78815bce"}}
-{"time":"2026-11-02 21:29:09.235729","message":"wrote 'es_lexdec_spanish_datasheet_R.json'","data":{"path":"output/reports/es_lexdec_spanish_datasheet_R.json","rows":"NA","md5":"54c9c64b15e4c864e79b139db675d28c"}}
+{"time":"2026-11-02 21:29:09.235729","message":"wrote 'es_lexdec_spanish_datasheet_R.json'","data":{"path":"output/reports/es_lexdec_spanish_datasheet_R.json","rows":"NA","md5":"b0c9104a92ee74a12a2e94f27d4d23e9"}}
 {"time":"2026-11-02 21:29:09.236104","message":"wrote 'es_lexdec_spanish_datasheet_R.md'","data":{"path":"output/reports/es_lexdec_spanish_datasheet_R.md","rows":"NA","md5":"629f1e734058033be47e24c95940801f"}}

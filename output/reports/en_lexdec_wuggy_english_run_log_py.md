@@ -49,7 +49,7 @@
 - **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_psychopy.py'
     - path: output\experiments\en_lexdec_wuggy_english_psychopy.py
     - rows: None
-    - md5: 2e7623cbb4f2cb5a27cb3b3f5c31da8b
+    - md5: eb5a5f3bf58809f514c9f2ef9f6d74dd
 - **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english.osexp'
     - path: output\experiments\en_lexdec_wuggy_english.osexp
     - rows: None
@@ -57,7 +57,7 @@
 - **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english.html'
     - path: output\experiments\en_lexdec_wuggy_english.html
     - rows: None
-    - md5: 6f6c4a1780ca2ec0d8ee707c90c854bd
+    - md5: 822a8742c99df1545716195b39755218
 - **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_psychopy.csv'
     - path: output\experiments\en_lexdec_wuggy_english_psychopy.csv
     - rows: None
@@ -73,7 +73,7 @@
 - **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_datasheet_py.json'
     - path: output\reports\en_lexdec_wuggy_english_datasheet_py.json
     - rows: None
-    - md5: 89626f739e27972b5d8bdc8fe06df875
+    - md5: 2c173a2436059d2d5d68eac65f1a8408
 - **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_datasheet_py.md'
     - path: output\reports\en_lexdec_wuggy_english_datasheet_py.md
     - rows: None

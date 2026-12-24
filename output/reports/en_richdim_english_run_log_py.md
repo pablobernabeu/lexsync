@@ -50,7 +50,7 @@
 - **2026-11-02T21:29:25**: wrote 'en_richdim_english_psychopy.py'
     - path: output\experiments\en_richdim_english_psychopy.py
     - rows: None
-    - md5: 7150afe23de26521a78cd1c74fbac68d
+    - md5: 9e072cd8ea62351426132216098524e9
 - **2026-11-02T21:29:25**: wrote 'en_richdim_english.osexp'
     - path: output\experiments\en_richdim_english.osexp
     - rows: None
@@ -58,7 +58,7 @@
 - **2026-11-02T21:29:25**: wrote 'en_richdim_english.html'
     - path: output\experiments\en_richdim_english.html
     - rows: None
-    - md5: 20d3519bcbd076e56447f3e0f352f20d
+    - md5: fa957d8d4e50dfd70c38cad9afd64820
 - **2026-11-02T21:29:25**: wrote 'en_richdim_english_psychopy.csv'
     - path: output\experiments\en_richdim_english_psychopy.csv
     - rows: None
@@ -74,7 +74,7 @@
 - **2026-11-02T21:29:25**: wrote 'en_richdim_english_datasheet_py.json'
     - path: output\reports\en_richdim_english_datasheet_py.json
     - rows: None
-    - md5: 1c7ade3ee8d26877d02eeb3724ce7260
+    - md5: 925017ceb116f14e6ffc9dc642bd7171
 - **2026-11-02T21:29:25**: wrote 'en_richdim_english_datasheet_py.md'
     - path: output\reports\en_richdim_english_datasheet_py.md
     - rows: None

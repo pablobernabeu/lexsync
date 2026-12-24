@@ -59,7 +59,7 @@
 - **2026-11-02 21:28:39.987182**: wrote 'en_lexdec_blocks_english_psychopy.py'
     - path: output/experiments/en_lexdec_blocks_english_psychopy.py
     - rows: NA
-    - md5: 4542ec5b49ffa48825c69f97023127bf
+    - md5: b255d9da92c4aeda2d8286d247273b81
 - **2026-11-02 21:28:39.987573**: wrote 'en_lexdec_blocks_english.osexp'
     - path: output/experiments/en_lexdec_blocks_english.osexp
     - rows: NA
@@ -67,7 +67,7 @@
 - **2026-11-02 21:28:39.987907**: wrote 'en_lexdec_blocks_english.html'
     - path: output/experiments/en_lexdec_blocks_english.html
     - rows: NA
-    - md5: bbfbefead2435248483c22470ef0233e
+    - md5: 520b39990eb0bc5c7009b6f7b89024e9
 - **2026-11-02 21:28:39.988255**: wrote 'en_lexdec_blocks_english_psychopy.csv'
     - path: output/experiments/en_lexdec_blocks_english_psychopy.csv
     - rows: NA
@@ -83,7 +83,7 @@
 - **2026-11-02 21:28:40.453876**: wrote 'en_lexdec_blocks_english_datasheet_R.json'
     - path: output/reports/en_lexdec_blocks_english_datasheet_R.json
     - rows: NA
-    - md5: b3d42ede0365a2f6b39ab3d2908cbc49
+    - md5: 6df45792bffd34fcfe1d481d7c356a7f
 - **2026-11-02 21:28:40.454226**: wrote 'en_lexdec_blocks_english_datasheet_R.md'
     - path: output/reports/en_lexdec_blocks_english_datasheet_R.md
     - rows: NA
