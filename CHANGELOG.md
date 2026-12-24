@@ -60,6 +60,12 @@ no function signature changes.
 - The R engine keeps the last row of a CSV file that has no line break after it
   when the row has fewer cells than the header. It dropped the row and gave no
   message, where Python read it with its last cells missing.
+- A practice or filler table leaves the main trials' cells in the stimuli file as
+  they are. A column of TRUE and FALSE came out as 1 and 0 when the table left it
+  blank, lacked it or held numbers there, in one engine and not always in the
+  other, and R wrote 100000 as `1e+05` beside text. In Python, text beside a
+  column of whole numbers stopped the run, and a practice or filler duration
+  such as 33.6 ms beside whole ones became 33 ms, where R presented 34.
 
 ## [0.2.0] - 2026-11-22
 

@@ -36,6 +36,9 @@
   stopped with an error about the items table.
 * The last row of a CSV file that has no line break after it is kept when it has
   fewer cells than the header. It was dropped, with no message.
+* A practice or filler table leaves the main trials' cells in the stimuli file as
+  they are. A column of TRUE and FALSE came out as 1 and 0 when the table left it
+  blank or held numbers there, and 100000 as `1e+05` when it held text.
 
 # lexsync 0.2.0
 

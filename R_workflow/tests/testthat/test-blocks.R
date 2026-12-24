@@ -157,6 +157,42 @@ test_that("a block without a path is refused", {
                "needs a `path`", fixed = TRUE)
 })
 
+# One column of each kind the item tables hold, by its cells for two items, and an item
+# table whose `extra` column is of one kind, or that has no such column.
+BLK_CELLS <- list(logical = c("TRUE", "FALSE"), whole = c("100000", "7"),
+                  decimal = c("0.0539", "33.6"), text = c("yes", "n/a"), blank = c("", ""))
+blk_cells_table <- function(dir, kind) {
+  rows <- c("item,condition,target", "1,word,house", "2,pseudoword,blick")
+  if (kind != "none") rows <- paste(rows, c("extra", BLK_CELLS[[kind]]), sep = ",")
+  path <- file.path(dir, paste0(kind, ".csv"))
+  writeLines(rows, path)
+  path
+}
+
+test_that("a block leaves the cells of every row as they are", {
+  # Each row keeps the cells of its own table, whatever the other block holds. A block's
+  # column that is blank, or that is numeric, turned a main TRUE/FALSE column into 1 and
+  # 0, and text beside 100000 made it 1e+05. test_blocks.py asserts the same.
+  dir <- tempfile("blk"); dir.create(dir); on.exit(unlink(dir, recursive = TRUE))
+  for (block in c("practice", "fillers")) for (main in names(BLK_CELLS)) {
+    for (other in c(names(BLK_CELLS), "none")) {
+      stim <- load_items(blk_cells_table(dir, main), "target")
+      stim$list <- 1L; stim$trial <- 1:2
+      design <- list(name = "x", paradigm = "lexical_decision")
+      design[[block]] <- list(path = blk_cells_table(dir, other))
+      out <- lexsync:::.add_blocks(stim, design, blk_schema())$presented
+      kinds <- stats::setNames(c(main, other), c("main", sub("s$", "", block)))
+      for (name in names(kinds)) {
+        rows <- out[out$block == name, ]
+        cells <- lexsync:::.csv_text(rows$extra[order(rows$set)])
+        cells[is.na(cells)] <- ""
+        expect_identical(cells, BLK_CELLS[[kinds[[name]]]] %||% c("", ""),
+                         info = paste(block, main, other, name))
+      }
+    }
+  }
+})
+
 test_that("the feedback event renders with its texts and restriction", {
   rendered <- lexsync:::render_events(blk_feedback_events(), list(), 60)
   fb <- rendered[[length(rendered)]]

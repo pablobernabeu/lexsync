@@ -31,6 +31,8 @@ import yaml
 from helper_repo import REPO
 
 from lexsync.blocks import BLOCK_MAIN, add_blocks
+from lexsync.io_utils import _readr_cell
+from lexsync.querying import load_items
 from lexsync.scripting import export_jspsych, loop_table, render_events
 
 # None away from the repository, where the tests that load the design skip. The
@@ -156,6 +158,43 @@ def test_the_report_names_the_tables_and_their_checksums(design, schema):
 def test_a_block_without_a_path_is_refused(schema):
     with pytest.raises(ValueError, match="needs a `path`"):
         add_blocks(_main(), {"practice": {"n": 4}}, schema)
+
+
+# One column of each kind the item tables hold, by its cells for two items.
+CELLS = {"logical": ["TRUE", "FALSE"], "whole": ["100000", "7"],
+         "decimal": ["0.0539", "33.6"], "text": ["yes", "n/a"], "blank": ["", ""]}
+
+
+def _cells_table(tmp_path, kind):
+    """An item table whose `extra` column is of one kind, or that has no such column."""
+    rows = ["item,condition,target,extra", "1,word,house,%s", "2,pseudoword,blick,%s"]
+    text = ("item,condition,target\n1,word,house\n2,pseudoword,blick\n" if kind == "none"
+            else "\n".join(rows) % tuple(CELLS[kind]) + "\n")
+    path = tmp_path / (kind + ".csv")
+    path.write_text(text, encoding="utf-8")
+    return str(path)
+
+
+@pytest.mark.parametrize("block", ["practice", "fillers"])
+def test_a_block_leaves_the_cells_of_every_row_as_they_are(block, schema, tmp_path):
+    """Each row keeps the cells of its own table, whatever the other block holds.
+
+    A block's column that is blank, or that the block lacks, turned a main TRUE/FALSE
+    column into 1 and 0, and so did a numeric one. A text column beside whole numbers
+    stopped this engine, and a decimal beside them lost its fraction. test-blocks.R
+    asserts the same.
+    """
+    for main in CELLS:
+        for other in [*CELLS, "none"]:
+            stim = load_items(_cells_table(tmp_path, main), ["target"])
+            stim["list"], stim["trial"] = 1, [1, 2]
+            design = {"name": "x", "paradigm": "lexical_decision",
+                      block: {"path": _cells_table(tmp_path, other)}}
+            out = add_blocks(stim, design, schema)["presented"]
+            for name, kind in (("main", main), (block.rstrip("s"), other)):
+                rows = out[out["block"] == name].sort_values("set")
+                assert [_readr_cell(v) for v in rows["extra"]] == CELLS.get(kind, ["", ""]), (
+                    main, other, name)
 
 
 # --- The feedback event and the per-block filter ------------------------------

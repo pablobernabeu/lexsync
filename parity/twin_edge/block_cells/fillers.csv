@@ -1,0 +1,3 @@
+item,condition,target,concrete,animate,rating
+1,word,river,,FALSE,4
+2,pseudoword,crint,,FALSE,1.25

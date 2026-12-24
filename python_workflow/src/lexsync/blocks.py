@@ -51,22 +51,27 @@ def _concat_blocks(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
 
     A filler table carries no ``frequency`` or ``old20``, and the main rows carry no
     filler-specific field; the union is taken and the gaps left missing, which is honest
-    -- a filler has no matched frequency because it was never matched.
+    -- a filler has no matched frequency because it was never matched. Every row keeps
+    the cells it had, so a column that is TRUE and FALSE in one frame and numbers, or
+    blank, in the other is held as objects: pandas may otherwise make 1 and 0 of them.
 
     The key columns are put back to their original dtypes afterwards. This is not
     cosmetic: pandas promotes an integer column to float the moment a missing value
     enters it, and the trial-order shuffle formats an integer `set` as "3" but a float
     one as "3.0", which would change every digest and every trial order with nothing to
-    signal it.
+    signal it. A column that also holds text or a fraction stays as it is.
     """
     cols = list(a.columns) + [c for c in b.columns if c not in a.columns]
     dtypes = {c: a[c].dtype for c in a.columns if str(a[c].dtype).startswith("int")}
     dtypes.update({c: b[c].dtype for c in b.columns
                    if c not in dtypes and str(b[c].dtype).startswith("int")})
-    out = pd.concat([a.reindex(columns=cols), b.reindex(columns=cols)],
-                    ignore_index=True)
+    a, b = a.reindex(columns=cols), b.reindex(columns=cols)
+    for c in cols:
+        if pd.api.types.is_bool_dtype(a[c].dtype) != pd.api.types.is_bool_dtype(b[c].dtype):
+            a[c], b[c] = a[c].astype(object), b[c].astype(object)
+    out = pd.concat([a, b], ignore_index=True)
     for c, dt in dtypes.items():
-        if c in out.columns and out[c].notna().all():
+        if pd.api.types.is_float_dtype(out[c].dtype) and (out[c] % 1 == 0).all():
             out[c] = out[c].astype(dt)
     return out
 

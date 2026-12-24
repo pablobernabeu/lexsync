@@ -1,0 +1,21 @@
+# Twin-edge case: practice and filler tables whose columns are not of the main table's
+# type. `concrete` and `animate` hold TRUE and FALSE. The filler table leaves `concrete`
+# blank, and the practice table has no `animate`. `rating` holds numbers, and the
+# practice table has text there. Each engine gave a column one type for all its rows, so
+# the R engine wrote `concrete` as 1 and 0 in the stimuli file and 100000 as 1e+05, and
+# the Python engine wrote `animate` as 1 and 0.
+# The word forms are common English words and strings built to look like them. The
+# ratings are invented for this fixture.
+name: twin_edge_block_cells
+language: english
+paradigm: lexical_decision
+description: 'Practice and filler tables whose columns differ in type from the main ones.'
+items:
+  source: table
+  path: items.csv
+practice:
+  path: practice.csv
+fillers:
+  path: fillers.csv
+counterbalance:
+  lists: 1
