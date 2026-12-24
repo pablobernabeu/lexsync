@@ -1607,7 +1607,7 @@ def methods_paragraph(ds: dict) -> str:
                 f"{ds['selection']['method']}) were assembled for a lexical-decision "
                 f"contrast{_known_forms_note(ds)}")
     else:
-        # An item table selects nothing, so it has the items it holds and no request. A
+        # An item table selects nothing, so it has the items the stimuli hold and no request. A
         # record without their number gives those each condition holds, and one written
         # before the realised counts existed divides its rows.
         if (ds.get("items") or {}).get("n_items") is not None:

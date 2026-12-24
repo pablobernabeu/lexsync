@@ -145,10 +145,13 @@ def test_a_balance_dimension_that_holds_text_is_refused_by_name(scale):
         balance_lists(bad, design, SCHEMA)
     # A column that another item's cell left as text balances as its numbers do, when the
     # stimuli hold no such cell.
+    want = balance_lists(mk(), design, SCHEMA)["list_of_set"]
     text = mk()
-    text["frequency"] = ["%.2f" % v for v in text["frequency"]]
-    assert (balance_lists(text, design, SCHEMA)["list_of_set"]
-            == balance_lists(mk(), design, SCHEMA)["list_of_set"])
+    written = pd.Series(["%.2f" % v for v in text["frequency"]])
+    # Padded numbers were refused.
+    for cells in (written, written.astype("category"), " " + written + " "):
+        text["frequency"] = cells
+        assert balance_lists(text, design, SCHEMA)["list_of_set"] == want
 
 
 def test_balance_on_defaults_to_match_on():

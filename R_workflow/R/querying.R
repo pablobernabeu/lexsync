@@ -181,14 +181,14 @@ count_syllables <- function(word) {
 # first that is not a plain decimal number, or the first of all when every cell is one.
 # With `numbers_as_text`, a column whose every cell is one passes: list balancing reads
 # the numbers of the selected items, and the cell that made the column text may belong to
-# another. A missing cell is not text. Mirrors _require_number_cells in
+# another. Blanks around such a number do not count. A missing cell is not text. Mirrors _require_number_cells in
 # python_workflow/src/lexsync/querying.py.
 #' @keywords internal
 .require_number_cells <- function(x, name, numbers_as_text = FALSE) {
   if (!is.character(x) && !is.factor(x)) return(invisible(NULL))
   v <- as.character(x[!is.na(x)])
   if (!length(v)) return(invisible(NULL))
-  held <- v[!grepl(.NUMERIC_CELL, v, perl = TRUE)]
+  held <- v[!grepl(.NUMERIC_CELL, if (numbers_as_text) trimws(v) else v, perl = TRUE)]
   if (!length(held) && numbers_as_text) return(invisible(NULL))
   held <- c(held, v)[1L]
   stop(sprintf(paste("lexsync: column '%s' is needed as numbers, but it holds the text '%s'.",

@@ -29,12 +29,11 @@
   writes a number counts as that number. The cell 100000 was compared as `1e+05`,
   so neither `100000` in a design file nor the text `"100000"` matched it. The
   texts `"0.00001"` and `"0.50"` matched no number, and the number 1 did not match
-  the cells `1.0` and `01` of a text column. Whole numbers with the same first 15
-  digits matched one another.
+  the cells `1.0` and `01` of a text column. 1e15 matched 1e15 + 1, since both
+  were written `1e+15`.
 * `merge_norms()` compares its keys by the same rule. A key such as 100000 did not
   join when one table held integers and the other decimals, which were compared as
-  `100000` and `1e+05`. Keys of more than 15 digits that differ only in the last
-  ones took the norms of the first.
+  `100000` and `1e+05`.
 * `add_bigram_frequency()` gives a missing word a missing value and leaves it out
   of the reference, where it stopped with 'missing value where TRUE/FALSE needed'.
   `add_neighbourhood()` gives such a word a missing `n_density`, not 0.

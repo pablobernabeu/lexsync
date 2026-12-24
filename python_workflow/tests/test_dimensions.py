@@ -226,6 +226,11 @@ def test_merge_norms_joins_a_key_however_it_is_written():
     # Two columns of whole numbers are compared exactly, past 2^53 too.
     ids = [20261224123456789, 20261224123456788]
     assert joined(ids, ids[::-1]) == [2, 1]
+    # So are one such column and text, where a neighbour took the norm.
+    assert joined([str(i) for i in ids] + ["x"], ids[:1]) == [1, None, None]
+    assert joined(ids, [str(ids[1]), "x"]) == [None, 1]
+    # A float holds the nearest double only, which both of them have.
+    assert joined(ids, [float(ids[0]), 0.5]) == [1, 1]
 
 
 def test_merge_norms_keeps_the_first_of_a_duplicated_norm_key():

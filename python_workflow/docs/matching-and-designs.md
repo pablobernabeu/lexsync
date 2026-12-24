@@ -60,8 +60,8 @@ dropped.
 A set is compared as text. A whole number is written in full and any other number to 15 significant
 digits, neither with an exponent, so a cell computed as `0.1 + 0.2` matches 0.3. Text that writes a
 number counts as that number beside a number, so `'1e-05'` and `'0.00001'` permit the same cells of
-a numeric column. Two texts match only when they are the same. A norms join compares its keys in the
-same way.
+a numeric column. Two texts match only when they are the same. A norms join compares numbers
+in the same way, and texts once they are trimmed and lower-cased.
 
 `build_pool` silently skips a filter naming a column the lexicon does not have. A design's filters
 are therefore checked first. `run_pipeline` raises an error on a `pool_filters` key that names

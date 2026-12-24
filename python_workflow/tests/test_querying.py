@@ -546,6 +546,27 @@ def test_a_number_is_compared_by_one_text():
     # Python holds a whole number in full, whatever its length.
     assert _plain_text(20261224123456789) == "20261224123456789"
     assert _number_text(np.int64(20261224123456789)) == "20261224123456788"
+    for v in (np.int64(20261224123456789), "20261224123456789", "+020261224123456789"):
+        assert _number_text(v, exact=True) == "20261224123456789"
+    assert [_number_text(v, exact=True) for v in numbers + others] == texts + [None] * len(others)
+
+
+def test_a_set_filter_tells_long_whole_numbers_apart():
+    # Beside a text, a cell past 2^53 also matched its neighbours, and as a number, the
+    # filter kept a neighbour alone. R holds such numbers as doubles, so this is Python's.
+    ids = [20261224123456789, 20261224123456788, 20261224123456790, 7]
+    whole = pd.DataFrame({"word": ["aa", "bb", "cc", "dd"], "id": ids})
+    text = whole.assign(id=[str(i) for i in ids])
+
+    def kept(frame, values):
+        return build_pool(frame, {"id": values})["word"].tolist()
+
+    for values in (ids[0], str(ids[0]), [str(ids[0]), "x"], [ids[0], "x"]):
+        assert kept(whole, values) == ["aa"]
+        assert kept(text, values) == ["aa"]
+    # A float holds the nearest double, which the first two share.
+    assert kept(whole, float(ids[0])) == ["aa", "bb"]
+    assert kept(whole.assign(id=whole["id"].astype(float)), str(ids[0])) == ["aa", "bb"]
 
 
 # Pins the same contract as "a set filter matches a number however it is written" in the

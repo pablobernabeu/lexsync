@@ -214,7 +214,8 @@ A set is compared as text. A whole number is written in full and any other numbe
 15 significant digits, neither with an exponent, so a cell computed as `0.1 + 0.2`
 matches 0.3. Text that writes a number counts as that number beside a number, so
 `"1e-05"` and `"0.00001"` permit the same cells of a numeric column. Two texts match
-only when they are the same. A norms join compares its keys in the same way.
+only when they are the same. A norms join compares numbers in the same way, and
+texts once they are trimmed and lower-cased.
 
 Called directly, `build_pool()` skips a filter naming a column the frame does
 not have, because it filters lexica, supplied pools and pair tables, which carry

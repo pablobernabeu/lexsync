@@ -18,7 +18,15 @@ from rapidfuzz import process
 from rapidfuzz.distance import Levenshtein
 
 from .design import _key_name
-from .io_utils import _NUMERIC_CELL, _fmt_g, _round_dp, clean_field, read_csv_utf8, sha256_file
+from .io_utils import (
+    _INTEGER_CELL,
+    _NUMERIC_CELL,
+    _fmt_g,
+    _round_dp,
+    clean_field,
+    read_csv_utf8,
+    sha256_file,
+)
 
 # The syllable estimate counts maximal runs of Latin vowel letters. A word is first
 # decomposed (NFD) and stripped of its combining marks, so every accented vowel counts
@@ -181,13 +189,15 @@ def _require_number_cells(col: pd.Series, name: str, numbers_as_text: bool = Fal
     plain decimal number, or the first of all when every cell is one. With
     ``numbers_as_text``, a column whose every cell is one passes: list balancing reads the
     numbers of the selected items, and the cell that made the column text may belong to
-    another. A missing cell is not text. Mirrors .require_number_cells in
+    another. Blanks around such a number do not count. A missing cell is not text. Mirrors
+    .require_number_cells in
     R_workflow/R/querying.R.
     """
     if pd.api.types.is_numeric_dtype(col):
         return
     texts = [v for v in col if isinstance(v, str)]
-    held = [v for v in texts if not _NUMERIC_CELL.fullmatch(v)]
+    held = [v for v in texts
+            if not _NUMERIC_CELL.fullmatch(v.strip(" \t\r\n") if numbers_as_text else v)]
     if held or (texts and not numbers_as_text):
         raise ValueError(
             "lexsync: column '%s' is needed as numbers, but it holds the text '%s'. Write "
@@ -549,9 +559,9 @@ def merge_norms(lexicon: pd.DataFrame, norms, on: str = "word", columns=None) ->
     is preserved rather than folded in place: ``word`` is the byte-order tie-break
     behind every selection, so the join must not rewrite it. A numeric key is compared as
     ``build_pool`` compares the numbers of a set, so 1 joins 1.0 and ``0.1 + 0.2`` joins
-    0.3, except that two columns of integers are compared exactly at any length. A key
-    that is text in one table and a number in the other joins on the number the text
-    writes. A norm row with a missing key is dropped, a key listed twice takes its first
+    0.3, and integers are compared exactly at any length unless the other table's column
+    holds floats. A key that is text in one table and a number in the other joins on the
+    number the text writes. A norm row with a missing key is dropped, a key listed twice takes its first
     row, and a word the table lacks gets NaN.
     """
     n = norms if isinstance(norms, pd.DataFrame) else read_csv_utf8(norms)
@@ -580,9 +590,13 @@ def merge_norms(lexicon: pd.DataFrame, norms, on: str = "word", columns=None) ->
     at = _first_rows(own, key)
     # Where one table holds the key as text and the other as a number, a text such as
     # '1e-05' or '2.0', the plain text of no number, still joins the number it writes. An
-    # integer past 2^53 joins the float nearest it.
-    if _key_kind(lexicon[on]) != _key_kind(n[on]):
-        by_number = _first_rows(map(_number_text, own), map(_number_text, key))
+    # integer past 2^53 joins the float nearest it, and beside text it is told apart from
+    # its neighbours.
+    kinds = {_key_kind(lexicon[on]), _key_kind(n[on])}
+    if len(kinds) > 1:
+        exact = "number" not in kinds
+        by_number = _first_rows([_number_text(k, exact) for k in own],
+                                [_number_text(k, exact) for k in key])
         at = [by if i < 0 else i for i, by in zip(at, by_number, strict=True)]
     # reindex on the row numbers is a left join: -1, which no row has, yields NaN, as
     # R's match() gives NA.
@@ -991,16 +1005,19 @@ def _plain_text(v):
     return _number_text(v) if _is_number(v) else str(v)
 
 
-def _number_text(v):
+def _number_text(v, exact: bool = False):
     """The text _plain_text gives the number that a value is or, for text, writes, and
     None for any other value.
 
     '1e-05' and '0.00001' write one number, and so do '01' and '1'. An integer goes
-    through its nearest double, which is what R holds. Must stay identical to
-    .number_text in R_workflow/R/io_utils.R.
+    through its nearest double, which is what R holds. With ``exact``, it keeps all its
+    digits, also when a text writes it, so that two integers past 2^53 are told apart.
+    Without it, must stay identical to .number_text in R_workflow/R/io_utils.R.
     """
     if not (_NUMERIC_CELL.fullmatch(v) if isinstance(v, str) else _is_number(v)):
         return None
+    if exact and (isinstance(v, numbers.Integral) or _INTEGER_CELL.fullmatch(str(v))):
+        return str(int(v))
     f = float(v) + 0.0                              # + 0.0 turns -0.0 into 0.0
     if f != f:
         return None
@@ -1014,15 +1031,33 @@ def _in_set(cells, values: list) -> np.ndarray:
     """Whether each cell is one of the values a set filter permits.
 
     The two are compared as _plain_text writes them. Where one is a number and the other a
-    text, a text that writes a number counts as that number. A missing cell is never one of
-    them. Mirrors .in_set in R_workflow/R/querying.R.
+    text, a text that writes a number counts as that number. Two integers are compared
+    exactly, also when a text writes one, and an integer and a float by the double nearest
+    the integer. A missing cell is never one of them. Mirrors .in_set in
+    R_workflow/R/querying.R, where every number is a double.
     """
+    def written(chosen, exact):
+        return {_number_text(v, exact) for v in chosen} - {None}
+
+    def is_float(v):
+        return _is_number(v) and not isinstance(v, numbers.Integral)
+
     texts = {_plain_text(v) for v in values} - {None}
-    written = {_number_text(v) for v in values} - {None}
-    numbers_only = {_number_text(v) for v in values if _is_number(v)} - {None}
-    return np.array([_plain_text(v) in texts
-                     or _number_text(v) in (written if _is_number(v) else numbers_only)
-                     for v in cells], dtype=bool)
+    floats = written(filter(is_float, values), False)
+    integers = written((v for v in values if isinstance(v, numbers.Integral)
+                        and _is_number(v)), True)
+    exact = written((v for v in values if not is_float(v)), True)
+    nearest = written(values, False)
+
+    def permitted(v):
+        if _plain_text(v) in texts:
+            return True
+        if is_float(v):
+            return _number_text(v) in nearest
+        return (_number_text(v) in floats
+                or _number_text(v, True) in (exact if _is_number(v) else integers))
+
+    return np.array([permitted(v) for v in cells], dtype=bool)
 
 
 def build_pool(lexicon: pd.DataFrame, filters: dict | None = None) -> pd.DataFrame:
@@ -1045,9 +1080,10 @@ def build_pool(lexicon: pd.DataFrame, filters: dict | None = None) -> pd.DataFra
     significant digits without an exponent, so the computed value ``0.1 + 0.2`` matches
     0.3. Where one of the two is a number and the other is text, text that writes a number
     counts as that number, so ``1e-5``, ``"1e-05"`` and ``"0.00001"`` permit the same
-    cells of a numeric column. Two texts match only when they are the same text. A whole
-    number past 2^53 is compared as the double nearest it, which it may share with its
-    neighbours, so an identifier that long is better given a letter, which makes it text.
+    cells of a numeric column. Two texts match only when they are the same text. Two
+    whole numbers are compared exactly at any length. One past 2^53 is compared with a
+    float as the double nearest it, which it may share with its neighbours, so an
+    identifier that long is better given a letter, which makes it text.
 
     A filter naming a column the frame does not have is silently skipped, because the
     same function filters lexica, supplied pools and pair tables, and those carry

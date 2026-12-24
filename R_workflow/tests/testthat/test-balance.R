@@ -127,10 +127,14 @@ test_that("a balance dimension that holds text is refused by name", {
   }
   # A column that another item's cell left as text balances as its numbers do, when the
   # stimuli hold no such cell.
+  want <- balance_lists(bal_mk(), bal_design(), bal_schema)$list_of_set
   text <- bal_mk()
-  text$frequency <- sprintf("%.2f", text$frequency)
-  expect_identical(balance_lists(text, bal_design(), bal_schema)$list_of_set,
-                   balance_lists(bal_mk(), bal_design(), bal_schema)$list_of_set)
+  written <- sprintf("%.2f", text$frequency)
+  # A factor was balanced on the codes of its levels, and padded numbers were refused.
+  for (cells in list(written, factor(written), sprintf(" %s ", written))) {
+    text$frequency <- cells
+    expect_identical(balance_lists(text, bal_design(), bal_schema)$list_of_set, want)
+  }
 })
 
 test_that("balance_on defaults to match_on", {

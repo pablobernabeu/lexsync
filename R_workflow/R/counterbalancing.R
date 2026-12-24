@@ -549,6 +549,8 @@
                        "balanced across lists. Fill or drop those items."), name),
          call. = FALSE)
   }
+  # as.numeric() gives the level codes of a factor, not the numbers of its labels.
+  if (is.factor(values)) values <- as.character(values)
   if (identical(scale, "mad")) return(.quantise_mad(values, name))
   # Integer magnitudes first, so the unit is reproducible without a float reduction.
   # sum() over an integer vector accumulates in a 64-bit integer and returns a double

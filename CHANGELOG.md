@@ -34,17 +34,15 @@ no function signature changes.
   written in full and any other number to 15 significant digits, neither with an
   exponent, and beside a number, a text that writes a number counts as that
   number. In R, the cell 100000 was compared as `1e+05`, so neither `100000` in a
-  design file nor the text `'100000'` matched it, and whole numbers with the same
-  first 15 digits matched one another. In Python, a cell computed as `0.1 + 0.2`
-  did not match 0.3. In both engines, the texts `'0.00001'` and `'0.50'` matched
-  no number, and the number 1 did not match the cells `1.0` and `01` of a text
-  column.
+  design file nor the text `'100000'` matched it, and 1e15 matched 1e15 + 1. In
+  Python, a cell computed as `0.1 + 0.2` did not match 0.3, and a filter for a
+  whole number past 2^53 kept a neighbouring one. In both engines, the texts
+  `'0.00001'` and `'0.50'` matched no number, and the number 1 did not match the
+  cells `1.0` and `01` of a text column.
 - `merge_norms` compares its keys by the same rule. When a whole-number key in
   the norm table was empty, the Python engine held the column as floats, compared
   `1.0` with `1` and left every word without a norm. In R, a key such as 100000
-  did not join when one table held integers and the other decimals, and keys of
-  more than 15 digits that differ only in the last ones took the norms of the
-  first.
+  did not join when one table held integers and the other decimals.
 - `add_pair_overlap`, `add_bigram_frequency` and `add_neighbourhood` give a
   missing word missing values in both engines, and leave it out of the reference.
   Python read it as the word `nan`, with bigrams of its own and an edit distance
