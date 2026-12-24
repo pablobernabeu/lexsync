@@ -10,6 +10,7 @@ from lexsync.design import validate_design
 from lexsync.io_utils import _round_dp
 from lexsync.paradigms import resolve_events
 from lexsync.scripting import (
+    _default_instructions,
     _design_condition_names,
     _json_r,
     _language_tag,
@@ -368,6 +369,29 @@ def test_a_yaml_boolean_response_key_is_refused(tmp_path):
     question = {"type": "question", "content": "{target}", "keys": [False, "j"]}
     with pytest.raises(ValueError, match=re.escape(refusal % ("FALSE", "no"))):
         render_events([question], {}, 60)
+
+
+@pytest.mark.parametrize("event, keys", [
+    ({"type": "fixation", "duration_ms": 500}, ["content"]),
+    ({"type": "text", "duration_ms": 500}, ["content"]),
+    ({"type": "region_by_region", "content": "{target}"}, ["sep", "advance"]),
+    ({"type": "response"}, ["keys", "timeout_ms"]),
+    ({"type": "question", "content": "{target}"}, ["keys", "timeout_ms"]),
+    ({"type": "feedback", "duration_ms": 500}, ["answer", "correct", "incorrect", "no_response"]),
+])
+def test_an_event_key_left_empty_takes_its_default(event, keys):
+    """`timeout_ms:` with nothing after it is null, which the R engine reads as a key left
+    out. This engine crashed on it, or showed the word None as the feedback."""
+    before = [_RESP] if event["type"] == "feedback" else []
+    for key in keys:
+        assert (render_events([*before, {**event, key: None}], {}, 60)
+                == render_events([*before, event], {}, 60)), key
+
+
+def test_the_default_instructions_name_the_key_of_an_empty_advance(schema, tmp_path):
+    events = [{"type": "region_by_region", "content": "{target}", "advance": None}]
+    text, _ = _default_instructions({"name": "t", "language": "english", "events": events}, None)
+    assert "Press the space bar to see the next part." in text
 
 
 def test_a_delayed_response_still_opens_after_the_stimulus(schema, tmp_path):

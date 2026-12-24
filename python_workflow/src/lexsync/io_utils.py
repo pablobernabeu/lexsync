@@ -17,6 +17,18 @@ import numpy as np
 import pandas as pd
 import yaml
 
+
+def _or_default(value, default):
+    """``value``, or ``default`` when it is None: R's `%||%`.
+
+    A design or schema key that has a default is read as ``_or_default(x.get(key), default)``,
+    never as ``x.get(key, default)``, whose default covers a missing key only. YAML reads a
+    key with nothing after it as null, which the R engine reads as a key left out.
+    ``x.get(key) or default`` is a third rule, since it also replaces 0, False and ''.
+    """
+    return default if value is None else value
+
+
 # ---- One CSV reading rule, shared by both engines ----------------------------
 #
 # pandas and readr each guess a column's type by their own heuristics, and the two
@@ -594,7 +606,7 @@ def _is_continuous(design: dict) -> bool:
     word/pseudoword frame into the selector. Must stay identical to .is_continuous
     in R_workflow/R/io_utils.R.
     """
-    src = ((design or {}).get("items") or {}).get("source", "corpus")
+    src = _or_default(((design or {}).get("items") or {}).get("source"), "corpus")
     if design.get("continuous") and src == "generate":
         raise ValueError(
             "lexsync: a 'continuous' block cannot be combined with items.source 'generate'.")

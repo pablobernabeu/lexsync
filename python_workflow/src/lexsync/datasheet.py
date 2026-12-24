@@ -38,7 +38,7 @@ from .design import (
     _resolve_n,
     _resolve_tolerance_k,
 )
-from .io_utils import _fmt_dp, _fmt_g, _is_continuous, _round_dp, sha256_file
+from .io_utils import _fmt_dp, _fmt_g, _is_continuous, _or_default, _round_dp, sha256_file
 
 # The cap the pairwise (joint, optimal) matchers apply before pairing, and the
 # tie-break rule and its salt. Imported from matching so the datasheet can only ever
@@ -455,7 +455,7 @@ def _response_text(windows: list, events: list) -> str:
     if w["from"] == "offset":
         return ("reaction time from the opening of a response window after the stimulus; "
                 "responses collected for %d ms; a response ends the trial" % w["window_ms"])
-    target = str(events[w["event"] - 2].get("content", ""))
+    target = str(_or_default(events[w["event"] - 2].get("content"), ""))
     span = ("for %d ms" % w["window_ms"] if w["window_ms"] is not None
             else "until %d ms after its offset" % w["timeout_ms"])
     return ("reaction time from the onset of `%s`; responses collected %s; a response "
@@ -811,7 +811,7 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
     keys its by-item slope on the recipe that ran and adds a matched design's matched
     dimensions that vary among its items as covariates.
     """
-    source = (design.get("items") or {}).get("source", "corpus")
+    source = _or_default((design.get("items") or {}).get("source"), "corpus")
     is_continuous = _is_continuous(design)
     controlled = _controlled(design, source)
     relational = _relational_record(design, stimuli)
@@ -890,8 +890,8 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
         selection["tie_break"] = ({"rule": rule, "salt": TIE_SALT} if rule == "hash"
                                   else {"rule": rule})
     elif source == "generate":
-        gen_method = ((design.get("items") or {}).get("generation") or {}).get(
-            "method", "letter_substitution")
+        gen_method = _or_default(((design.get("items") or {}).get("generation") or {})
+                                 .get("method"), "letter_substitution")
         selection = {"method": _GENERATION_LABELS.get(
             gen_method, f"{gen_method} (deterministic pseudowords)"),
             "generation_method": gen_method,
@@ -1017,8 +1017,9 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
 
     # The equivalence settings the report's TOST verdicts were computed against,
     # recorded so the Methods prose can state the bound it actually ran with.
-    equivalence = {"bound_d": (schema.get("equivalence") or {}).get("bound_d", 0.5),
-                   "alpha": (schema.get("equivalence") or {}).get("alpha", 0.05)}
+    eq = schema.get("equivalence") or {}
+    equivalence = {"bound_d": _or_default(eq.get("bound_d"), 0.5),
+                   "alpha": _or_default(eq.get("alpha"), 0.05)}
 
     # The key the participants pressed for each condition, recorded only when a response
     # mapping applies: the design's own, or a lexical decision's default.
@@ -1042,7 +1043,7 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
         "lexsync_datasheet_version": DATASHEET_VERSION,
         "design": {
             "name": design["name"], "language": design["language"],
-            "paradigm": design.get("paradigm", "factorial"), "source": source,
+            "paradigm": _or_default(design.get("paradigm"), "factorial"), "source": source,
             "description": design.get("description"),
             "n_per_condition": _requested_n(design, source, is_continuous),
         },
@@ -1057,8 +1058,8 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
         "realised_control": realised,
         "counterbalancing": counterbalancing,
         "presentation": presentation,
-        "resampling": ({"n_sets": (design.get("resample") or {}).get("n_sets"),
-                        "disjoint": True} if design.get("resample") else None),
+        "resampling": ({"n_sets": _or_default((design.get("resample") or {}).get("n_sets"), 2),
+                        "disjoint": True} if design.get("resample") is not None else None),
         "items": {
             "n_total": int(len(stimuli)), "n_conditions": len(conditions),
             "conditions": conditions,

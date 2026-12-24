@@ -1564,6 +1564,36 @@ test_that("a generated design reports the dimensions it does not control", {
   expect_true(all(pseudo$edit_distance >= 1 & pseudo$edit_distance <= 2))
 })
 
+test_that("the datasheet records the defaults a run fell back on", {
+  # With no value for the seed or the number of sets, the run used 1 and 2, and the
+  # datasheet recorded neither. The Methods text then ended after the control of the
+  # matched dimensions. test_run_pipeline.py asserts the same.
+  out <- tmp_out()
+  schema <- readLines(extdata("schema.yaml"), encoding = "UTF-8")
+  writeLines(sub("^seed:.*", "seed:", schema), file.path(out, "schema.yaml"), useBytes = TRUE)
+  design <- write_design(out, c(
+    "name: guard_test",
+    "language: english",
+    paste0("lexicon: ", as_yaml_path(extdata("en_example.csv"))),
+    "n_per_condition: 2",
+    "pool_filters: {length: [3, 7], frequency: [3.8, 7]}",
+    "conditions:",
+    "  - {name: high, define_by: {frequency: [5.0, 7.0]}}",
+    "  - {name: low, define_by: {frequency: [3.8, 4.4]}}",
+    "match_on: [length]",
+    "resample: {n_sets: }"
+  ))
+  run_quiet(design, file.path(out, "schema.yaml"), outdir = out)
+  report <- function(f) file.path(out, "reports", paste0("guard_test_english_", f))
+  record <- jsonlite::fromJSON(report("datasheet_R.json"))
+  expect_equal(record$reproducibility$seed, 1)
+  expect_equal(record$resampling$n_sets, 2)
+  text <- paste(readLines(report("datasheet_R.md"), encoding = "UTF-8"), collapse = "\n")
+  expect_match(text, "2 disjoint matched item sets were drawn", fixed = TRUE)
+  expect_match(text, "and the seed (1) fixes the trial order.", fixed = TRUE)
+  expect_true("- seed: 1" %in% readLines(report("run_log_R.md"), encoding = "UTF-8"))
+})
+
 golden <- function(name) read_csv_utf8(repo_path("output", "reports", name))
 
 test_that("en_ndensity reports its syllable confound", {

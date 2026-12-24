@@ -1,0 +1,9 @@
+trial,list,set,condition,word,condition_trigger,item_trigger
+1,1,4,verb,listen,102,43
+2,1,1,verb,punish,102,40
+3,1,1,noun,anchor,101,40
+4,1,4,noun,window,101,43
+1,2,3,verb,divide,102,42
+2,2,2,verb,escape,102,41
+3,2,3,noun,rabbit,101,42
+4,2,2,noun,forest,101,41

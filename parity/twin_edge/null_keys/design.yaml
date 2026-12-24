@@ -1,0 +1,51 @@
+# Twin-edge case: keys written with nothing after them, here and in the schema beside
+# this design. YAML reads each as null, and both engines take its default, as they do
+# when the key is left out. The Python engine crashed on most of them, and wrote the
+# word None as the fixation, the feedback texts and the key that shows the next part.
+# The word forms are common English words. The Zipf frequencies are invented for
+# this fixture and describe no corpus.
+name: twin_edge_null_keys
+language: english
+paradigm:
+lexicon: lexicon.csv
+items:
+  source:
+description: 'Nouns versus verbs, with every key that has a default left empty.'
+n_per_condition: 4
+conditions:
+  - name: noun
+    define_by:
+      pos: [noun]
+  - name: verb
+    define_by:
+      pos: [verb]
+match_on: [length, frequency]
+counterbalance:
+  lists: 2
+  optimise: true
+  max_passes:
+resample:
+events:
+  - type: fixation
+    content:
+    duration_ms: 500
+  - type: text
+    content: '{word}'
+    duration_ms: 500
+  - type: response
+    keys:
+    timeout_ms:
+  - type: feedback
+    answer:
+    correct:
+    incorrect:
+    no_response:
+    duration_ms: 400
+  - type: region_by_region
+    content: '{word}'
+    sep:
+    advance:
+  - type: question
+    content: '{word}'
+    keys:
+    timeout_ms:

@@ -20,7 +20,7 @@ import unicodedata
 
 from rapidfuzz.distance import OSA
 
-from .io_utils import _key_part, clean_meta, clean_port, slugify
+from .io_utils import _key_part, _or_default, clean_meta, clean_port, slugify
 from .paradigms import resolve_events
 
 # Every key lexsync reads from a design, as dotted paths. `[]` marks a list whose
@@ -412,7 +412,7 @@ def _exclude_words(design: dict):
     value = design.get("exclude_words")
     if value is None:
         return None
-    if (design.get("items") or {}).get("source", "corpus") == "table":
+    if _or_default((design.get("items") or {}).get("source"), "corpus") == "table":
         raise ValueError("lexsync: exclude_words has no effect for items.source 'table'; "
                          "leave the words out of the item table instead.")
     if isinstance(value, dict):
@@ -564,7 +564,7 @@ def validate_design(design: dict, schema: dict) -> list:
     # its own font token, so both effective fonts are checked.
     clean_meta(font or presentation.get("font") or "Courier New", "the font")
     clean_meta(font or presentation.get("opensesame_font") or "mono", "the font")
-    clean_port((schema.get("triggers") or {}).get("parallel_address", "0x0378"))
+    clean_port(_or_default((schema.get("triggers") or {}).get("parallel_address"), "0x0378"))
     _fullscreen(schema)
     _text_height_px(schema)
     _trigger_settings(schema)
@@ -573,7 +573,7 @@ def validate_design(design: dict, schema: dict) -> list:
 
     _check_conditions(design)
     _exclude_words(design)
-    source = (design.get("items") or {}).get("source", "corpus")
+    source = _or_default((design.get("items") or {}).get("source"), "corpus")
     if (source in ("corpus", "pool") and not design.get("continuous")
             and design.get("conditions")):
         _require_match_on(design)

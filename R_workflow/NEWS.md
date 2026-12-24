@@ -45,6 +45,10 @@
   The datasheet records the number as `items$n_items`, and
   `items$n_per_condition_realised` counts an item once however many lists show
   it.
+* When a schema gives no `seed`, or a design's `resample` block no `n_sets`, the
+  datasheet records the values the run used, 1 and 2. It recorded none, and the
+  Methods paragraph then stopped before the sentences on the lists and the trial
+  order.
 
 # lexsync 0.2.0
 

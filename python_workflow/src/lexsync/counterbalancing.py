@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 
 from .design import _shown
-from .io_utils import _key_part, _round_dp_scaled
+from .io_utils import _key_part, _or_default, _round_dp_scaled
 from .paradigms import get_paradigm
 
 # The recipes counterbalance() knows, which counterbalance.recipe may name, and the
@@ -48,7 +48,7 @@ def _recipe(design: dict) -> str:
             raise ValueError(f"lexsync: unknown counterbalance.recipe '{named}'. "
                              f"Known recipes: {', '.join(RECIPES)}.")
         return named
-    name = design.get("paradigm", "factorial")
+    name = _or_default(design.get("paradigm"), "factorial")
     try:
         return get_paradigm(name).get("counterbalance", "factorial")
     except ValueError:
@@ -678,8 +678,8 @@ def balance_lists(stimuli: pd.DataFrame, design: dict, schema: dict) -> dict:
     Returns ``{"list_of_set": {set: list}, "report": {...}}``.
     """
     cb = design.get("counterbalance") or {}
-    n_lists = int(cb.get("lists", 1))
-    seed = schema.get("seed", 1)
+    n_lists = int(_or_default(cb.get("lists"), 1))
+    seed = _or_default(schema.get("seed"), 1)
     if _recipe(design) == "latin_square_target":
         raise ValueError(
             "lexsync: counterbalance.optimise does not apply to a Latin-square "
@@ -719,7 +719,7 @@ def balance_lists(stimuli: pd.DataFrame, design: dict, schema: dict) -> dict:
     cost0 = _balance_cost(V, assign, n_lists, n_sets)
 
     pairs = [(i, j) for i in range(n_sets - 1) for j in range(i + 1, n_sets)]
-    max_passes = int(cb.get("max_passes", 500))
+    max_passes = int(_or_default(cb.get("max_passes"), 500))
     n_swaps = 0
     cost = cost0
     hit_bound = False
@@ -830,8 +830,8 @@ def _counterbalance_one(stimuli: pd.DataFrame, design: dict, schema: dict,
 
 def counterbalance_factorial(stimuli: pd.DataFrame, design: dict, schema: dict,
                              list_of_set=None) -> pd.DataFrame:
-    n_lists = (design.get("counterbalance") or {}).get("lists", 1)
-    seed = schema.get("seed", 1)
+    n_lists = _or_default((design.get("counterbalance") or {}).get("lists"), 1)
+    seed = _or_default(schema.get("seed"), 1)
     stimuli = stimuli.copy()
     stimuli["list"] = 1
     sets = sorted(stimuli["set"].unique())
@@ -885,10 +885,10 @@ def counterbalance_latin_square(stimuli: pd.DataFrame, design: dict, schema: dic
     number of lists equals the number of conditions, the canonical
     fully-counterbalanced design.
     """
-    seed = schema.get("seed", 1)
+    seed = _or_default(schema.get("seed"), 1)
     conds = sorted(stimuli["condition"].unique(), key=lambda s: str(s).encode("utf-8"))
     n_cond = len(conds)
-    n_lists = (design.get("counterbalance") or {}).get("lists", n_cond)
+    n_lists = _or_default((design.get("counterbalance") or {}).get("lists"), n_cond)
     sets = sorted(stimuli["set"].unique())
     settings = _trial_order_settings(design)
     limit = not design.get("fillers")

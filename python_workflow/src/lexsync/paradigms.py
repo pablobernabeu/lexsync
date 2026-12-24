@@ -41,6 +41,8 @@ from __future__ import annotations
 
 import re
 
+from .io_utils import _or_default
+
 # Default frame counts (at 60 Hz) of the fixation, the critical word and the blank,
 # which a design's `timing` block (fixation_*, word_*, isi_*) overrides.
 _FIX = 30
@@ -187,7 +189,7 @@ def resolve_events(design: dict) -> list:
     """Return the event list for a design: explicit ``events`` or paradigm default."""
     if design.get("events"):
         return [dict(e) for e in design["events"]]
-    name = design.get("paradigm", "factorial")
+    name = _or_default(design.get("paradigm"), "factorial")
     return [dict(e) for e in get_paradigm(name)["events"]]
 
 
@@ -211,7 +213,7 @@ def referenced_fields(events: list) -> list:
 
 def required_fields(design: dict) -> list:
     """The item fields a design needs, from its paradigm and its events."""
-    name = design.get("paradigm", "factorial")
+    name = _or_default(design.get("paradigm"), "factorial")
     base = list(get_paradigm(name)["stimulus_fields"]) if name in PARADIGMS else []
     for f in referenced_fields(resolve_events(design)):
         if f not in base:

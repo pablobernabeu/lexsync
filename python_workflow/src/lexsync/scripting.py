@@ -22,6 +22,7 @@ import pandas as pd
 from .design import _INT_MAX, _key_name, _require_bool, _shown, design_stem
 from .io_utils import (
     _key_part,
+    _or_default,
     _readr_cell,
     _round_dp,
     clean_column,
@@ -87,13 +88,14 @@ def _refresh_hz(schema: dict) -> float:
     OpenSesame setup fall back on it when they cannot measure the display. Otherwise
     it is not the rate the experiment runs at.
     """
-    # `or {}`, not a default argument: a schema whose `presentation:` key is present
-    # but empty parses to None here and to NULL in R, where `%||% list()` falls back
-    # to the default, so both engines answer such a schema with the default rate.
+    # `or {}` and _or_default, not a default argument: a schema whose `presentation:` or
+    # `assumed_refresh_hz:` key is present but empty parses to None here and to NULL in
+    # R, where `%||%` falls back to the default, so both engines answer such a schema
+    # with the default rate.
     # isfinite for the reason run_pipeline tests
     # n_per_condition that way: `hz > 0` admits Inf, which R's is.finite() refuses,
     # and _frames_to_ms would then turn every frame count into 0 ms.
-    hz = float(((schema or {}).get("presentation") or {}).get("assumed_refresh_hz", 60))
+    hz = float(_or_default(((schema or {}).get("presentation") or {}).get("assumed_refresh_hz"), 60))
     if not math.isfinite(hz) or hz <= 0:
         raise ValueError("lexsync: presentation.assumed_refresh_hz must be a positive number.")
     return hz
@@ -491,7 +493,7 @@ def _keys_of(ev: dict, default: list) -> list:
     `set allowed_responses "a;b"`, one line of a line-oriented format. Must match
     .keys_of in R_workflow/R/scripting.R.
     """
-    keys = ev.get("keys", default)
+    keys = _or_default(ev.get("keys"), default)
     if isinstance(keys, (str, bool)):
         keys = [keys]
     for key in keys:
@@ -664,7 +666,7 @@ def resolve_trial_timing(stimuli: pd.DataFrame, design: dict, schema: dict) -> p
     log.
     """
     events = resolve_events(design)
-    seed = (schema or {}).get("seed", 1)
+    seed = _or_default((schema or {}).get("seed"), 1)
     stimuli = stimuli.copy()
     # A record carried in from an earlier call describes that call, not this one.
     stimuli.attrs.pop("duration_rounding", None)
@@ -894,7 +896,7 @@ def _render_each(events: list, timing: dict, hz: float) -> list:
             if f:
                 r["field"] = f
             else:
-                r["text"] = str(ev.get("content", ""))
+                r["text"] = str(_or_default(ev.get("content"), ""))
             if ev.get("length_of") is not None:
                 r["length_of"] = _length_of(ev, i)
             # The overrides are type-keyed: `fixation_*` reaches every
@@ -924,8 +926,8 @@ def _render_each(events: list, timing: dict, hz: float) -> list:
                 r["ms"] = _event_ms(ev, isi_ms, isi, hz, index=i)
         elif t == "region_by_region":
             r["field"] = content_field(ev.get("content"))
-            r["sep"] = ev.get("sep", "|")
-            r["key"] = ev.get("advance", "space")
+            r["sep"] = _or_default(ev.get("sep"), "|")
+            r["key"] = _or_default(ev.get("advance"), "space")
             spec = _trigger_spec(ev.get("critical_region_trigger"), i, "critical_region_trigger")
             if spec is not None:
                 r["crit_trigger"] = spec
@@ -934,20 +936,20 @@ def _render_each(events: list, timing: dict, hz: float) -> list:
             # _round_dp, not round(): the timeout is written into experiment files
             # both engines emit as the same bytes, and the two languages' own
             # rounders disagree on 3-dp halfway cases (see _round_dp in io_utils.py).
-            r["timeout"] = _round_dp(ev.get("timeout_ms", 2000) / 1000.0, 3)
+            r["timeout"] = _round_dp(_or_default(ev.get("timeout_ms"), 2000) / 1000.0, 3)
         elif t == "question":
             r["field"] = content_field(ev.get("content"))
             r["keys"] = _keys_of(ev, ["f", "j"])
-            r["timeout"] = _round_dp(ev.get("timeout_ms", 5000) / 1000.0, 3)
+            r["timeout"] = _round_dp(_or_default(ev.get("timeout_ms"), 5000) / 1000.0, 3)
         elif t == "feedback":
             # Feedback compares the key the participant pressed against the key the item
             # says is correct, so `answer` names a loop-table column holding a KEY, not a
             # label: the runner then needs no mapping table and no notion of what the
             # keys mean.
-            r["answer"] = str(ev.get("answer", "answer"))
-            r["correct"] = str(ev.get("correct", "Correct"))
-            r["incorrect"] = str(ev.get("incorrect", "Incorrect"))
-            r["no_response"] = str(ev.get("no_response", "Too slow"))
+            r["answer"] = str(_or_default(ev.get("answer"), "answer"))
+            r["correct"] = str(_or_default(ev.get("correct"), "Correct"))
+            r["incorrect"] = str(_or_default(ev.get("incorrect"), "Incorrect"))
+            r["no_response"] = str(_or_default(ev.get("no_response"), "Too slow"))
             r["ms"] = _event_ms(ev, None, None, hz, default_frames=36, index=i)
         else:
             raise ValueError(f"lexsync: unknown event type '{t}'.")
@@ -1247,7 +1249,7 @@ def _psychopy_files(stimuli, design, schema, outdir, base=None) -> list:
         tmpl = handle.read()
     triggers = schema.get("triggers") or {}
     presentation = schema.get("presentation") or {}
-    address = clean_port(triggers.get("parallel_address", "0x0378"))
+    address = clean_port(_or_default(triggers.get("parallel_address"), "0x0378"))
     device = _trigger_settings(schema)
     # These land in CODE positions -- a module docstring, a bare assignment, a string
     # literal, so they are validated on the way in. Escaping would need three
@@ -1930,7 +1932,7 @@ def build_osexp(design: dict, conditions_file: str, schema: dict, rendered: list
     """
     if instructions is None:
         instructions = _instructions(design, _response_mapping(design))
-    addr = clean_port((schema.get("triggers") or {}).get("parallel_address", "0x378"))
+    addr = clean_port(_or_default((schema.get("triggers") or {}).get("parallel_address"), "0x378"))
     design_name = clean_meta(design["name"], "the design's `name`")
     language = clean_meta(design["language"], "the design's `language`")
     # `set font_family <font>` takes the value unquoted on its own line, so it is
@@ -2528,7 +2530,7 @@ def _default_instructions(design: dict, mapping) -> tuple:
     .default_instructions in scripting.R.
     """
     events = resolve_events(design)
-    paradigm = design.get("paradigm", "factorial")
+    paradigm = _or_default(design.get("paradigm"), "factorial")
     keys = _response_keys(design)
     region = _first_event(events, "region_by_region")
     question = _first_event(events, "question")
@@ -2548,7 +2550,7 @@ def _default_instructions(design: dict, mapping) -> tuple:
         explained = False
     if region is not None:
         parts.append("You will read each sentence one part at a time. Press %s to see the "
-                     "next part." % _key_label(region.get("advance", "space")))
+                     "next part." % _key_label(_or_default(region.get("advance"), "space")))
     if question is not None:
         qkeys = _keys_of(question, ["f", "j"])
         if len(qkeys) == 2:
@@ -2602,7 +2604,7 @@ def _instruction_notes(design: dict) -> list:
             notes.append("lexsync: the design gives no `instructions`, and lexsync cannot tell "
                          "what the response keys of a %s design mean, so the experiments only "
                          "name the keys; give `instructions` that say what each key means."
-                         % design.get("paradigm", "factorial"))
+                         % _or_default(design.get("paradigm"), "factorial"))
     elif _rotates(design) and _response_mapping(design) is not None:
         notes.append("lexsync: the response keys rotate across lists, but the design's "
                      "`instructions` are the same in every list, so they should not name the "

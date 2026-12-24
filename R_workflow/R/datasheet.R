@@ -979,7 +979,7 @@ build_datasheet <- function(design, schema, report, stimuli, source_path, artifa
     counterbalancing = counterbalancing,
     presentation = presentation,
     resampling = if (!is.null(design[["resample"]]))
-      list(n_sets = design[["resample"]][["n_sets"]], disjoint = TRUE) else NULL,
+      list(n_sets = design[["resample"]][["n_sets"]] %||% 2L, disjoint = TRUE) else NULL,
     items = c(list(n_total = nrow(stimuli), n_conditions = length(conditions),
                    conditions = as.list(conditions),
                    n_per_condition_realised = .realised_counts(stimuli, conditions)),

@@ -39,7 +39,7 @@ from __future__ import annotations
 import pandas as pd
 
 from .counterbalancing import _order_trials, _trial_order_settings, _unit_label
-from .io_utils import sha256_file
+from .io_utils import _or_default, sha256_file
 from .paradigms import required_fields
 from .querying import load_items
 
@@ -124,7 +124,7 @@ def add_blocks(stimuli: pd.DataFrame, design: dict, schema: dict) -> dict:
         return {"presented": stimuli, "report": None,
                 "normalisation": {"changed": 0, "collapsed": 0}}
 
-    seed = schema.get("seed", 1)
+    seed = _or_default(schema.get("seed"), 1)
     stimuli = stimuli.copy()
     stimuli["block"] = BLOCK_MAIN
     if "list" not in stimuli.columns:

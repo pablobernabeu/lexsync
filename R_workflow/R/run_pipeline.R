@@ -210,9 +210,11 @@ run_pipeline <- function(design_path, schema_path = NULL,
   exclude <- .exclude_words(design)
   excluded <- if (is.null(exclude)) NULL else .read_exclude_words(exclude)
 
+  # The seed the counterbalancing falls back on, so the record states the one used.
+  seed <- schema[["seed"]] %||% 1L
   log <- new_run_log(design[["name"]], meta = list(
     design = design[["name"]], language = design[["language"]],
-    paradigm = paradigm, source = source, seed = schema[["seed"]] %||% NA,
+    paradigm = paradigm, source = source, seed = seed,
     mode = if (is_continuous) "continuous" else "conditions",
     schema_path = .posix_path(schema_path)
   ))
@@ -692,7 +694,7 @@ run_pipeline <- function(design_path, schema_path = NULL,
                  applied_to = as.list(derived))
   }
   ds <- build_datasheet(design, schema, report, stim, source_path, artifacts,
-                        schema[["seed"]], engine = "R", candidate_pool = candidate_pool,
+                        seed, engine = "R", candidate_pool = candidate_pool,
                         norms = norms, balance = balance, blocks = blocks,
                         design_path = design_path, schema_path = schema_path,
                         selection_audit = selection_audit,

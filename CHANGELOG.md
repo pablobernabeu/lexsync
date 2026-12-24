@@ -72,6 +72,16 @@ no function signature changes.
   The datasheet records the number as `items.n_items`, and
   `items.n_per_condition_realised` counts an item once however many lists show
   it.
+- A design or schema key with nothing after it, such as `lists:` or
+  `timeout_ms:`, takes its default in Python, as it does in R and as a key left
+  out does in both. Python stopped with a `TypeError` or an error about the value
+  `None`, and wrote the word None into an experiment as its fixation, its
+  feedback or the key that shows the next part of a sentence.
+- When a schema gives no `seed`, or a design's `resample` block no `n_sets`, the
+  datasheet records the values the run used, 1 and 2. It recorded none, and in R
+  the Methods paragraph then stopped before the sentences on the lists and the
+  trial order. An empty block, `resample: {}`, draws two sets in both engines.
+  Python ignored it.
 
 ## [0.2.0] - 2026-11-22
 
