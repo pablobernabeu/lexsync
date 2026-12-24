@@ -981,8 +981,9 @@ render_events <- function(events, timing, hz = 60) {
 #' orders), the fields the events' content references ([referenced_fields()]), or
 #' `word` when `events` is `NULL`, the per-trial duration columns the events read,
 #' `critical_region`, `answer`, `condition_trigger`, `item_trigger` and any other column
-#' a feedback event names in `answer`. Every other column of `stimuli` is left out. A
-#' feedback event that names a column `stimuli` does not have is refused.
+#' a feedback event names in `answer`, whose cells are carried as text. Every other column
+#' of `stimuli` is left out. A feedback event that names a column `stimuli` does not have
+#' is refused.
 #'
 #' The rows are in presentation order within each version: by replicate when the
 #' table has one, then by list, then by trial. `trial` restarts at 1 in every list
@@ -1008,10 +1009,15 @@ loop_table <- function(stimuli, events = NULL) {
   # tells its item samples apart, since each is numbered from trial 1 and set 1.
   order_cols <- c("trial", "list", "replicate", "block", "set", "condition",
                   .order_columns(stimuli), fields, ms_cols, "critical_region", "answer",
-                  "condition_trigger", "item_trigger", .feedback_columns(stimuli, events))
+                  "condition_trigger", "item_trigger")
+  # A column that only the feedback reads holds keys. A key is compared as text, and a
+  # table that codes its keys as 1 and 2 may join one that names them, so it is written as
+  # text whatever its cells hold.
+  answers <- setdiff(.feedback_columns(stimuli, events), order_cols)
   cols <- character(0)
-  for (c in order_cols) if (c %in% names(stimuli) && !(c %in% cols)) cols <- c(cols, c)
+  for (c in c(order_cols, answers)) if (c %in% names(stimuli) && !(c %in% cols)) cols <- c(cols, c)
   tab <- stimuli[, cols, drop = FALSE]
+  for (c in answers) tab[[c]] <- .answer_text(tab[[c]], c)
   keys <- intersect(c("replicate", "list", "trial"), names(tab))
   if (length(keys)) {
     tab <- tab[do.call(order, c(unname(as.list(tab[keys])), list(method = "radix"))), ,
@@ -2576,10 +2582,11 @@ export_jspsych <- function(stimuli, design, schema, outdir, base = NULL) {
 # answers as number keys is read as numbers. Such an answer is the text
 # write_csv_utf8() gives it, 100000 where as.character() gives 1e+05, and so the text the
 # Python engine gives it. Text is kept as it is. Mirrors _answer_text in scripting.py.
-.answer_text <- function(x) {
+# `column` names the column in the error for a number the engines cannot write alike.
+.answer_text <- function(x, column = "answer") {
   if (is.character(x)) return(x)
   if (!length(x)) return(character(0))
-  .check_csv_writable(data.frame(answer = x))
+  .check_csv_writable(stats::setNames(data.frame(x), column))
   .csv_text(x)
 }
 

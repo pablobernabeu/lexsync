@@ -131,10 +131,10 @@ PULSE = {"port": None, "flips": 0}
 TRIGGER_MODE_IN_USE = None
 
 # The trial event sequence (declarative data, written by lexsync).
-EVENTS = json.loads(r"""[{"type":"text","field":"target","ms":500,"trigger":"@condition_trigger","respond":{"keys":["left","right"],"timeout":1.5}},{"type":"feedback","answer":"key","correct":"Correct","incorrect":"Incorrect","no_response":"Too slow","ms":600,"blocks":["practice"]}]""")
+EVENTS = json.loads(r"""[{"type":"text","field":"target","ms":500,"trigger":"@condition_trigger","respond":{"keys":["left","right","1"],"timeout":1.5}},{"type":"feedback","answer":"key","correct":"Correct","incorrect":"Incorrect","no_response":"Too slow","ms":600,"blocks":["practice","filler"]}]""")
 # The presentation versions, one per (replicate, list) pair of the conditions file,
 # numbered in that order. A run presents one of them.
-VERSIONS = json.loads(r"""[{"version":1,"replicate":1,"list":1,"n_trials":6},{"version":2,"replicate":1,"list":2,"n_trials":6}]""")
+VERSIONS = json.loads(r"""[{"version":1,"replicate":1,"list":1,"n_trials":8},{"version":2,"replicate":1,"list":2,"n_trials":8}]""")
 # The trial orders of each version. With more than one, the conditions file holds each
 # trial's position in each order, order_1 to order_<ORDERS>.
 ORDERS = 1

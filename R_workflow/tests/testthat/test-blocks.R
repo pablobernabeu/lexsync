@@ -326,6 +326,19 @@ test_that("the loop table carries the answer column a feedback event names", {
   }
 })
 
+test_that("the loop table carries the answers a feedback event reads as text", {
+  # Number keys beside a key such as `space` made one page hold "1" and the other 1.
+  # test_blocks.py asserts the same.
+  stim <- blk_keyed()
+  stim$key <- c(1, 2, 1, 2, 1, 2, NA, 0.5)
+  tab <- lexsync:::loop_table(stim, blk_named_answer())
+  expect_identical(tab$key, c("1", "2", "1", "2", "1", "2", NA, "0.5"))
+  # A column the experiments read for another purpose keeps its numbers.
+  expect_true(is.numeric(lexsync:::loop_table(blk_keyed(), blk_named_answer("set"))$set))
+  stim$key[1] <- 1e15
+  expect_error(lexsync:::loop_table(stim, blk_named_answer()), "column 'key' holds", fixed = TRUE)
+})
+
 test_that("a feedback event naming a column the trials lack is refused", {
   expect_error(lexsync:::loop_table(blk_keyed(), blk_named_answer("kye")),
                paste("lexsync: event 3 is a feedback event that reads its answer from 'kye',",

@@ -93,11 +93,12 @@ no function signature changes.
   `resample: true`, is refused with an error that says what the key takes.
 - Feedback that reads the correct key from a column of the design's own, as in
   `answer: key`, scores the trial. Both engines left the column out of the
-  experiments' trials, so each target called every key incorrect. Naming a
-  column the trials do not have is an error. The run log counts the trials whose
-  feedback has no answer to compare the key with, which are still called
-  incorrect. The jsPsych page no longer calls the space bar correct on such a
-  trial.
+  experiments' trials, so each target called every key incorrect. The column is
+  carried as text, so one table may code its keys as 1 and 2 and another name
+  them. Naming a column the trials do not have is an error. The run log counts
+  the trials whose feedback has no answer to compare the key with, which are
+  still called incorrect. The jsPsych page no longer calls the space bar
+  correct on such a trial.
 - A `question` or `region_by_region` event whose `content` is literal text, such
   as `content: 'Did it make sense?'`, shows that text on every trial in all three
   experiments. Both engines dropped it, so the jsPsych page showed an empty

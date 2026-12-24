@@ -337,6 +337,21 @@ def test_the_loop_table_carries_the_answer_column_a_feedback_event_names():
         assert list(tab.columns) == [*before, "answer"]
 
 
+def test_the_loop_table_carries_the_answers_a_feedback_event_reads_as_text():
+    """Number keys beside a key such as `space` made the R page hold "1" and this one 1.
+    test-blocks.R asserts the same."""
+    stim = _keyed()
+    stim["key"] = [1, 2, "1", "space", 1.0, True, None, 0.5]
+    tab = loop_table(stim, _named_answer()["events"])
+    assert list(tab["key"]) == ["1", "2", "1", "space", "1", "TRUE", None, "0.5"]
+    stim["key"] = [1.0, 2.0, 1.0, 2.0, 1.0, 2.0, float("nan"), 0.5]
+    tab = loop_table(stim, _named_answer()["events"])
+    assert list(tab["key"]) == ["1", "2", "1", "2", "1", "2", None, "0.5"]
+    # A column the experiments read for another purpose keeps its numbers.
+    tab = loop_table(_keyed(), _named_answer("set")["events"])
+    assert pd.api.types.is_numeric_dtype(tab["set"])
+
+
 def test_a_feedback_event_naming_a_column_the_trials_lack_is_refused():
     message = ("lexsync: event 3 is a feedback event that reads its answer from 'kye', a "
                "column the trials do not have.")

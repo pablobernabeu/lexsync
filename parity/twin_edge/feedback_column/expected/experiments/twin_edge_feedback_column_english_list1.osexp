@@ -210,7 +210,7 @@ define inline_script lexsync_e0
 	_t0 = _lexsync_c_e0.show()
 	var.onset_time = _t0
 	_lexsync_onset(int(var.get(u'condition_trigger', _eval=False)), _t0)
-	_kb = Keyboard(keylist=[u'left', u'right'])
+	_kb = Keyboard(keylist=[u'left', u'right', u'1'])
 	_kb.flush()
 	_key, _t = _lexsync_key(_kb, _t0 + 500 - _LEXSYNC_HALF_FRAME)
 	if _key is None:
@@ -227,14 +227,14 @@ define inline_script lexsync_e0
 define inline_script lexsync_e1
 	set description "Practice feedback"
 	___prepare__
-	if _lexsync_row().get(u'block', u'main') in [u'practice']:
+	if _lexsync_row().get(u'block', u'main') in [u'practice', u'filler']:
 	    _lexsync_c_e1 = {u'correct': Canvas(), u'incorrect': Canvas(), u'no_response': Canvas()}
 	    _lexsync_c_e1[u'correct'].text(u'Correct')
 	    _lexsync_c_e1[u'incorrect'].text(u'Incorrect')
 	    _lexsync_c_e1[u'no_response'].text(u'Too slow')
 	__end__
 	___run__
-	if _lexsync_row().get(u'block', u'main') in [u'practice']:
+	if _lexsync_row().get(u'block', u'main') in [u'practice', u'filler']:
 	    _want = str(_lexsync_row().get(u'key', u'')).strip()
 	    _got = var.get(u'response', u'', _eval=False)
 	    _got = u'' if _got is None else str(_got).strip()

@@ -1030,8 +1030,8 @@ def loop_table(stimuli: pd.DataFrame, events: list | None = None) -> pd.DataFram
     (``referenced_fields``), or ``word`` when ``events`` is ``None`` or empty, the
     per-trial duration columns the events read, ``critical_region``, ``answer``,
     ``condition_trigger``, ``item_trigger`` and any other column a feedback event names
-    in ``answer``. Every other column of ``stimuli`` is left out. A feedback event that
-    names a column ``stimuli`` does not have is refused.
+    in ``answer``, whose cells are carried as text. Every other column of ``stimuli`` is
+    left out. A feedback event that names a column ``stimuli`` does not have is refused.
 
     The rows are in presentation order within each version: by replicate when the
     table has one, then by list, then by trial. `trial` restarts at 1 in every list
@@ -1048,10 +1048,16 @@ def loop_table(stimuli: pd.DataFrame, events: list | None = None) -> pd.DataFram
     order_cols = _order_columns(stimuli)
     cols = []
     for c in (_STD_COLS[:_LEADING_COLS] + order_cols + fields + ms_cols
-              + _STD_COLS[_LEADING_COLS:] + _feedback_columns(stimuli, events)):
+              + _STD_COLS[_LEADING_COLS:]):
         if c in stimuli.columns and c not in cols:
             cols.append(c)
-    tab = stimuli[cols].copy()
+    # A column that only the feedback reads holds keys. A key is compared as text, and a
+    # table that codes its keys as 1 and 2 may join one that names them, so it is written
+    # as text whatever its cells hold.
+    answers = [c for c in _feedback_columns(stimuli, events) if c not in cols]
+    tab = stimuli[cols + answers].copy()
+    for c in answers:
+        tab[c] = pd.Series([_answer_text(v) for v in tab[c]], index=tab.index, dtype=object)
     keys = [c for c in ("replicate", "list", "trial") if c in tab.columns]
     if keys:
         tab = tab.sort_values(keys, kind="stable").reset_index(drop=True)
