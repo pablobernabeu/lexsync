@@ -7,6 +7,11 @@
   that names the column and the cell. The numbers were compared as text, so
   `aoa = c(1, 5)` kept a word rated 10.4, and a continuous design chose its items
   in text order.
+* The statistics treat a condition whose values are all one decimal, such as
+  1.35, as constant, where rounding error in its mean could give it a variance of
+  about 1e-34. `tost_equiv()` then called two identical conditions not
+  equivalent, `cohens_d()` and `variance_ratio()` gave values such as 1.29 and
+  3.5e31, and `run_pipeline()` could stop while writing the comparisons.
 
 # lexsync 0.2.0
 

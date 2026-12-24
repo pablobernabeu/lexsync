@@ -53,6 +53,22 @@ test_that("degenerate inputs are not silently zero", {
   expect_identical(lexsync:::.exact_sd(c(2, 2)), 0)
 })
 
+test_that("the mean of a constant is that constant", {
+  # A sum of n equal values divided by n can miss the value by one unit in the last
+  # place, as (0.1 + 0.1 + 0.1) / 3 does. The variance of a constant was then about
+  # 1e-34, so no statistic downstream saw the constant. About one in eight decimals of
+  # two or three places are affected. test_exact_reductions.py pins the same cases.
+  for (v in c(0.1, 1.35, 3.16, -2.7)) {
+    for (n in c(3L, 10L, 12L, 24L, 40L)) {
+      expect_identical(lexsync:::.exact_mean(rep(v, n)), v)
+      expect_identical(lexsync:::.exact_var(rep(v, n)), 0)
+      expect_identical(lexsync:::.exact_sd(rep(v, n)), 0)
+    }
+  }
+  # A constant negative zero has the mean 0, which both writers print as "0".
+  expect_identical(1 / lexsync:::.exact_mean(c(-0, -0)), Inf)
+})
+
 test_that(".exact_sum propagates NA", {
   # The comparison inside the loop is NA on a missing value, and R stopped there with
   # "missing value where TRUE/FALSE needed" where the Python twin returns NaN. Joint

@@ -336,6 +336,11 @@ def _exact_mean(x):
     vals = [float(v) for v in x]
     if not vals:
         return float("nan")
+    # The mean of a constant is the constant. The sum over n can miss it by one unit in
+    # the last place, as (0.1 + 0.1 + 0.1) / 3 does, and the variance is then not zero.
+    # Adding 0 turns a negative zero into zero, as the sum does.
+    if all(v == vals[0] for v in vals):
+        return vals[0] + 0.0
     return _exact_sum(vals) / len(vals)
 
 

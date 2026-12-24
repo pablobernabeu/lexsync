@@ -66,6 +66,20 @@ def test_degenerate_inputs_are_not_silently_zero():
     assert _exact_sd([2.0, 2.0]) == 0.0
 
 
+def test_the_mean_of_a_constant_is_that_constant():
+    # A sum of n equal values divided by n can miss the value by one unit in the last
+    # place, as (0.1 + 0.1 + 0.1) / 3 does. The variance of a constant was then about
+    # 1e-34, so no statistic downstream saw the constant. About one in eight decimals of
+    # two or three places are affected. test-exact-reductions.R pins the same cases.
+    for v in (0.1, 1.35, 3.16, -2.7):
+        for n in (3, 10, 12, 24, 40):
+            assert _exact_mean([v] * n) == v
+            assert _exact_var([v] * n) == 0
+            assert _exact_sd([v] * n) == 0
+    # A constant negative zero has the mean 0, which both writers print as "0".
+    assert math.copysign(1.0, _exact_mean([-0.0, -0.0])) == 1.0
+
+
 def test_exact_sum_propagates_nan():
     # The R twin now keeps this contract too. It stopped with "missing value where
     # TRUE/FALSE needed" where this engine returned NaN, so joint matching over more

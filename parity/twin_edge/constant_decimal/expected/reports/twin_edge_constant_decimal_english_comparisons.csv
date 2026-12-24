@@ -1,0 +1,6 @@
+condition,reference,dimension,cohens_d,d_ci_low,d_ci_high,var_ratio,tost_p,equivalent,mean_diff,role
+varied,flat,length,0,0,0,1,0,TRUE,0,controlled
+varied,flat,frequency,-1.225,-3.122,0.672,31.3,0.7876,FALSE,-0.447,uncontrolled
+varied,flat,n_syllables,0,0,0,1,0,TRUE,0,uncontrolled
+varied,flat,bigram_freq,-0.577,-2.354,1.199,7,0.5355,FALSE,-0.004,uncontrolled
+varied,flat,rating,-2.828,-5.29,-0.367,,0.9768,FALSE,-0.2,manipulated

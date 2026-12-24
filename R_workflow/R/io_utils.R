@@ -468,6 +468,10 @@ write_lines_lf <- function(x, path) {
 .exact_mean <- function(x) {
   x <- as.numeric(x)
   if (!length(x)) return(NA_real_)
+  # The mean of a constant is the constant. The sum over n can miss it by one unit in
+  # the last place, as (0.1 + 0.1 + 0.1) / 3 does, and the variance is then not zero.
+  # Adding 0 turns a negative zero into zero, as the sum does.
+  if (!anyNA(x) && all(x == x[1L])) return(x[1L] + 0)
   .exact_sum(x) / length(x)
 }
 

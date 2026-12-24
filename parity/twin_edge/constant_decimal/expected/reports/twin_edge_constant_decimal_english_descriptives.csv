@@ -1,0 +1,11 @@
+group,dimension,n,mean,sd,min,median,max
+flat,length,3,6,0,6,6,6
+flat,frequency,3,4.133,0.091,4.05,4.12,4.23
+flat,n_syllables,3,2,0,2,2,2
+flat,bigram_freq,3,0.038,0.004,0.033,0.04,0.04
+flat,rating,3,0.1,0,0.1,0.1,0.1
+varied,length,3,6,0,6,6,6
+varied,frequency,3,4.58,0.508,4.02,4.71,5.01
+varied,n_syllables,3,2,0,2,2,2
+varied,bigram_freq,3,0.042,0.01,0.033,0.04,0.053
+varied,rating,3,0.3,0.1,0.2,0.3,0.4
