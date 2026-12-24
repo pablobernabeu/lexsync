@@ -403,12 +403,13 @@ run_pipeline <- function(design_path, schema_path = NULL,
                                    nrow(stim), predictor), list(predictor = predictor))
       report <- match_report_continuous(stim, predictor, controls, schema)
     } else {
-      if (!is.null(design[["resample"]])) {
+      resample <- .resample_block(design)
+      if (!is.null(resample)) {
         # resample_stimuli records the first replicate's exclusions, which are the
         # whole pool's. A window relaxation inside a replicate reaches only the
         # console, via verbose.
         stim <- take_audit(resample_stimuli(pool, design, schema,
-                                            design[["resample"]][["n_sets"]] %||% 2L,
+                                            resample[["n_sets"]] %||% 2L,
                                             verbose = verbose))
         log <- log_step(log, sprintf("resampled %d disjoint matched sets (%d items total)",
                                      length(unique(stim$replicate)), nrow(stim)),

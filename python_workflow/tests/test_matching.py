@@ -590,6 +590,14 @@ def test_resample_refuses_a_count_that_is_not_a_positive_whole_number(schema, en
         with pytest.raises(ValueError, match=message):
             validate_design(dict(design, resample={"n_sets": bad}), schema)
     assert validate_design(dict(design, resample={"n_sets": 2.0}), schema) == []
+    # The key takes a block, empty for the default number of sets, or false for none.
+    message = re.escape("lexsync: `resample` must be a block such as `resample: {n_sets: 2}`, "
+                        "or false.")
+    for bad in (True, 3, "yes", [2, 3], [{"n_sets": 2}]):
+        with pytest.raises(ValueError, match=message):
+            validate_design(dict(design, resample=bad), schema)
+    for good in (None, False, 0, "", {}, []):
+        assert validate_design(dict(design, resample=good), schema) == []
 
 
 # ---- shortfall and tolerance policies, guards -------------------------------

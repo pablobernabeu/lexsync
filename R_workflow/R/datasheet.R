@@ -960,6 +960,8 @@ build_datasheet <- function(design, schema, report, stimuli, source_path, artifa
     reproducibility$schema_sha256 <- sha256_file(schema_path)
   }
 
+  resample <- .resample_block(design)
+
   list(
     lexsync_datasheet_version = DATASHEET_VERSION,
     design = list(name = design[["name"]], language = design[["language"]],
@@ -978,8 +980,8 @@ build_datasheet <- function(design, schema, report, stimuli, source_path, artifa
     realised_control = realised,
     counterbalancing = counterbalancing,
     presentation = presentation,
-    resampling = if (!is.null(design[["resample"]]))
-      list(n_sets = design[["resample"]][["n_sets"]] %||% 2L, disjoint = TRUE) else NULL,
+    resampling = if (!is.null(resample))
+      list(n_sets = resample[["n_sets"]] %||% 2L, disjoint = TRUE) else NULL,
     items = c(list(n_total = nrow(stimuli), n_conditions = length(conditions),
                    conditions = as.list(conditions),
                    n_per_condition_realised = .realised_counts(stimuli, conditions)),

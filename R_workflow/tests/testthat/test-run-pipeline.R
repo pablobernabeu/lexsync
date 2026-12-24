@@ -1594,6 +1594,32 @@ test_that("the datasheet records the defaults a run fell back on", {
   expect_true("- seed: 1" %in% readLines(report("run_log_R.md"), encoding = "UTF-8"))
 })
 
+test_that("resample: false draws no resampled sets", {
+  # R stopped on it with 'subscript out of bounds', and Python read `false` as a block.
+  # test_run_pipeline.py asserts the same.
+  runs <- lapply(c("x_note: none", "resample: false", "resample: 0", "resample: ''"), function(line) {
+    out <- tmp_out()
+    design <- write_design(out, c(
+      "name: guard_test",
+      "language: english",
+      paste0("lexicon: ", as_yaml_path(extdata("en_example.csv"))),
+      "n_per_condition: 2",
+      "pool_filters: {length: [3, 7], frequency: [3.8, 7]}",
+      "conditions:",
+      "  - {name: high, define_by: {frequency: [5.0, 7.0]}}",
+      "  - {name: low, define_by: {frequency: [3.8, 4.4]}}",
+      "match_on: [length]",
+      line
+    ))
+    res <- run_quiet(design, extdata("schema.yaml"), outdir = out)
+    record <- jsonlite::fromJSON(file.path(out, "reports", "guard_test_english_datasheet_R.json"))
+    list(stimuli = readLines(res$stimuli, encoding = "UTF-8"), resampling = record$resampling)
+  })
+  for (run in runs) expect_identical(run, runs[[1]])
+  expect_null(runs[[1]]$resampling)
+  expect_false(grepl("replicate", runs[[1]]$stimuli[1]))
+})
+
 # A small item table whose correct keys stand in `key`, with feedback.
 feedback_run <- function(out, answer) {
   writeLines(c("item,condition,target,key", "1,a,house,f", "2,b,tree,j"),

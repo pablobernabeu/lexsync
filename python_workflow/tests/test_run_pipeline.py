@@ -1556,6 +1556,25 @@ def test_the_datasheet_records_the_defaults_a_run_fell_back_on(tmp_path):
                              .read_text(encoding="utf-8"))
 
 
+def test_resample_false_draws_no_resampled_sets(tmp_path):
+    """This engine read `false` as a block and stopped, and the R engine stopped with
+    'subscript out of bounds'. test-run-pipeline.R asserts the same."""
+    runs = []
+    for i, line in enumerate(("x_note: none", "resample: false", "resample: 0",
+                              "resample: ''")):
+        out = tmp_path / str(i)
+        out.mkdir()
+        design = _corpus_design(str(out), extra=(line,), n="2")
+        result = run_pipeline(design, _pkg_data("schema.yaml"), outdir=str(out), verbose=False)
+        record = json.loads((out / "reports" / "guard_test_english_datasheet_py.json")
+                            .read_text(encoding="utf-8"))
+        with open(result["stimuli"], encoding="utf-8") as handle:
+            runs.append((handle.read(), record["resampling"]))
+    assert runs == [runs[0]] * 4
+    assert runs[0][1] is None
+    assert "replicate" not in runs[0][0].partition("\n")[0]
+
+
 def _feedback_run(tmp_path, answer):
     """Run a small item table whose correct keys stand in `key`, with feedback."""
     (tmp_path / "items.csv").write_text(

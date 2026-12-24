@@ -87,8 +87,10 @@ no function signature changes.
 - When a schema gives no `seed`, or a design's `resample` block no `n_sets`, the
   datasheet records the values the run used, 1 and 2. It recorded none, and in R
   the Methods paragraph then stopped before the sentences on the lists and the
-  trial order. An empty block, `resample: {}`, draws two sets in both engines.
-  Python ignored it.
+  trial order. An empty block, `resample: {}`, draws two sets in both engines,
+  where Python ignored it, and `resample: false` draws none, where R stopped with
+  'subscript out of bounds'. Any other value that is not a block, such as
+  `resample: true`, is refused with an error that says what the key takes.
 - Feedback that reads the correct key from a column of the design's own, as in
   `answer: key`, scores the trial. Both engines left the column out of the
   experiments' trials, so each target called every key incorrect. Naming a

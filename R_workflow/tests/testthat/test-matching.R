@@ -556,6 +556,17 @@ test_that("resample_stimuli refuses a count that is not a positive whole number"
   }
   expect_length(validate_design(utils::modifyList(design, list(resample = list(n_sets = 2))),
                                 schema), 0L)
+  # The key takes a block, empty for the default number of sets, or false for none.
+  for (bad in list(TRUE, 3L, "yes", c(2L, 3L), list(list(n_sets = 2)))) {
+    design$resample <- bad
+    expect_error(validate_design(design, schema),
+                 "lexsync: `resample` must be a block such as `resample: {n_sets: 2}`, or false.",
+                 fixed = TRUE)
+  }
+  for (good in list(FALSE, 0L, "", list())) {
+    design$resample <- good
+    expect_length(validate_design(design, schema), 0L)
+  }
 })
 
 # ---- shortfall and tolerance policies, guards -------------------------------

@@ -39,6 +39,7 @@ from .design import (
     N_DEFAULT_GENERATED,
     _exclude_words,
     _referenced_dimensions,
+    _resample_block,
     _resolve_n,
     design_stem,
     validate_design,
@@ -490,7 +491,7 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
                                  f"(continuous design)", {"predictor": predictor})
             report = match_report_continuous(stim, predictor, controls, schema)
         else:
-            resample = design.get("resample")
+            resample = _resample_block(design)
             if resample is not None:
                 # resample_stimuli records the first replicate's exclusions, which
                 # are the whole pool's. A window relaxation inside a replicate

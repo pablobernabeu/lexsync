@@ -55,6 +55,9 @@
   datasheet records the values the run used, 1 and 2. It recorded none, and the
   Methods paragraph then stopped before the sentences on the lists and the trial
   order.
+* `resample: false` in a design draws no resampled sets, where the run stopped with
+  'subscript out of bounds'. Any other value that is not a block, such as
+  `resample: true`, is refused with an error that says what the key takes.
 * Feedback that reads the correct key from a column of the design's own, as in
   `answer: key`, scores the trial. lexsync left the column out of the
   experiments' trials, so each target called every key incorrect. Naming a

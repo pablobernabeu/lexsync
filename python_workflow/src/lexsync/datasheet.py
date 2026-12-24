@@ -35,6 +35,7 @@ from .design import (
     N_DEFAULT_CONTINUOUS,
     N_DEFAULT_GENERATED,
     N_DEFAULT_MATCHED,
+    _resample_block,
     _resolve_n,
     _resolve_tolerance_k,
 )
@@ -1039,6 +1040,7 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
         reproducibility["schema_path"] = _posix(schema_path)
         reproducibility["schema_sha256"] = sha256_file(schema_path)
 
+    resample = _resample_block(design)
     return {
         "lexsync_datasheet_version": DATASHEET_VERSION,
         "design": {
@@ -1058,8 +1060,8 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
         "realised_control": realised,
         "counterbalancing": counterbalancing,
         "presentation": presentation,
-        "resampling": ({"n_sets": _or_default((design.get("resample") or {}).get("n_sets"), 2),
-                        "disjoint": True} if design.get("resample") is not None else None),
+        "resampling": (None if resample is None else
+                       {"n_sets": _or_default(resample.get("n_sets"), 2), "disjoint": True}),
         "items": {
             "n_total": int(len(stimuli)), "n_conditions": len(conditions),
             "conditions": conditions,

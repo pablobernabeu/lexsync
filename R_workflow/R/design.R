@@ -234,6 +234,21 @@
   as.integer(n_sets)
 }
 
+# The design's `resample` block, or NULL when no sets are to be drawn: the key is left out,
+# empty, false, 0 or ''. A block without `n_sets`, `resample: {}` among them, draws the
+# default two sets. Any other value is refused. Must stay identical to _resample_block in
+# design.py.
+.resample_block <- function(design) {
+  resample <- design[["resample"]]
+  if (is.null(resample) || isFALSE(resample) || identical(resample, "") ||
+      (is.numeric(resample) && length(resample) == 1L && resample %in% 0)) return(NULL)
+  if (!.is_mapping(resample) && !(is.list(resample) && !length(resample))) {
+    stop("lexsync: `resample` must be a block such as `resample: {n_sets: 2}`, or false.",
+         call. = FALSE)
+  }
+  resample
+}
+
 # The items per condition each selector takes when a design gives no n_per_condition:
 # the matcher (resampled sets included), the continuous selector and the pseudoword
 # generator. The datasheet records the request from here too, so the record names the n
@@ -398,9 +413,9 @@ design_stem <- function(design) {
 #' reads at that level, naming the key it was probably meant to be (one edit for a
 #' known key of up to five characters, two for a longer one). It then refuses a
 #' missing, empty or non-text `name` or `language`, an `n_per_condition`, `n_per_cell`
-#' or `resample.n_sets` that is not a whole number of at least 1, a
-#' `counterbalance.optimise` that is not true or false, a `counterbalance.scale`
-#' other than `mean` or `mad`, a `counterbalance.max_run` or
+#' or `resample.n_sets` that is not a whole number of at least 1, a `resample` that is
+#' neither a block nor false, a `counterbalance.optimise` that is not true or false, a
+#' `counterbalance.scale` other than `mean` or `mad`, a `counterbalance.max_run` or
 #' `counterbalance.orders` that is not a whole number of at least 1 and a
 #' `counterbalance.run_on` that is not a single non-empty text value.
 #' It does not see the trials, so a `run_on` that names no column of them is refused
@@ -469,8 +484,8 @@ validate_design <- function(design, schema) {
   }
   .name_and_language(design)
   .resolve_n(design, NULL)
-  resample <- design[["resample"]]
-  if (.is_mapping(resample) && !is.null(resample[["n_sets"]])) .check_n_sets(resample[["n_sets"]])
+  resample <- .resample_block(design)
+  if (!is.null(resample[["n_sets"]])) .check_n_sets(resample[["n_sets"]])
   counterbalance <- design[["counterbalance"]]
   if (.is_mapping(counterbalance)) {
     .require_bool(counterbalance[["optimise"]], "counterbalance.optimise")

@@ -693,8 +693,9 @@ print(stimuli["word"].nunique(), len(stimuli))
 Each replicate is matched in its own right, drawn from the pool with every earlier replicate's items
 removed, and marked with a `replicate` column. No word is reused, which the equal counts above
 confirm. In a design file, this is `resample: {n_sets: 3}`, and the counterbalancer then treats
-each replicate as an independent set and numbers trial order within it. Resampling is deterministic
-because the matcher is deterministic and the set of used items evolves identically in both engines.
+each replicate as an independent set and numbers trial order within it. `resample: false` draws no
+such sets, as leaving the key out does. Resampling is deterministic because the matcher is
+deterministic and the set of used items evolves identically in both engines.
 
 Expect this to exhaust a small pool. Three sets of 20 per condition need 120 distinct words that all
 satisfy their bands, and `resample_stimuli` may raise an error on the third set from a pool that

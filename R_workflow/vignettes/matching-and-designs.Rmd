@@ -1100,7 +1100,9 @@ length(intersect(
 Each replicate is matched independently against the pool with the earlier
 replicates' items removed, so the sets are disjoint by construction. Because
 later replicates draw from a depleted pool, match quality can degrade across
-replicates, and the report shows it if it does.
+replicates, and the report shows it if it does. In a design, this is
+`resample: {n_sets: 2}`, and `resample: false` draws no such sets, as leaving the
+key out does.
 
 ## References
 

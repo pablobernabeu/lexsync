@@ -286,6 +286,25 @@ def _check_n_sets(n_sets) -> int:
     return int(n_sets)
 
 
+def _resample_block(design: dict) -> dict | None:
+    """The design's ``resample`` block, or None when no sets are to be drawn: the key is
+    left out, empty, false, 0 or ''.
+
+    A block without ``n_sets``, ``resample: {}`` among them, draws the default two sets.
+    Any other value is refused. Must stay identical to .resample_block in
+    R_workflow/R/design.R.
+    """
+    resample = design.get("resample")
+    if isinstance(resample, dict):
+        return resample
+    if resample == []:                              # R reads [] and {} alike
+        return {}
+    if resample:
+        raise ValueError("lexsync: `resample` must be a block such as "
+                         "`resample: {n_sets: 2}`, or false.")
+    return None
+
+
 def _resolve_tolerance_k(design: dict, schema: dict) -> dict:
     """The tolerance windows, k per dimension, as R's modifyList() resolves them.
 
@@ -458,33 +477,33 @@ def validate_design(design: dict, schema: dict) -> list:
 
     ``run_pipeline`` calls this right after reading the two files, so a design that
     cannot be honoured is refused before any output exists. It first refuses a key
-    within one or two edits of a key lexsync reads at that level, naming the key it
-    was probably meant to be (one edit for a known key of up to five characters, two
-    for a longer one). It then refuses a
-    missing, empty or non-text ``name`` or ``language``, an ``n_per_condition``,
-    ``n_per_cell`` or ``resample.n_sets`` that is not a whole number of at least 1, a
+    within one or two edits of a key lexsync reads at that level, naming the key it was
+    probably meant to be (one edit for a known key of up to five characters, two for a
+    longer one). It then refuses a missing, empty or non-text ``name`` or ``language``,
+    an ``n_per_condition``, ``n_per_cell`` or ``resample.n_sets`` that is not a whole
+    number of at least 1, a ``resample`` that is neither a block nor false, a
     ``counterbalance.optimise`` that is not true or false, a ``counterbalance.scale``
     other than ``mean`` or ``mad``, a ``counterbalance.max_run`` or
     ``counterbalance.orders`` that is not a whole number of at least 1 and a
-    ``counterbalance.run_on`` that is not a single non-empty text value. It does not
-    see the trials, so a ``run_on`` that names no column of them is refused when
-    ``counterbalance.max_run`` is applied to the trial order, by ``counterbalance``
-    or, in a design with fillers, when ``run_pipeline`` interleaves them. It refuses a
-    name, language or font that cannot be written into the generated experiments, a
-    trigger port that is not an address and an event list the renderer refuses, such
-    as one with an unknown timing key, a bad response key or a response key that
-    YAML reads as a boolean (an unquoted ``yes``, ``no``, ``on`` or ``off``). It
-    refuses a ``presentation.fullscreen`` that is not true or false and a
-    ``presentation.text_height_px`` that is not a whole number from 8 to 400. It
-    refuses a ``triggers.mode`` other than ``auto``, ``hardware`` or ``mock``, a
+    ``counterbalance.run_on`` that is not a single non-empty text value. It does not see
+    the trials, so a ``run_on`` that names no column of them is refused when
+    ``counterbalance.max_run`` is applied to the trial order, by ``counterbalance`` or,
+    in a design with fillers, when ``run_pipeline`` interleaves them. It refuses a name,
+    language or font that cannot be written into the generated experiments, a trigger
+    port that is not an address and an event list the renderer refuses, such as one with
+    an unknown timing key, a bad response key or a response key that YAML reads as a
+    boolean (an unquoted ``yes``, ``no``, ``on`` or ``off``). It refuses a
+    ``presentation.fullscreen`` that is not true or false and a
+    ``presentation.text_height_px`` that is not a whole number from 8 to 400. It refuses
+    a ``triggers.mode`` other than ``auto``, ``hardware`` or ``mock``, a
     ``triggers.backend`` other than ``parallel`` or ``serial`` and a
     ``triggers.baudrate`` that is not a positive whole number. A serial backend needs a
-    ``triggers.serial_port``, with a name the experiments can carry. Last, it
-    refuses a condition without a name, with a name that is not text or with a
-    repeated name, a corpus or pool design with conditions but no ``match_on`` and a
-    name and language that leave no file stem. It also refuses an ``exclude_words``
-    that is neither a list of words nor a mapping whose ``path`` names a file, and one
-    that a design with an item table names.
+    ``triggers.serial_port``, with a name the experiments can carry. Last, it refuses a
+    condition without a name, with a name that is not text or with a repeated name, a
+    corpus or pool design with conditions but no ``match_on`` and a name and language
+    that leave no file stem. It also refuses an ``exclude_words`` that is neither a list
+    of words nor a mapping whose ``path`` names a file, and one that a design with an
+    item table names.
 
     Any other key lexsync does not read is not refused yet. It is returned as a note,
     which ``run_pipeline`` writes into the run log, and a later release will refuse
@@ -542,8 +561,8 @@ def validate_design(design: dict, schema: dict) -> list:
                      "event's trigger is written on its onset flip.")
     _name_and_language(design)
     _resolve_n(design, None)
-    resample = design.get("resample")
-    if isinstance(resample, dict) and resample.get("n_sets") is not None:
+    resample = _resample_block(design)
+    if resample and resample.get("n_sets") is not None:
         _check_n_sets(resample["n_sets"])
     counterbalance = design.get("counterbalance")
     if isinstance(counterbalance, dict):
