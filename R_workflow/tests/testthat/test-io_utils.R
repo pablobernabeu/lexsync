@@ -255,6 +255,26 @@ test_that("read_config refuses a duplicated mapping key", {
   expect_identical(read_config(path), list(name = "a", items = list(source = "pool")))
 })
 
+# Pins the same values as test_read_config_reads_a_signed_or_a_large_number in
+# test_io_utils.py. PyYAML read a signed decimal with no digit before its point as text,
+# and yaml::yaml.load() a whole number past 2147483647 as NA with a warning, so a seed
+# such as a date and time stopped the run at its first trial order.
+test_that("read_config_reads_a_signed_or_a_large_number", {
+  path <- tempfile(fileext = ".yaml")
+  on.exit(unlink(path), add = TRUE)
+  writeLines(c("range: [-.5, +.5]", "powers: [-.5e+1, -.25E-1]", "text: [-.5e1, '-.5', -.a]",
+               "seed: 20261224001", "bounds: [-3000000000, 3000000000]",
+               "small: [3, -4, 0x10, 2147483647]", "mixed: [1, a, 3000000000]",
+               "100000: key"), path)
+  expect_no_warning(cfg <- read_config(path))
+  expect_identical(cfg, list(
+    range = c(-0.5, 0.5), powers = c(-5, -0.025), text = c("-.5e1", "-.5", "-.a"),
+    seed = 20261224001, bounds = c(-3e9, 3e9), small = c(3L, -4L, 16L, .Machine$integer.max),
+    mixed = list(1L, "a", 3e9), `100000` = "key"))
+  stim <- data.frame(word = c("a", "b", "c"), condition = "x", set = 1:3)
+  expect_identical(counterbalance(stim, list(name = "t"), cfg["seed"])$word, c("b", "a", "c"))
+})
+
 test_that("read_config_reads_an_unquoted_y_and_n_as_text", {
   # YAML 1.1 lists y, Y, n and N among its booleans. yaml::read_yaml() read them as
   # TRUE and FALSE, and PyYAML keeps them as text, so `keys: [y, n]` gave this engine

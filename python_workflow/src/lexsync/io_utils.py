@@ -700,6 +700,9 @@ def read_config(path: str) -> dict:
     lists them among its booleans, and the R engine's read_config passes
     yaml::read_yaml() handlers that do the same. The other boolean spellings
     (``yes``, ``no``, ``true``, ``false``, ``on`` and ``off``) are booleans in both.
+
+    A decimal with a sign and no digit before its point, such as ``-.5``, is a number,
+    as it is to the R engine. PyYAML reads ``.5`` as one and ``-.5`` as text.
     """
     if not os.path.exists(path):
         raise FileNotFoundError(f"lexsync: configuration not found: '{path}'")
@@ -721,6 +724,10 @@ def read_config(path: str) -> dict:
                         "may appear once." % (key, path))
                 seen.add(key)
             return super().construct_mapping(node, deep)
+
+    # Added to this subclass, which copies the resolvers, so yaml.SafeLoader keeps its own.
+    _RefuseDuplicateKeys.add_implicit_resolver(
+        "tag:yaml.org,2002:float", re.compile(r"^[-+]\.[0-9]+(?:[eE][-+][0-9]+)?$"), list("-+"))
 
     with open(path, encoding="utf-8") as handle:
         return yaml.load(handle, Loader=_RefuseDuplicateKeys)

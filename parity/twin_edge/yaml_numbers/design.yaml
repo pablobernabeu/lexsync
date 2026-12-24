@@ -1,0 +1,21 @@
+# Twin-edge case: bounds written with a sign and no digit before the point, as in -.9,
+# and a seed that is a date and a time. PyYAML read -.9 as text and yaml::read_yaml() as
+# a number, so the Python engine took the range for a set of two values and had no
+# candidates. The seed is past the largest integer R holds, so the R engine read it as
+# missing and stopped at the first trial order. Both engines now read both as numbers.
+# The word forms are common English words. The frequencies and the valence values are
+# invented for this fixture and describe no corpus or norm study.
+name: twin_edge_yaml_numbers
+language: english
+lexicon: lexicon.csv
+n_per_condition: 2
+conditions:
+  - name: negative
+    define_by:
+      valence: [-.9, -.5]
+  - name: positive
+    define_by:
+      valence: [+.5, .9]
+match_on: [length]
+counterbalance:
+  lists: 1

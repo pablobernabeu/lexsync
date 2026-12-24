@@ -31,6 +31,9 @@
 * `add_bigram_frequency()` gives a missing word a missing value and leaves it out
   of the reference, where it stopped with 'missing value where TRUE/FALSE needed'.
   `add_neighbourhood()` gives such a word a missing `n_density`, not 0.
+* A whole number past 2147483647 in a design or schema, such as a seed that is a
+  date and a time, is read as a number. It was read as missing, and the run
+  stopped with an error about the items table.
 * The last row of a CSV file that has no line break after it is kept when it has
   fewer cells than the header. It was dropped, with no message.
 

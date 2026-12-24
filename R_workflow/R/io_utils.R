@@ -954,10 +954,16 @@ slugify <- function(...) {
 # therefore give this engine the keys TRUE and FALSE and the Python engine y and n, and
 # a mapping key `n:` would become the name "FALSE". These handlers keep the four as
 # text. The other spellings yaml resolves to a boolean, such as yes, off and True, stay
-# booleans to both readers. Mirrors read_config in io_utils.py.
-.YAML_BOOL_HANDLERS <- list(
+# booleans to both readers. A whole number past R's largest integer, 2147483647, is read
+# as a double, where yaml::read_yaml() gives NA with a warning: a seed that is a date and
+# a time is such a number. Mirrors read_config in io_utils.py.
+.YAML_HANDLERS <- list(
   "bool#yes" = function(x) if (x %in% c("y", "Y")) x else TRUE,
-  "bool#no" = function(x) if (x %in% c("n", "N")) x else FALSE
+  "bool#no" = function(x) if (x %in% c("n", "N")) x else FALSE,
+  "int" = function(x) {
+    n <- suppressWarnings(as.integer(x))
+    if (is.na(n)) as.numeric(x) else n
+  }
 )
 
 # Parse a YAML file as UTF-8 whatever the session locale. yaml::read_yaml() reads
@@ -991,8 +997,10 @@ slugify <- function(...) {
 #'
 #' An unquoted `y`, `Y`, `n` or `N` is read as text, as the Python engine reads it,
 #' though YAML 1.1 lists them among its booleans. The other boolean spellings (`yes`,
-#' `no`, `true`, `false`, `on` and `off`) are booleans in both engines. The file is
-#' read as UTF-8 whatever the session locale, and a file that is not UTF-8 is refused.
+#' `no`, `true`, `false`, `on` and `off`) are booleans in both engines. A whole number
+#' past 2147483647, such as a seed that is a date and a time, is read as a double. The
+#' file is read as UTF-8 whatever the session locale, and a file that is not UTF-8 is
+#' refused.
 #'
 #' @param path Path to a YAML file.
 #' @return A named list.
@@ -1001,7 +1009,7 @@ read_config <- function(path) {
   if (!file.exists(path)) {
     stop(sprintf("lexsync: configuration not found: '%s'", path), call. = FALSE)
   }
-  .read_yaml_utf8(path, handlers = .YAML_BOOL_HANDLERS)
+  .read_yaml_utf8(path, handlers = .YAML_HANDLERS)
 }
 
 #' Validate a single stimulus value for safe inclusion in generated files

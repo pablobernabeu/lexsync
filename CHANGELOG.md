@@ -41,6 +41,11 @@ no function signature changes.
   Python read it as the word `nan`, with bigrams of its own and an edit distance
   to its pair member. In R, `add_bigram_frequency` stopped at it and
   `add_neighbourhood` gave it 0 neighbours.
+- A decimal written `-.5` or `+.5` in a design is a number in Python, as it is
+  in R. It was text there, so a range `[-.5, .5]` became a set of two values
+  that no word matched.
+- A seed past 2147483647, such as a date and time, works in R as in Python. R
+  read it as missing and stopped with an error about the items table.
 - The Python `build_pool` takes a range from NumPy integers, a NumPy array or a
   pandas column, as in `{'length': np.array([4, 6])}`. It compared NumPy bounds
   as two permitted values and an array as one, so the pool came back with too few

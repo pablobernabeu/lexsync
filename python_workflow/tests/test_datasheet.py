@@ -106,6 +106,19 @@ def test_methods_paragraph_reads_naturally(schema):
     assert "deterministic and reproducible" in m
 
 
+def test_the_methods_paragraph_and_the_datasheet_write_a_large_seed_in_full(schema):
+    """The R engine holds a seed past 2147483647 as a double, which its paste() writes as
+    3e+09. Pinned identically in test-datasheet.R."""
+    stim = _stim()
+    report = match_report(stim, ["length", "frequency", "n_density", "old20"], schema)
+    continuous = dict(_design(), continuous={"predictor": "frequency", "controls": ["length"]})
+    for design in (_design(), continuous):
+        ds = build_datasheet(design, schema, report, stim, "x.csv",
+                             {"stimuli": None, "experiments": {}}, 3000000000)
+        assert "the seed (3000000000) fixes the trial order" in methods_paragraph(ds)
+        assert "- **Seed:** 3000000000  |" in render_datasheet_md(ds)
+
+
 def test_the_methods_paragraph_keeps_the_language_label_as_written(schema):
     """str.capitalize() also lower-cases everything after the first letter, so a design
     labelled 'British English' was described as drawn from 'the British english

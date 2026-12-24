@@ -3,7 +3,9 @@ import struct
 
 import pandas as pd
 import pytest
+import yaml
 
+from lexsync.counterbalancing import counterbalance
 from lexsync.io_utils import (
     _is_continuous,
     clean_field,
@@ -329,6 +331,28 @@ def test_read_config_refuses_a_duplicated_mapping_key(tmp_path):
     # And an ordinary config still loads, so the strict loader costs nothing.
     path.write_text("name: a\nitems:\n  source: pool\n", encoding="utf-8")
     assert read_config(str(path)) == {"name": "a", "items": {"source": "pool"}}
+
+
+def test_read_config_reads_a_signed_or_a_large_number(tmp_path):
+    """PyYAML's pattern for a decimal takes .5 and not -.5 or +.5, which stayed text here
+    and were numbers in R, so a range [-.5, .5] became a set of two values. The R engine
+    read a whole number past 2147483647 as missing, so a seed such as a date and time
+    stopped its run. Pinned identically in test-io_utils.R."""
+    path = tmp_path / "numbers.yaml"
+    path.write_text("range: [-.5, +.5]\npowers: [-.5e+1, -.25E-1]\n"
+                    "text: [-.5e1, '-.5', -.a]\nseed: 20261224001\n"
+                    "bounds: [-3000000000, 3000000000]\nsmall: [3, -4, 0x10, 2147483647]\n"
+                    "mixed: [1, a, 3000000000]\n100000: key\n", encoding="utf-8")
+    cfg = read_config(str(path))
+    assert cfg == {
+        "range": [-0.5, 0.5], "powers": [-5.0, -0.025], "text": ["-.5e1", "-.5", "-.a"],
+        "seed": 20261224001, "bounds": [-3000000000, 3000000000],
+        "small": [3, -4, 16, 2147483647], "mixed": [1, "a", 3000000000], 100000: "key"}
+    stim = pd.DataFrame({"word": list("abc"), "condition": "x", "set": [1, 2, 3]})
+    assert list(counterbalance(stim, {"name": "t"}, {"seed": cfg["seed"]})["word"]) == [
+        "b", "a", "c"]
+    # The rule belongs to this reader alone, and PyYAML's own loader is as it was.
+    assert yaml.safe_load("-.5") == "-.5"
 
 
 def test_read_config_reads_an_unquoted_y_and_n_as_text(tmp_path):

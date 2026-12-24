@@ -1,0 +1,6 @@
+condition,reference,dimension,cohens_d,d_ci_low,d_ci_high,var_ratio,tost_p,equivalent,mean_diff,role
+positive,negative,length,0,0,0,1,0,TRUE,0,controlled
+positive,negative,frequency,-3.579,-8.289,1.13,0.042,0.9544,FALSE,-0.895,uncontrolled
+positive,negative,n_syllables,1,-2.097,4.097,,0.6667,FALSE,0.5,uncontrolled
+positive,negative,bigram_freq,1.342,-1.89,4.573,0.25,0.7557,FALSE,0.009,uncontrolled
+positive,negative,valence,-7.071,-14.933,0.791,1,0.9888,FALSE,-1.5,manipulated

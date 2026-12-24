@@ -1,0 +1,3 @@
+# Each condition holds two of its three candidates, dealt in the order the seed gives.
+outcome: artefacts
+compare: [stimuli, descriptives, comparisons]

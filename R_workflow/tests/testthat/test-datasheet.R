@@ -90,6 +90,23 @@ test_that("realised control records the pair, the role and the raw difference", 
                    "uncontrolled")
 })
 
+# A round seed past R's integers is a double, which paste() writes as 3e+09. Pinned
+# identically in test_datasheet.py.
+test_that("the methods paragraph and the datasheet write a large seed in full", {
+  schema <- ds_schema()
+  stim <- ds_stim()
+  report <- match_report(stim, c("length", "frequency", "n_density", "old20"), schema)
+  continuous <- utils::modifyList(ds_design(), list(
+    continuous = list(predictor = "frequency", controls = list("length"))))
+  for (design in list(ds_design(), continuous)) {
+    ds <- build_datasheet(design, schema, report, stim, "x.csv",
+                          list(stimuli = NULL, experiments = list()), 3e9, engine = "R")
+    expect_match(methods_paragraph(ds), "the seed (3000000000) fixes the trial order",
+                 fixed = TRUE)
+    expect_true(any(grepl("- **Seed:** 3000000000  |", render_datasheet_md(ds), fixed = TRUE)))
+  }
+})
+
 # Only the label's first letter is raised. The Python twin's str.capitalize() lowered
 # the rest, so a design labelled 'British English' drew from 'the British english
 # lexicon' there. Pinned identically in test_datasheet.py.

@@ -1464,7 +1464,7 @@ methods_paragraph <- function(ds) {
                   .versions_note(ds), .trial_order_note(ds), .response_note(ds),
                   .mapping_note(ds), " The selection is deterministic ",
                   "and reproducible (lexsync ", ds[["reproducibility"]][["versions"]][["lexsync"]],
-                  "), and the seed (", ds[["reproducibility"]][["seed"]],
+                  "), and the seed (", .plain_text(ds[["reproducibility"]][["seed"]]),
                   ") fixes the trial order."))
   }
   items <- if (one) "item" else "items"
@@ -1509,7 +1509,7 @@ methods_paragraph <- function(ds) {
                          "reproducible (lexsync %s), and the seed (%s) fixes the trial order."),
                   cb$lists, recipe_label, .versions_note(ds), .trial_order_note(ds),
                   .response_note(ds), .mapping_note(ds), ds$reproducibility$versions$lexsync,
-                  ds$reproducibility$seed)
+                  .plain_text(ds$reproducibility$seed))
   bal <- ds$counterbalancing$optimise
   bal_note <- if (is.null(bal)) "" else sprintf(
     paste0(". Item sets were assigned to lists so as to equate the lists on %s rather ",
@@ -1664,7 +1664,8 @@ render_datasheet_md <- function(ds) {
     else NULL,
     sprintf("- **Items:** %s rows across %s conditions (%s)", ds$items$n_total,
             ds$items$n_conditions, paste(unlist(ds$items$conditions), collapse = ", ")),
-    sprintf("- **Seed:** %s  |  **Versions:** %s", ds$reproducibility$seed, versions), "")
+    sprintf("- **Seed:** %s  |  **Versions:** %s", .plain_text(ds$reproducibility$seed),
+            versions), "")
   # Norm tables, with their checksums and coverage. A dimension covering only part of
   # the lexicon matters to a reader: an uncovered row carries NA, so a pool filter or a
   # condition's define_by on the dimension drops it, and when the dimension is matched
