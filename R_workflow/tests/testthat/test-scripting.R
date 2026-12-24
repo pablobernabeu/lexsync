@@ -1177,3 +1177,43 @@ test_that("the trials JSON carries 15 significant digits", {
     '{"trial":2,"set":1,"condition":"b","word":"dog","word_ms":33.3333333333333,',
     '"condition_trigger":102,"item_trigger":40}];'), html, fixed = TRUE))
 })
+
+# The same sentence and question on every trial, written in the design.
+literal_events <- function() {
+  list(list(type = "region_by_region", content = "Read|this."),
+       list(type = "question", content = "Did it make sense?"))
+}
+
+test_that("a literal question or sentence is rendered as text", {
+  # The two event types took a field reference only, so a literal rendered with neither
+  # a field nor a text. test_scripting.py holds the Python engine to the same EVENTS.
+  as_json <- function(events) {
+    as.character(jsonlite::toJSON(render_events(events, list(), 60), auto_unbox = TRUE))
+  }
+  expect_identical(as_json(literal_events()), paste0(
+    '[{"type":"region","text":"Read|this.","sep":"|","key":"space"},',
+    '{"type":"question","text":"Did it make sense?","keys":["f","j"],"timeout":5}]'))
+  # A question left empty shows nothing, as a text event does.
+  expect_identical(as_json(list(list(type = "question"))),
+                   '[{"type":"question","text":"","keys":["f","j"],"timeout":5}]')
+})
+
+test_that("every experiment shows a literal question and sentence", {
+  schema <- yaml::read_yaml(system.file("extdata", "schema.yaml", package = "lexsync"))
+  out <- tempfile("lexsync"); dir.create(out)
+  stim <- assign_triggers(data.frame(word = c("cat", "dog"), condition = c("a", "b"),
+                                     set = 1:2, trial = 1:2, list = 1L))
+  design <- list(name = "t", language = "english", events = literal_events())
+  files <- export_experiments(stim, design, schema, out)
+  text <- function(f) paste(readLines(f, encoding = "UTF-8", warn = FALSE), collapse = "\n")
+  # The OpenSesame scripts looked a field without a name up in the trial's row.
+  os <- text(files$opensesame)
+  expect_match(os, "for _r in [r for r in u'Read|this.'.split(u'|') if r != u'']:", fixed = TRUE)
+  expect_match(os, ".text(u'Did it make sense?')", fixed = TRUE)
+  expect_no_match(os, "_lexsync_row()[", fixed = TRUE)
+  # The two runners read a field that such an event does not have.
+  script <- text(files$psychopy)
+  expect_match(script, "shown_text(ev, trial).split(", fixed = TRUE)
+  expect_match(script, "text_stim.text = shown_text(ev, trial)", fixed = TRUE)
+  expect_match(text(files$jspsych), "content(ev, trial).split(", fixed = TRUE)
+})

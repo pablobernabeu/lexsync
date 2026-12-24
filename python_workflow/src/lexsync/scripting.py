@@ -891,12 +891,14 @@ def _render_each(events: list, timing: dict, hz: float) -> list:
         if ev.get("length_of") is not None and t != "mask":
             raise ValueError("lexsync: event %d is a %s event, and only a mask event takes "
                              "`length_of`." % (i, _shown(t)))
-        if t in ("fixation", "text", "mask"):
+        # What the event shows: the trial's cell of a field, or the same text every trial.
+        if t in ("fixation", "text", "mask", "region_by_region", "question"):
             f = content_field(ev.get("content"))
             if f:
                 r["field"] = f
             else:
                 r["text"] = str(_or_default(ev.get("content"), ""))
+        if t in ("fixation", "text", "mask"):
             if ev.get("length_of") is not None:
                 r["length_of"] = _length_of(ev, i)
             # The overrides are type-keyed: `fixation_*` reaches every
@@ -925,7 +927,6 @@ def _render_each(events: list, timing: dict, hz: float) -> list:
             else:
                 r["ms"] = _event_ms(ev, isi_ms, isi, hz, index=i)
         elif t == "region_by_region":
-            r["field"] = content_field(ev.get("content"))
             r["sep"] = _or_default(ev.get("sep"), "|")
             r["key"] = _or_default(ev.get("advance"), "space")
             spec = _trigger_spec(ev.get("critical_region_trigger"), i, "critical_region_trigger")
@@ -938,7 +939,6 @@ def _render_each(events: list, timing: dict, hz: float) -> list:
             # rounders disagree on 3-dp halfway cases (see _round_dp in io_utils.py).
             r["timeout"] = _round_dp(_or_default(ev.get("timeout_ms"), 2000) / 1000.0, 3)
         elif t == "question":
-            r["field"] = content_field(ev.get("content"))
             r["keys"] = _keys_of(ev, ["f", "j"])
             r["timeout"] = _round_dp(_or_default(ev.get("timeout_ms"), 5000) / 1000.0, 3)
         elif t == "feedback":
@@ -1483,7 +1483,7 @@ def _osexp_event_block(name: str, ev: dict, scores: bool = True,
         # advance it.
         prepare = [
             f"{canvas} = []",
-            f"for _r in [r for r in {_text_expr(ev['field'])}"
+            f"for _r in [r for r in {_content_expr(ev)}"
             f".split({_pyq(ev.get('sep', '|'))}) if r != u'']:",
             "    _c = Canvas()",
             "    _c.text(_r)",
@@ -1507,7 +1507,7 @@ def _osexp_event_block(name: str, ev: dict, scores: bool = True,
                               _osexp_block_guard(body, blocks), run=True,
                               prepare=_osexp_block_guard(prepare, blocks)), [name])
     if t == "question":
-        prepare = [f"{canvas} = Canvas()", f"{canvas}.text({_text_expr(ev['field'])})"]
+        prepare = [f"{canvas} = Canvas()", f"{canvas}.text({_content_expr(ev)})"]
         body = [
             f"_t0 = {canvas}.show()",
             f"_kb = Keyboard(keylist=[{', '.join(_pyq(k) for k in ev.get('keys', ['f', 'j']))}])",

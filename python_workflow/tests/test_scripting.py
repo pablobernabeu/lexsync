@@ -394,6 +394,32 @@ def test_the_default_instructions_name_the_key_of_an_empty_advance(schema, tmp_p
     assert "Press the space bar to see the next part." in text
 
 
+# The same sentence and question on every trial, written in the design.
+_LITERALS = [{"type": "region_by_region", "content": "Read|this."},
+             {"type": "question", "content": "Did it make sense?"}]
+
+
+def test_a_literal_question_or_sentence_is_rendered_as_text():
+    # The two event types took a field reference only, so a literal rendered with neither
+    # a field nor a text. test-scripting.R holds the R engine to the same EVENTS.
+    assert _json_r(render_events(_LITERALS, {}, 60)) == (
+        '[{"type":"region","text":"Read|this.","sep":"|","key":"space"},'
+        '{"type":"question","text":"Did it make sense?","keys":["f","j"],"timeout":5}]')
+    # A question left empty shows nothing, as a text event does.
+    assert _json_r(render_events([{"type": "question"}], {}, 60)) == (
+        '[{"type":"question","text":"","keys":["f","j"],"timeout":5}]')
+
+
+def test_the_opensesame_experiment_shows_a_literal_question_and_sentence(schema, tmp_path):
+    # The scripts looked a field without a name up in the trial's row.
+    text = open(export_opensesame(_stim(), {"name": "t", "language": "english",
+                                            "events": _LITERALS}, schema, str(tmp_path)),
+                encoding="utf-8").read()
+    assert "for _r in [r for r in u'Read|this.'.split(u'|') if r != u'']:" in text
+    assert ".text(u'Did it make sense?')" in text
+    assert "_lexsync_row()[" not in text
+
+
 def test_a_delayed_response_still_opens_after_the_stimulus(schema, tmp_path):
     # from: offset keeps the window that opens when the stimulus has gone. PsychoPy runs
     # it as its own event, and OpenSesame blanks the screen, collects the key with a

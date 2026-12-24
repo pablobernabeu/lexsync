@@ -332,7 +332,7 @@
           data: Object.assign({}, trial, { lexsync_event: "blank" })
         });
       } else if (ev.type === "region") {
-        const regions = String(trial[ev.field]).split(ev.sep || "|").filter(r => r !== "");
+        const regions = content(ev, trial).split(ev.sep || "|").filter(r => r !== "");
         const crit = parseInt(trial.critical_region || 0, 10);
         regions.forEach((region, i) => timeline.push({
           type: jsPsychHtmlKeyboardResponse,

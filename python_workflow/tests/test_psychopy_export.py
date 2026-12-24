@@ -529,6 +529,24 @@ def test_reading_times_and_the_question_are_recorded(schema, tmp_path, monkeypat
     assert {(r["response"], r["rt_ms"], r["timed_out"]) for r in rows} == {("", "", "")}
 
 
+def test_a_literal_sentence_and_question_are_shown_on_every_trial(schema, tmp_path,
+                                                                  monkeypatch):
+    # The script stopped at the first of them with KeyError 'field'.
+    _install_fake_psychopy(port_writes=[], press=press_first_key_after(0.2))
+    stim = assign_triggers(pd.DataFrame({
+        "word": ["cat", "dog"], "condition": ["a", "b"], "set": [1, 2], "trial": [1, 2],
+        "list": 1}))
+    design = {"name": "t", "language": "english", "events": [
+        {"type": "region_by_region", "content": "Read|this."},
+        {"type": "question", "content": "Did it make sense?"}]}
+    module = _load_generated(export_psychopy(stim, design, schema, str(tmp_path)))
+    _run_main(module, ["--participant", "1"], monkeypatch, tmp_path / "data")
+    shown = [text for text, _ in itertools.groupby(DRAWN)]
+    assert shown[-6:] == ["Read", "this.", "Did it make sense?"] * 2
+    _, rows = _read_data(_data_files(tmp_path / "data")[0])
+    assert [r["question_response"] for r in rows] == ["f", "f"]
+
+
 def test_an_escape_leaves_a_valid_data_file(schema, tmp_path, monkeypatch):
     # Escape in the third response window stops the run, and the file then holds the
     # two trials completed before it.

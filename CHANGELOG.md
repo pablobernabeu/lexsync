@@ -89,6 +89,11 @@ no function signature changes.
   feedback has no answer to compare the key with, which are still called
   incorrect. The jsPsych page no longer calls the space bar correct on such a
   trial.
+- A `question` or `region_by_region` event whose `content` is literal text, such
+  as `content: 'Did it make sense?'`, shows that text on every trial in all three
+  experiments. Both engines dropped it, so the jsPsych page showed an empty
+  question, and the PsychoPy and OpenSesame scripts stopped at a field that does
+  not exist.
 
 ## [0.2.0] - 2026-11-22
 

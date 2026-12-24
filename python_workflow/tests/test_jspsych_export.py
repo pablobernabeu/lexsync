@@ -433,3 +433,16 @@ def test_a_space_is_no_correct_answer_to_a_trial_without_one(schema, tmp_path):
     shown = [s for s, d in zip(run["stimuli"], run["data"], strict=True)
              if d.get("lexsync_event") == "feedback"]
     assert shown == ['<span class="lexsync-stim">Incorrect</span>']
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_a_literal_sentence_and_question_are_shown_on_every_trial(schema, tmp_path):
+    # The page showed the sentence as the word undefined, and an empty question.
+    design = {"name": "t", "language": "english", "events": [
+        {"type": "region_by_region", "content": "Read|this."},
+        {"type": "question", "content": "Did it make sense?"}]}
+    run = _run_page(export_jspsych(_stim(), design, schema, str(tmp_path)), "", tmp_path)
+    shown = [s for s, d in zip(run["stimuli"], run["data"], strict=True)
+             if d.get("lexsync_event") in ("region", "question")]
+    assert shown == ['<span class="lexsync-stim">%s</span>' % text
+                     for text in ("Read", "this.", "Did it make sense?")] * 4

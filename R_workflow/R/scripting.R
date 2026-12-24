@@ -870,9 +870,12 @@ render_events <- function(events, timing, hz = 60) {
       stop(sprintf("lexsync: event %d is a %s event, and only a mask event takes `length_of`.",
                    i, .shown(t)), call. = FALSE)
     }
-    if (t %in% c("fixation", "text", "mask")) {
+    # What the event shows: the trial's cell of a field, or the same text every trial.
+    if (t %in% c("fixation", "text", "mask", "region_by_region", "question")) {
       f <- content_field(ev[["content"]])
       if (!is.null(f)) r$field <- f else r$text <- as.character(ev[["content"]] %||% "")
+    }
+    if (t %in% c("fixation", "text", "mask")) {
       if (!is.null(ev[["length_of"]])) r$length_of <- .length_of(ev, i)
       # The overrides are type-keyed: `fixation_*` reaches every
       # fixation and `word_*` only a text event whose trigger is "condition",
@@ -900,7 +903,6 @@ render_events <- function(events, timing, hz = 60) {
         r$ms <- .event_ms(ev, isi_ms, isi, hz, index = i)
       }
     } else if (t == "region_by_region") {
-      r$field <- content_field(ev[["content"]])
       r$sep <- ev[["sep"]] %||% "|"
       r$key <- ev[["advance"]] %||% "space"
       spec <- trigger_spec(ev[["critical_region_trigger"]], i, "critical_region_trigger")
@@ -915,7 +917,6 @@ render_events <- function(events, timing, hz = 60) {
       # disagree on 3-dp halfway cases (see .round_dp in io_utils.R).
       r$timeout <- .round_dp((ev[["timeout_ms"]] %||% 2000) / 1000, 3)
     } else if (t == "question") {
-      r$field <- content_field(ev[["content"]])
       r$keys <- as.list(.keys_of(ev, c("f", "j")))
       r$timeout <- .round_dp((ev[["timeout_ms"]] %||% 5000) / 1000, 3)
     } else if (t == "feedback") {
@@ -1468,7 +1469,7 @@ export_psychopy <- function(stimuli, design, schema, outdir, base = NULL) {
     # it.
     prepare <- c(
       sprintf("%s = []", canvas),
-      sprintf("for _r in [r for r in %s.split(%s) if r != u'']:", .text_expr(ev[["field"]]),
+      sprintf("for _r in [r for r in %s.split(%s) if r != u'']:", .content_expr(ev),
               .pyq(ev[["sep"]] %||% "|")),
       "    _c = Canvas()",
       "    _c.text(_r)",
@@ -1495,7 +1496,7 @@ export_psychopy <- function(stimuli, design, schema, outdir, base = NULL) {
     keys_list <- paste(vapply(unlist(ev[["keys"]] %||% c("f", "j")), .pyq, character(1)),
                        collapse = ", ")
     prepare <- c(sprintf("%s = Canvas()", canvas),
-                 sprintf("%s.text(%s)", canvas, .text_expr(ev[["field"]])))
+                 sprintf("%s.text(%s)", canvas, .content_expr(ev)))
     body <- c(
       sprintf("_t0 = %s.show()", canvas),
       sprintf("_kb = Keyboard(keylist=[%s])", keys_list),
