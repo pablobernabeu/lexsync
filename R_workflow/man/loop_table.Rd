@@ -19,8 +19,9 @@ The columns are those of \code{stimuli}, where present, in this order: \code{tri
 \code{replicate}, \code{block}, \code{set}, \code{condition}, \code{order_1} to \code{order_m} (with two or more
 orders), the fields the events' content references (\code{\link[=referenced_fields]{referenced_fields()}}), or
 \code{word} when \code{events} is \code{NULL}, the per-trial duration columns the events read,
-\code{critical_region}, \code{answer}, \code{condition_trigger} and \code{item_trigger}. Every other
-column of \code{stimuli} is left out.
+\code{critical_region}, \code{answer}, \code{condition_trigger}, \code{item_trigger} and any other column
+a feedback event names in \code{answer}. Every other column of \code{stimuli} is left out. A
+feedback event that names a column \code{stimuli} does not have is refused.
 }
 \details{
 The rows are in presentation order within each version: by replicate when the

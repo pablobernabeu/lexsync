@@ -1,0 +1,13 @@
+trial,list,block,set,condition,target,answer,condition_trigger,item_trigger,key
+1,1,practice,9,word,table,left,101,49,left
+2,1,practice,10,pseudoword,plove,right,102,41,right
+3,1,main,3,word,candle,left,101,43,
+4,1,main,1,word,house,left,101,40,
+5,1,main,7,pseudoword,fenny,right,102,47,
+6,1,main,5,pseudoword,blick,right,102,45,
+1,2,practice,9,word,table,left,101,49,left
+2,2,practice,10,pseudoword,plove,right,102,41,right
+3,2,main,2,word,river,left,101,42,
+4,2,main,8,pseudoword,glope,right,102,48,
+5,2,main,6,pseudoword,trosk,right,102,46,
+6,2,main,4,word,garden,left,101,44,

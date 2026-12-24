@@ -49,6 +49,13 @@
   datasheet records the values the run used, 1 and 2. It recorded none, and the
   Methods paragraph then stopped before the sentences on the lists and the trial
   order.
+* Feedback that reads the correct key from a column of the design's own, as in
+  `answer: key`, scores the trial. lexsync left the column out of the
+  experiments' trials, so each target called every key incorrect. Naming a
+  column the trials do not have is an error. The run log counts the trials whose
+  feedback has no answer to compare the key with, which are still called
+  incorrect. The jsPsych page no longer calls the space bar correct on such a
+  trial.
 
 # lexsync 0.2.0
 

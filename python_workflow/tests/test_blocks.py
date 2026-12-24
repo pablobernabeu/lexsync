@@ -24,6 +24,7 @@ column, so adding this feature moved no existing artefact.
 test-blocks.R asserts the same properties.
 """
 import os
+import re
 
 import pandas as pd
 import pytest
@@ -33,7 +34,7 @@ from helper_repo import REPO
 from lexsync.blocks import BLOCK_MAIN, add_blocks
 from lexsync.io_utils import _readr_cell
 from lexsync.querying import load_items
-from lexsync.scripting import export_jspsych, loop_table, render_events
+from lexsync.scripting import _feedback_notes, export_jspsych, loop_table, render_events
 
 # None away from the repository, where the tests that load the design skip. The
 # schema is conftest.py's bundled copy, which test_config.py holds byte-identical
@@ -305,3 +306,59 @@ def test_a_feedback_event_with_nothing_to_score_is_refused():
     # With one, it renders. The response is collected from the text's onset, so the two
     # are one rendered event.
     assert [r["type"] for r in render_events(ok, {}, 60)] == ["text", "feedback"]
+
+
+# --- The column a feedback event reads its answer from -------------------------
+
+def _named_answer(column="key", **feedback):
+    d = _feedback_design()
+    d["events"][-1] = {"type": "feedback", "answer": column, "duration_ms": 600, **feedback}
+    return d
+
+
+def _keyed():
+    """Trials whose correct keys stand in a column of the design's own."""
+    stim = _main()
+    stim["key"] = stim.pop("answer")
+    return stim
+
+
+def test_the_loop_table_carries_the_answer_column_a_feedback_event_names():
+    """The generated experiments looked the column up in a loop table that left it out,
+    so they called every key wrong. test-blocks.R asserts the same."""
+    before = ["trial", "list", "set", "condition", "target"]
+    tab = loop_table(_keyed(), _named_answer()["events"])
+    assert list(tab.columns) == [*before, "key"]
+    assert list(tab["key"]) == ["f", "j"] * 4
+    # A column the table carries anyway keeps its place, and an event that names none
+    # reads `answer`.
+    for column in ("condition", "answer", None):
+        tab = loop_table(_main(), _named_answer(column)["events"])
+        assert list(tab.columns) == [*before, "answer"]
+
+
+def test_a_feedback_event_naming_a_column_the_trials_lack_is_refused():
+    message = ("lexsync: event 3 is a feedback event that reads its answer from 'kye', a "
+               "column the trials do not have.")
+    with pytest.raises(ValueError, match=re.escape(message)):
+        loop_table(_keyed(), _named_answer("kye")["events"])
+    # Feedback that only reports a timeout needs no answer, so a design that names no
+    # column is not refused.
+    assert "answer" not in loop_table(_keyed(), _named_answer(None)["events"])
+
+
+def test_trials_without_an_answer_are_noted_for_the_feedback_they_get():
+    note = ("lexsync: event 3 is a feedback event, and %d of its trial(s) have no answer in "
+            "'%s', so it calls any key pressed there incorrect.")
+    assert _feedback_notes(_main(), _feedback_design()) == []
+    assert _feedback_notes(_keyed(), _named_answer()) == []
+    assert _feedback_notes(_keyed(), _named_answer(None)) == [note % (8, "answer")]
+    # Only the trials of the event's own blocks count, and a blank cell is no answer.
+    stim = _keyed()
+    stim["block"] = ["practice"] * 2 + ["main"] * 6
+    stim["key"] = ["f", " ", *[None] * 6]
+    assert _feedback_notes(stim, _named_answer(blocks=["practice"])) == [note % (1, "key")]
+    assert _feedback_notes(stim, _named_answer(blocks="practice")) == [note % (1, "key")]
+    assert _feedback_notes(stim, _named_answer()) == [note % (7, "key")]
+    # Nothing to note when the two verdicts read alike, as in feedback for timeouts only.
+    assert _feedback_notes(stim, _named_answer(correct=" ", incorrect=" ")) == []

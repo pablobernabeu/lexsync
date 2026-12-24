@@ -82,6 +82,13 @@ no function signature changes.
   the Methods paragraph then stopped before the sentences on the lists and the
   trial order. An empty block, `resample: {}`, draws two sets in both engines.
   Python ignored it.
+- Feedback that reads the correct key from a column of the design's own, as in
+  `answer: key`, scores the trial. Both engines left the column out of the
+  experiments' trials, so each target called every key incorrect. Naming a
+  column the trials do not have is an error. The run log counts the trials whose
+  feedback has no answer to compare the key with, which are still called
+  incorrect. The jsPsych page no longer calls the space bar correct on such a
+  trial.
 
 ## [0.2.0] - 2026-11-22
 

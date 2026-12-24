@@ -69,6 +69,7 @@ from .scripting import (
     _allocate_codes,
     _assign_answers,
     _design_condition_names,
+    _feedback_notes,
     _instruction_notes,
     export_experiments,
     resolve_trial_timing,
@@ -708,9 +709,11 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
                              % (limit["run_on"], limit["k"],
                                 max((r["longest_run"] for r in limit["longest"]), default=0)))
     # The answers the experiments will carry, derived as export_experiments derives them:
-    # checked here, so a mapping that leaves trials unscored is refused before anything is
-    # written, and a practice or filler answer it contradicts is noted.
-    for note in _assign_answers(presented, design)[1]:
+    # checked here, so a mapping that leaves trials unscored, or feedback that reads a
+    # column the trials lack, is refused before anything is written. A practice or filler
+    # answer the mapping contradicts is noted, and so is feedback without an answer.
+    answered, answer_notes = _assign_answers(presented, design)
+    for note in answer_notes + _feedback_notes(answered, design):
         runlog.log_step(log, note)
 
     base = design_stem(design)

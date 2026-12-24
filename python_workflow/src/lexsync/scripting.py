@@ -997,6 +997,30 @@ def _ms_columns(events: list | None) -> list:
     return cols
 
 
+def _feedback_columns(stimuli: pd.DataFrame, events: list | None) -> list:
+    """The columns the feedback events name in ``answer``, in event order.
+
+    Each holds the key that is correct on a trial, so it has to travel with the trials. A
+    column the trials do not have is refused, naming the event, since every key would
+    otherwise be called incorrect. ``answer``, the default, is left out: the loop table
+    carries it where a trial names one, and feedback that only reports a timeout needs
+    none. Mirrors .feedback_columns in scripting.R.
+    """
+    cols = []
+    for i, ev in enumerate(events or [], start=1):
+        if ev.get("type") != "feedback":
+            continue
+        name = clean_column(_or_default(ev.get("answer"), "answer"),
+                            "a feedback event's `answer`")
+        if name == "answer" or name in cols:
+            continue
+        if name not in stimuli.columns:
+            raise ValueError("lexsync: event %d is a feedback event that reads its answer "
+                             "from '%s', a column the trials do not have." % (i, name))
+        cols.append(name)
+    return cols
+
+
 def loop_table(stimuli: pd.DataFrame, events: list | None = None) -> pd.DataFrame:
     """Per-trial table of the columns the experiments read.
 
@@ -1005,8 +1029,9 @@ def loop_table(stimuli: pd.DataFrame, events: list | None = None) -> pd.DataFram
     ``order_m`` (with two or more orders), the fields the events' content references
     (``referenced_fields``), or ``word`` when ``events`` is ``None`` or empty, the
     per-trial duration columns the events read, ``critical_region``, ``answer``,
-    ``condition_trigger`` and ``item_trigger``. Every other column of ``stimuli`` is
-    left out.
+    ``condition_trigger``, ``item_trigger`` and any other column a feedback event names
+    in ``answer``. Every other column of ``stimuli`` is left out. A feedback event that
+    names a column ``stimuli`` does not have is refused.
 
     The rows are in presentation order within each version: by replicate when the
     table has one, then by list, then by trial. `trial` restarts at 1 in every list
@@ -1023,7 +1048,7 @@ def loop_table(stimuli: pd.DataFrame, events: list | None = None) -> pd.DataFram
     order_cols = _order_columns(stimuli)
     cols = []
     for c in (_STD_COLS[:_LEADING_COLS] + order_cols + fields + ms_cols
-              + _STD_COLS[_LEADING_COLS:]):
+              + _STD_COLS[_LEADING_COLS:] + _feedback_columns(stimuli, events)):
         if c in stimuli.columns and c not in cols:
             cols.append(c)
     tab = stimuli[cols].copy()
@@ -1139,8 +1164,9 @@ def _opensesame_tables(stimuli: pd.DataFrame, events: list) -> tuple:
     Both are the loop table, split by column and joined by ``lexsync_row``, the trial's
     position in loop order (1..N). The loop table holds ``lexsync_row`` and the numeric
     columns of ``_OS_NUMERIC`` plus any per-trial duration. The text table holds
-    ``lexsync_row``, every presented field and every other column (``condition``,
-    ``block``, ``answer``). A presented field that is also numeric goes to both.
+    ``lexsync_row``, every presented field, every column a feedback event names in
+    ``answer`` and every other column (``condition``, ``block``, ``answer``). A presented
+    field or a named answer that is also numeric goes to both.
 
     A numeric column's cells are checked as ``write_csv_utf8`` renders them, so the
     check sees the bytes OpenSesame will read. A cell that is not a plain decimal
@@ -1149,7 +1175,7 @@ def _opensesame_tables(stimuli: pd.DataFrame, events: list) -> tuple:
     .opensesame_tables in scripting.R.
     """
     tab = loop_table(stimuli, events)
-    presented = referenced_fields(events)
+    presented = referenced_fields(events) + _feedback_columns(tab, events)
     numeric = list(_OS_NUMERIC) + _ms_columns(events)
     rows = list(range(1, len(tab) + 1))
     numbers = pd.DataFrame({"lexsync_row": rows})
@@ -2331,7 +2357,9 @@ def export_jspsych(stimuli, design, schema, outdir, base=None) -> str:
     list and the replicate, and the data file is named after the participant and the
     version. The page names the keys as the browser does (``arrowleft`` for ``left``)
     in its events and in each trial's ``answer``, so a recorded response can be
-    compared with the answer as it stands.
+    compared with the answer as it stands. A column of another name that a feedback event
+    reads its answer from keeps its cells, because it may also hold the text shown, and
+    the feedback screen translates the key as it compares it.
     """
     base = base or design_stem(design)
     events = resolve_events(design)
@@ -2359,6 +2387,7 @@ def export_jspsych(stimuli, design, schema, outdir, base=None) -> str:
         "VERSIONS_JSON": _json_html(versions),
         "ORDERS": str(_n_orders(stimuli)),
         "INSTRUCTIONS_JSON": _json_html(_instruction_texts(design, versions)),
+        "KEY_NAMES_JSON": _json_html(_JSPSYCH_KEYS),
     }
     for k, v in subs.items():
         tmpl = tmpl.replace("{{" + k + "}}", str(v))
@@ -2701,6 +2730,39 @@ def _assign_answers(stimuli: pd.DataFrame, design: dict) -> tuple:
     out = stimuli.copy()
     out["answer"] = answers
     return out, notes
+
+
+def _feedback_notes(stimuli: pd.DataFrame, design: dict) -> list:
+    """Run-log notes on the trials whose feedback has no answer to compare the key with.
+
+    ``stimuli`` holds the trials with the answers _assign_answers gave them. A trial counts
+    when a feedback event runs in its block and the column the event reads is absent or
+    blank there, because the experiments then call any key incorrect. An event whose two
+    verdicts read alike, as in feedback that only reports a timeout, gets no note. A
+    column the design names and the trials lack is refused (see _feedback_columns).
+    Must stay identical to .feedback_notes in scripting.R.
+    """
+    events = resolve_events(design)
+    _feedback_columns(stimuli, events)
+    notes = []
+    for i, ev in enumerate(events, start=1):
+        if (ev.get("type") != "feedback" or str(_or_default(ev.get("correct"), "Correct"))
+                == str(_or_default(ev.get("incorrect"), "Incorrect"))):
+            continue
+        column = str(_or_default(ev.get("answer"), "answer"))
+        shown = stimuli
+        if ev.get("blocks"):
+            blks = [ev["blocks"]] if isinstance(ev["blocks"], str) else ev["blocks"]
+            block = stimuli["block"] if "block" in stimuli.columns else pd.Series(
+                "main", index=stimuli.index)
+            shown = stimuli[block.astype(str).isin([str(b) for b in blks])]
+        n = (sum(_answer_given(v) is None for v in shown[column])
+             if column in shown.columns else len(shown))
+        if n:
+            notes.append("lexsync: event %d is a feedback event, and %d of its trial(s) have no "
+                         "answer in '%s', so it calls any key pressed there incorrect."
+                         % (i, n, column))
+    return notes
 
 
 def _design_condition_names(design) -> list | None:

@@ -315,6 +315,12 @@ compares it as a string with the key the participant pressed, and displays `corr
   blocks: [practice]
 ```
 
+The column named by `answer` travels with the trials into all three experiments. A design may name
+a column of its own, which the practice table alone may hold, and a column that no trial has is
+rejected. Such a column holds the design's names for the keys, `left` where the browser says
+`arrowleft`, and the jsPsych page translates them as it compares them. On a trial with no answer
+there, every key is called incorrect, and the run log counts such trials.
+
 `blocks:` restricts an event to the named blocks. Its main use is to limit feedback to practice,
 where it confirms the mapping the instructions state. In the task itself, feedback would
 contaminate reaction times. The restriction has to be expressed on the event because the event list

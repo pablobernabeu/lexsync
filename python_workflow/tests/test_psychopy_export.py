@@ -632,6 +632,23 @@ def test_a_masked_priming_target_is_shown_in_upper_case(schema, tmp_path, monkey
     assert abs(float(rows[0]["rt_ms"]) - 600.0) <= 1000.0 / 60
 
 
+def test_feedback_scores_a_key_against_the_column_the_design_names(schema, tmp_path,
+                                                                    monkeypatch):
+    # The conditions file left the column out, so every key was called incorrect.
+    _install_fake_psychopy(port_writes=[], press=lambda window, keys: ("f", 0.3))
+    stim = assign_triggers(pd.DataFrame({
+        "target": ["house", "blick"], "key": ["f", "j"], "condition": ["word", "pseudoword"],
+        "set": [1, 2], "trial": [1, 2], "list": 1}))
+    design = {"name": "t", "language": "english", "events": [
+        {"type": "text", "content": "{target}", "duration_ms": 500},
+        {"type": "response", "keys": ["f", "j"]},
+        {"type": "feedback", "answer": "key", "duration_ms": 300}]}
+    module = _load_generated(export_psychopy(stim, design, schema, str(tmp_path)))
+    _run_main(module, ["--participant", "1"], monkeypatch, tmp_path / "data")
+    shown = [text for text, _ in itertools.groupby(DRAWN)]
+    assert shown[-4:] == ["house", "Correct", "blick", "Incorrect"]
+
+
 def test_escape_at_the_instructions_stops_before_any_trial(schema, tmp_path, monkeypatch):
     _install_fake_psychopy(gate="escape")
     stim, design = _lexdec()

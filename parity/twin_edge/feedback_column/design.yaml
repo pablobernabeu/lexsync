@@ -1,0 +1,28 @@
+# Twin-edge case: feedback that reads the correct key from a column of the design's own,
+# which only the practice table has. Both engines left the column out of the loop tables
+# and the page's trials, so the experiments called every key incorrect. The page keeps
+# the column's cells and translates left and right as it compares them.
+# The items are invented for this fixture.
+name: twin_edge_feedback_column
+language: english
+paradigm: lexical_decision
+description: 'Eight strings after two practice trials whose correct keys stand in `key`.'
+items:
+  source: table
+  path: items.csv
+practice:
+  path: practice.csv
+events:
+  - type: text
+    content: '{target}'
+    duration_ms: 500
+    trigger: condition
+  - type: response
+    keys: [left, right]
+    timeout_ms: 1500
+  - type: feedback
+    answer: key
+    duration_ms: 600
+    blocks: [practice]
+counterbalance:
+  lists: 2

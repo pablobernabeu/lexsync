@@ -295,3 +295,62 @@ test_that("a feedback event with nothing to score is refused", {
   expect_identical(vapply(lexsync:::render_events(ok, list(), 60), function(r) r$type,
                           character(1)), c("text", "feedback"))
 })
+
+# The feedback events of a design whose correct keys stand in a column of its own.
+blk_named_answer <- function(column = "key", ...) {
+  events <- blk_feedback_events()
+  events[[3]] <- c(list(type = "feedback", duration_ms = 600L), list(...))
+  events[[3]]$answer <- column
+  events
+}
+
+blk_keyed <- function() {
+  stim <- blk_main()
+  stim$key <- stim$answer
+  stim$answer <- NULL
+  stim
+}
+
+test_that("the loop table carries the answer column a feedback event names", {
+  # The generated experiments looked the column up in a loop table that left it out, so
+  # they called every key wrong. test_blocks.py asserts the same.
+  before <- c("trial", "list", "set", "condition", "target")
+  tab <- lexsync:::loop_table(blk_keyed(), blk_named_answer())
+  expect_identical(names(tab), c(before, "key"))
+  expect_identical(tab$key, rep(c("f", "j"), 4))
+  # A column the table carries anyway keeps its place, and an event that names none
+  # reads `answer`.
+  for (column in list("condition", "answer", NULL)) {
+    tab <- lexsync:::loop_table(blk_main(), blk_named_answer(column))
+    expect_identical(names(tab), c(before, "answer"))
+  }
+})
+
+test_that("a feedback event naming a column the trials lack is refused", {
+  expect_error(lexsync:::loop_table(blk_keyed(), blk_named_answer("kye")),
+               paste("lexsync: event 3 is a feedback event that reads its answer from 'kye',",
+                     "a column the trials do not have."), fixed = TRUE)
+  # Feedback that only reports a timeout needs no answer, so a design that names no
+  # column is not refused.
+  expect_false("answer" %in% names(lexsync:::loop_table(blk_keyed(), blk_named_answer(NULL))))
+})
+
+test_that("trials without an answer are noted for the feedback they get", {
+  notes <- function(stim, events) lexsync:::.feedback_notes(stim, list(events = events))
+  note <- function(n, column) {
+    sprintf(paste("lexsync: event 3 is a feedback event, and %d of its trial(s) have no",
+                  "answer in '%s', so it calls any key pressed there incorrect."), n, column)
+  }
+  expect_length(notes(blk_main(), blk_feedback_events()), 0L)
+  expect_length(notes(blk_keyed(), blk_named_answer()), 0L)
+  expect_identical(notes(blk_keyed(), blk_named_answer(NULL)), note(8L, "answer"))
+  # Only the trials of the event's own blocks count, and a blank cell is no answer.
+  stim <- blk_keyed()
+  stim$block <- c(rep("practice", 2), rep("main", 6))
+  stim$key <- c("f", " ", rep(NA, 6))
+  expect_identical(notes(stim, blk_named_answer(blocks = list("practice"))), note(1L, "key"))
+  expect_identical(notes(stim, blk_named_answer(blocks = "practice")), note(1L, "key"))
+  expect_identical(notes(stim, blk_named_answer()), note(7L, "key"))
+  # Nothing to note when the two verdicts read alike, as in feedback for timeouts only.
+  expect_length(notes(stim, blk_named_answer(correct = " ", incorrect = " ")), 0L)
+})

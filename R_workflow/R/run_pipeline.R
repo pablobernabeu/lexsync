@@ -631,9 +631,13 @@ run_pipeline <- function(design_path, schema_path = NULL,
                                  limit$run_on, as.integer(limit$k), as.integer(longest)))
   }
   # The answers the experiments will carry, derived as export_experiments() derives them:
-  # checked here, so a mapping that leaves trials unscored is refused before anything is
-  # written, and a practice or filler answer it contradicts is noted.
-  for (note in .assign_answers(presented, design)$notes) log <- log_step(log, note)
+  # checked here, so a mapping that leaves trials unscored, or feedback that reads a
+  # column the trials lack, is refused before anything is written. A practice or filler
+  # answer the mapping contradicts is noted, and so is feedback without an answer.
+  answered <- .assign_answers(presented, design)
+  for (note in c(answered$notes, .feedback_notes(answered$stimuli, design))) {
+    log <- log_step(log, note)
+  }
 
   base <- design_stem(design)
   for (sub in c("stimuli", "reports", "experiments")) {

@@ -1594,6 +1594,49 @@ test_that("the datasheet records the defaults a run fell back on", {
   expect_true("- seed: 1" %in% readLines(report("run_log_R.md"), encoding = "UTF-8"))
 })
 
+# A small item table whose correct keys stand in `key`, with feedback.
+feedback_run <- function(out, answer) {
+  writeLines(c("item,condition,target,key", "1,a,house,f", "2,b,tree,j"),
+             file.path(out, "items.csv"))
+  run_quiet(write_design(out, c(
+    "name: guard_test",
+    "language: english",
+    "paradigm: lexical_decision",
+    paste0("items: {source: table, path: ", as_yaml_path(file.path(out, "items.csv")), "}"),
+    "events:",
+    "  - {type: text, content: '{target}', duration_ms: 500}",
+    "  - {type: question, content: '{target}', keys: [f, j]}",
+    sprintf("  - {type: feedback, answer: %s}", answer)
+  )), extdata("schema.yaml"), outdir = out)
+}
+
+test_that("feedback from a column the trials lack is refused before a file is written", {
+  out <- tmp_out()
+  expect_error(feedback_run(out, "kye"),
+               paste("lexsync: event 3 is a feedback event that reads its answer from 'kye',",
+                     "a column the trials do not have."), fixed = TRUE)
+  expect_false(dir.exists(file.path(out, "stimuli")))
+})
+
+test_that("the run log counts the trials whose feedback has no answer", {
+  out <- tmp_out()
+  log <- function() {
+    paste(readLines(file.path(out, "reports", "guard_test_english_run_log_R.md"),
+                    encoding = "UTF-8"), collapse = "\n")
+  }
+  feedback_run(out, "")
+  expect_match(log(), paste("lexsync: event 3 is a feedback event, and 2 of its trial(s) have",
+                            "no answer in 'answer', so it calls any key pressed there",
+                            "incorrect."), fixed = TRUE)
+  feedback_run(out, "key")
+  expect_no_match(log(), "feedback event", fixed = TRUE)
+  for (name in c("guard_test_english_psychopy.csv", "guard_test_english_opensesame_text.csv")) {
+    tab <- read_csv_utf8(file.path(out, "experiments", name))
+    expect_identical(names(tab)[ncol(tab)], "key", info = name)
+    expect_setequal(tab$key, c("f", "j"))
+  }
+})
+
 golden <- function(name) read_csv_utf8(repo_path("output", "reports", name))
 
 test_that("en_ndensity reports its syllable confound", {

@@ -1554,3 +1554,43 @@ def test_the_datasheet_records_the_defaults_a_run_fell_back_on(tmp_path):
     assert "and the seed (1) fixes the trial order." in text
     assert "- seed: 1\n" in ((reports / "guard_test_english_run_log_py.md")
                              .read_text(encoding="utf-8"))
+
+
+def _feedback_run(tmp_path, answer):
+    """Run a small item table whose correct keys stand in `key`, with feedback."""
+    (tmp_path / "items.csv").write_text(
+        "item,condition,target,key\n1,a,house,f\n2,b,tree,j\n", encoding="utf-8")
+    design = _write_design(str(tmp_path), [
+        "name: guard_test",
+        "language: english",
+        "paradigm: lexical_decision",
+        "items: {source: table, path: " + _yaml_path(str(tmp_path / "items.csv")) + "}",
+        "events:",
+        "  - {type: text, content: '{target}', duration_ms: 500}",
+        "  - {type: question, content: '{target}', keys: [f, j]}",
+        "  - {type: feedback, answer: %s}" % answer])
+    return _run(design, tmp_path)
+
+
+def test_feedback_from_a_column_the_trials_lack_is_refused_before_a_file_is_written(tmp_path):
+    with pytest.raises(ValueError, match=re.escape(
+            "lexsync: event 3 is a feedback event that reads its answer from 'kye', a column "
+            "the trials do not have.")):
+        _feedback_run(tmp_path, "kye")
+    assert not (tmp_path / "stimuli").exists()
+
+
+def test_the_run_log_counts_the_trials_whose_feedback_has_no_answer(tmp_path):
+    def log():
+        return (tmp_path / "reports" / "guard_test_english_run_log_py.md").read_text(
+            encoding="utf-8")
+    _feedback_run(tmp_path, "")
+    assert ("lexsync: event 3 is a feedback event, and 2 of its trial(s) have no answer in "
+            "'answer', so it calls any key pressed there incorrect.") in log()
+    _feedback_run(tmp_path, "key")
+    assert "feedback event" not in log()
+    experiments = tmp_path / "experiments"
+    for name in ("guard_test_english_psychopy.csv", "guard_test_english_opensesame_text.csv"):
+        header, *rows = (experiments / name).read_text(encoding="utf-8").splitlines()
+        assert header.split(",")[-1] == "key", name
+        assert sorted(r.split(",")[-1] for r in rows) == ["f", "j"], name

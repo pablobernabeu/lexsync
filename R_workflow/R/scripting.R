@@ -952,14 +952,36 @@ render_events <- function(events, timing, hz = 60) {
   cols
 }
 
+# The columns the feedback events name in `answer`, in event order. Each holds the key
+# that is correct on a trial, so it has to travel with the trials. A column the trials do
+# not have is refused, naming the event, since every key would otherwise be called
+# incorrect. `answer`, the default, is left out: the loop table carries it where a trial
+# names one, and feedback that only reports a timeout needs none. Mirrors
+# _feedback_columns in scripting.py.
+.feedback_columns <- function(stimuli, events) {
+  cols <- character(0)
+  for (i in seq_along(events)) {
+    if (!identical(events[[i]][["type"]], "feedback")) next
+    name <- clean_column(events[[i]][["answer"]] %||% "answer", "a feedback event's `answer`")
+    if (name == "answer" || name %in% cols) next
+    if (!name %in% names(stimuli)) {
+      stop(sprintf(paste("lexsync: event %d is a feedback event that reads its answer from",
+                         "'%s', a column the trials do not have."), i, name), call. = FALSE)
+    }
+    cols <- c(cols, name)
+  }
+  cols
+}
+
 #' Per-trial table of the columns the experiments read
 #'
 #' The columns are those of `stimuli`, where present, in this order: `trial`, `list`,
 #' `replicate`, `block`, `set`, `condition`, `order_1` to `order_m` (with two or more
 #' orders), the fields the events' content references ([referenced_fields()]), or
 #' `word` when `events` is `NULL`, the per-trial duration columns the events read,
-#' `critical_region`, `answer`, `condition_trigger` and `item_trigger`. Every other
-#' column of `stimuli` is left out.
+#' `critical_region`, `answer`, `condition_trigger`, `item_trigger` and any other column
+#' a feedback event names in `answer`. Every other column of `stimuli` is left out. A
+#' feedback event that names a column `stimuli` does not have is refused.
 #'
 #' The rows are in presentation order within each version: by replicate when the
 #' table has one, then by list, then by trial. `trial` restarts at 1 in every list
@@ -985,7 +1007,7 @@ loop_table <- function(stimuli, events = NULL) {
   # tells its item samples apart, since each is numbered from trial 1 and set 1.
   order_cols <- c("trial", "list", "replicate", "block", "set", "condition",
                   .order_columns(stimuli), fields, ms_cols, "critical_region", "answer",
-                  "condition_trigger", "item_trigger")
+                  "condition_trigger", "item_trigger", .feedback_columns(stimuli, events))
   cols <- character(0)
   for (c in order_cols) if (c %in% names(stimuli) && !(c %in% cols)) cols <- c(cols, c)
   tab <- stimuli[, cols, drop = FALSE]
@@ -1130,14 +1152,14 @@ loop_table <- function(stimuli, events = NULL) {
 # The OpenSesame target's loop table and its companion text table. Both are the loop
 # table, split by column and joined by `lexsync_row`, the trial's position in loop order
 # (1..N). The loop table holds `lexsync_row` and the numeric columns of .OS_NUMERIC plus
-# any per-trial duration. The text table holds `lexsync_row`, every presented field and
-# every other column (`condition`, `block`, `answer`). A presented field that is also
-# numeric goes to both. An empty numeric cell passes, since OpenSesame leaves it alone
-# and a filler sentence may have no critical region. Must match _opensesame_tables in
-# scripting.py.
+# any per-trial duration. The text table holds `lexsync_row`, every presented field,
+# every column a feedback event names in `answer` and every other column (`condition`,
+# `block`, `answer`). A presented field or a named answer that is also numeric goes to
+# both. An empty numeric cell passes, since OpenSesame leaves it alone and a filler
+# sentence may have no critical region. Must match _opensesame_tables in scripting.py.
 .opensesame_tables <- function(stimuli, events) {
   tab <- loop_table(stimuli, events)
-  presented <- referenced_fields(events)
+  presented <- c(referenced_fields(events), .feedback_columns(tab, events))
   numeric <- c(names(.OS_NUMERIC), .ms_columns(events))
   rows <- seq_len(nrow(tab))
   numbers <- data.frame(lexsync_row = rows)
@@ -2247,7 +2269,10 @@ export_opensesame <- function(stimuli, design, schema, outdir, base = NULL) {
 #' waits for the space bar. The data rows carry the participant, the version, the list
 #' and the replicate, and the data file is named after the participant and the
 #' version. The page names the keys as the browser does (`arrowleft` for `left`) in
-#' its events and in each trial's `answer`, so a recorded response can be compared with the answer as it stands.
+#' its events and in each trial's `answer`, so a recorded response can be compared with
+#' the answer as it stands. A column of another name that a feedback event reads its
+#' answer from keeps its cells, because it may also hold the text shown, and the feedback
+#' screen translates the key as it compares it.
 #'
 #' @inheritParams export_psychopy
 #' @return The path to the generated `.html`, invisibly.
@@ -2279,7 +2304,8 @@ export_jspsych <- function(stimuli, design, schema, outdir, base = NULL) {
     VERSIONS_JSON = .json_html(jsonlite::toJSON(versions, auto_unbox = TRUE)),
     ORDERS = as.character(.n_orders(stimuli)),
     INSTRUCTIONS_JSON = .json_html(jsonlite::toJSON(as.list(.instruction_texts(design, versions)),
-                                                    auto_unbox = TRUE))
+                                                    auto_unbox = TRUE)),
+    KEY_NAMES_JSON = .json_html(jsonlite::toJSON(as.list(.JSPSYCH_KEYS), auto_unbox = TRUE))
   )
   for (k in names(subs)) {
     tmpl <- gsub(sprintf("{{%s}}", k), as.character(subs[[k]]), tmpl, fixed = TRUE)
@@ -2635,6 +2661,39 @@ export_jspsych <- function(stimuli, design, schema, outdir, base = NULL) {
   }
   stimuli$answer <- answers
   list(stimuli = stimuli, notes = notes)
+}
+
+# Run-log notes on the trials whose feedback has no answer to compare the key with.
+# `stimuli` holds the trials with the answers .assign_answers() gave them. A trial counts
+# when a feedback event runs in its block and the column the event reads is absent or
+# blank there, because the experiments then call any key incorrect. An event whose two
+# verdicts read alike, as in feedback that only reports a timeout, gets no note. A column
+# the design names and the trials lack is refused (see .feedback_columns()). Must stay
+# identical to _feedback_notes in scripting.py.
+.feedback_notes <- function(stimuli, design) {
+  events <- resolve_events(design)
+  .feedback_columns(stimuli, events)
+  notes <- character(0)
+  for (i in seq_along(events)) {
+    ev <- events[[i]]
+    if (!identical(ev[["type"]], "feedback") ||
+        identical(as.character(ev[["correct"]] %||% "Correct"),
+                  as.character(ev[["incorrect"]] %||% "Incorrect"))) next
+    column <- as.character(ev[["answer"]] %||% "answer")
+    shown <- rep(TRUE, nrow(stimuli))
+    if (length(ev[["blocks"]])) {
+      block <- if ("block" %in% names(stimuli)) as.character(stimuli[["block"]]) else "main"
+      shown <- rep_len(block %in% as.character(unlist(ev[["blocks"]])), nrow(stimuli))
+    }
+    if (column %in% names(stimuli)) shown <- shown & is.na(.answer_given(stimuli[[column]]))
+    n <- sum(shown)
+    if (n > 0L) {
+      notes <- c(notes, sprintf(paste("lexsync: event %d is a feedback event, and %d of its",
+                                      "trial(s) have no answer in '%s', so it calls any key",
+                                      "pressed there incorrect."), i, n, column))
+    }
+  }
+  notes
 }
 
 #' Export all presentation targets (PsychoPy, OpenSesame and jsPsych)
