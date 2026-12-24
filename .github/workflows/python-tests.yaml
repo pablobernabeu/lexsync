@@ -165,12 +165,12 @@ jobs:
       - name: Generate the Turkish locale the slugify test needs
         run: sudo locale-gen tr_TR.UTF-8 && sudo update-locale
 
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/setup-r@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           r-version: 'release'
           use-public-rspm: true
 
-      - uses: r-lib/actions/setup-r-dependencies@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05  # v2.14.0
+      - uses: r-lib/actions/setup-r-dependencies@1e03434f9fdf4224c0fdecbfa86c12cc9505979a  # v2.14.1
         with:
           # `local::.`, not `local::./R_workflow`: working-directory already places the
           # action in R_workflow, so the longer form resolved to R_workflow/R_workflow,
