@@ -250,10 +250,12 @@ def _readr_cell(v):
 
     pandas and readr agree on almost every value, and each of the three places they do
     not would silently break the package's central claim that the two engines write
-    identical artefacts.
+    identical artefacts. Must stay identical to .csv_number in R_workflow/R/io_utils.R,
+    which writes a double's digits itself: readr's formatter gives up on about 0.3% of
+    decimals and prints 17 digits for them, 0.053900000000000003 for 0.0539.
 
-    A whole-number double. readr writes the shortest representation that round-trips,
-    so 1.0 becomes "1"; pandas writes repr(), which keeps the ".0".
+    A whole-number double. The R engine writes the shortest representation that
+    round-trips, so 1.0 becomes "1"; pandas writes repr(), which keeps the ".0".
 
     A boolean. readr writes TRUE and FALSE; Python writes True and False. R's spelling
     wins because readr offers no way to change it, whereas this writer does, and

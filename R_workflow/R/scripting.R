@@ -327,7 +327,7 @@ trigger_spec <- function(value, index = NULL, key = "trigger") {
       values <- stimuli[[field]]
       values <- values[!is.na(values)]
       if (length(values)) {
-        longest <- max(longest, nchar(enc2utf8(as.character(values)), type = "chars"))
+        longest <- max(longest, nchar(enc2utf8(.csv_text(values)), type = "chars"))
       }
     }
     ev[["length_of"]] <- NULL
@@ -1116,11 +1116,9 @@ loop_table <- function(stimuli, events = NULL) {
 # cells are checked as write_csv_utf8() renders them, so the check sees the bytes
 # OpenSesame will read, and refuses exactly what the Python twin refuses.
 .check_opensesame_numbers <- function(x, col) {
-  one <- data.frame(x = x, stringsAsFactors = FALSE)
-  .check_csv_writable(one)
-  cells <- utils::read.csv(text = readr::format_csv(one, na = ""), colClasses = "character",
-                           na.strings = character(0), quote = "\"", encoding = "UTF-8")$x
-  bad <- which(nzchar(cells) & !grepl(.PLAIN_NUMBER, cells, perl = TRUE))
+  .check_csv_writable(data.frame(x = x, stringsAsFactors = FALSE))
+  cells <- .csv_text(x)
+  bad <- which(!is.na(cells) & nzchar(cells) & !grepl(.PLAIN_NUMBER, cells, perl = TRUE))
   if (length(bad)) {
     stop(sprintf(paste("lexsync: column '%s' holds '%s', and the OpenSesame loop table",
                        "holds numbers only, because OpenSesame evaluates the cells of a",
@@ -2554,14 +2552,8 @@ export_jspsych <- function(stimuli, design, schema, outdir, base = NULL) {
 .answer_text <- function(x) {
   if (is.character(x)) return(x)
   if (!length(x)) return(character(0))
-  one <- data.frame(answer = x)
-  .check_csv_writable(one)
-  # One line per cell: a number or a logical needs no quoting, and strsplit() drops only
-  # the piece after the last line's end, so a missing answer stays an empty line.
-  cells <- strsplit(readr::format_csv(one, na = "", col_names = FALSE), "\n",
-                    fixed = TRUE)[[1]]
-  cells[!nzchar(cells)] <- NA_character_
-  cells
+  .check_csv_writable(data.frame(answer = x))
+  .csv_text(x)
 }
 
 # A trial's own answer, trimmed, or NA when it names none. trimws() removes the

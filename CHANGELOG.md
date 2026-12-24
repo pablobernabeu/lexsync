@@ -28,6 +28,12 @@ no function signature changes.
   moved the later cells of its row one column along, so an experiment could
   present a target cut in two, and an open quotation mark took the rest of the
   file into one cell. Python refused the file without naming it.
+- The R engine writes every decimal as the shortest text that reads back as the
+  same number, as the Python engine does. It wrote about 0.3% of decimals with
+  17 digits, such as 0.053900000000000003 for 0.0539, and the two engines' CSV
+  files then differed. A mask sized from a numeric field now has as many marks
+  as the number has characters in the CSV file. 100000 gave five marks in R,
+  which read it as `1e+05`, and six in Python.
 - The R engine keeps the last row of a CSV file that has no line break after it
   when the row has fewer cells than the header. It dropped the row and gave no
   message, where Python read it with its last cells missing.

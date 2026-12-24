@@ -1,0 +1,22 @@
+# Twin-edge case: a lexicon that carries columns whose numbers the CSV writers used to
+# print differently. The R engine wrote them through readr, whose formatter gives up on
+# about 0.3% of decimals and prints 17 digits for them, so 0.0539 came out as
+# 0.053900000000000003 there and as 0.0539 from the Python engine. `ratio` holds short
+# decimals of that kind and `quotient` doubles that need 16 or 17 digits. Both engines
+# now write the shortest text that reads back as the same number.
+# The word forms are common English words. The Zipf frequencies and the other values are
+# invented for this fixture and describe no corpus or norm study.
+name: twin_edge_shortest_number
+language: english
+lexicon: lexicon.csv
+n_per_condition: 3
+conditions:
+  - name: noun
+    define_by:
+      pos: [noun]
+  - name: verb
+    define_by:
+      pos: [verb]
+match_on: [length]
+counterbalance:
+  lists: 1

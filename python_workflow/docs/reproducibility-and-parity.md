@@ -89,6 +89,14 @@ than a double, as on Apple Silicon, an emulation of R's parser missed on about o
 values `repr()` writes for computed doubles. A negative zero is read as zero, since the two engines
 would otherwise write it as `-0` and `0`.
 
+Each number is written as the shortest decimal that reads back as the same double, in fixed
+notation from 0.001 and in scientific notation below, so `0.0539` stays `0.0539` and `0.000964643`
+becomes `9.64643e-4`. Python's `repr()` gives that decimal. readr's formatter gives it for most
+numbers and 17 digits for about 0.3% of them, such as `0.053900000000000003`, so the R engine forms
+the text itself, in exact integer arithmetic wherever 15 digits are too few. Both engines refuse to
+write a number of 10^15 or more, and one between 2^49 and 10^15 that has two decimals of equal
+length.
+
 `load_lexicon` drops missing words before coercing types. Python's `str()` renders a missing word
 as the literal string `"nan"`, which would pass every later check, while R's `as.character(NA)`
 stays `NA` and the row is dropped. One extra row would shift every id after it.

@@ -149,6 +149,23 @@ def test_the_cell_formatter_reproduces_readr(value, expected):
     assert float(_readr_cell(value)) == value        # and it round-trips
 
 
+@pytest.mark.parametrize("value,expected", [
+    (0.0539, "0.0539"), (0.011466843, "0.011466843"), (0.000964643, "9.64643e-4"),
+    (-0.0539, "-0.0539"),
+    (990 / 41, "24.146341463414632"), (815926060.4748122, "815926060.4748122"),
+    # An exact tie, which goes to the even digit, and a power of two.
+    (80000000000000.125, "80000000000000.12"), (2.0 ** -24, "5.960464477539063e-8"),
+    (1.2345e-10, "1.2345e-10"), (0.001 - 2.0 ** -62, "9.999999999999998e-4"),
+    (1e5 - 2.0 ** -36, "99999.99999999999"), (2.0 ** -1022, "2.2250738585072014e-308"),
+    (2.0 ** -1074, "5e-324"), (-0.0, "0"),
+])
+def test_the_cell_formatter_gives_the_shortest_decimal(value, expected):
+    # readr's formatter gives up on about 0.3% of decimals and writes 17 digits for
+    # them, 0.053900000000000003 for 0.0539, so the R engine now forms the text itself.
+    # test-exact-reductions.R pins the same values.
+    assert _readr_cell(value) == expected
+
+
 def test_booleans_and_missing_values():
     assert _readr_cell(True) == "TRUE"
     assert _readr_cell(False) == "FALSE"
@@ -257,8 +274,8 @@ def test_the_vectorised_rounder_matches_the_scalar_elementwise():
 ])
 def test_the_writer_matches_readr_where_it_can(value, expected):
     """Each expected string was read off readr 2.2.0's own write_csv output, not
-    assumed. test-exact-reductions.R writes the same values through readr and asserts
-    the same strings, so a readr change breaks both suites rather than one."""
+    assumed. test-exact-reductions.R writes the same values and asserts the same
+    strings."""
     from lexsync.io_utils import _readr_cell
     assert _readr_cell(value) == expected
 

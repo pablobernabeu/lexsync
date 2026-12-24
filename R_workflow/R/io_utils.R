@@ -243,6 +243,118 @@
   t * .POW2[unit + 1075]
 }
 
+# The whole number each row holds, below 10^21, in decimal digits.
+.limbs_digits <- function(N) {
+  d <- character(nrow(N))
+  for (i in 1:3) {
+    seven <- .limbs_div(N, 1e7)
+    d <- paste0(sprintf("%07d", as.integer(seven$rest)), d)
+    N <- seven$N
+  }
+  sub("^0+", "", d)
+}
+
+# Each positive double x to n significant digits, as "8.159260604748122e8", ties to
+# even, or with `up` to the next such decimal above it. `top` is the power of ten of the
+# first digit. This is .decimal_to_double() turned round, in the same limbs, because
+# the C library's sprintf() does not round every double to 16 or 17 digits correctly on
+# Windows.
+.nearest_decimal <- function(x, n, up = FALSE, top = floor(log10(x))) {
+  # x is m * 2^q with m a whole number, and a q one below what log2() gives keeps m
+  # whole where log2() rounded up. The digits wanted are those of m * 2^q / 10^k.
+  q <- pmax(floor(log2(x)) - 53, -1074)
+  m <- x / .POW2[q + 1075]
+  k <- top - n + 1
+  w <- pmax(ceiling((55 + pmax(-k, 0) * log2(5) + pmax(q + 1 - k, 0)) / 24) + 1, 4)
+  d <- character(length(x))
+  held <- integer(length(x))
+  for (g in split(seq_along(x), w)) {
+    # Twice the value, so that the last bit of the whole part decides the rounding.
+    N <- .limbs_mul(matrix(0, length(g), w[g][1L]), 0, m[g])
+    N <- .limbs_pow(N, pmax(-k[g], 0), 5)$N
+    N <- .limbs_pow(N, pmax(q[g] + 1 - k[g], 0), 2)$N
+    by5 <- .limbs_pow(N, pmax(k[g], 0), 5, divide = TRUE)
+    by2 <- .limbs_pow(by5$N, pmax(k[g] - q[g] - 1, 0), 2, divide = TRUE)
+    half <- .limbs_div(by2$N, 2)
+    inexact <- by5$rest | by2$rest
+    more <- if (up) {
+      half$rest == 1 | inexact
+    } else {
+      half$rest == 1 & (inexact | half$N[, 1L] %% 2 == 1)
+    }
+    held[g] <- nchar(.limbs_digits(half$N))
+    d[g] <- .limbs_digits(.limbs_mul(half$N, 1, as.numeric(more)))
+  }
+  out <- paste0(substr(d, 1L, 1L), ".", substring(d, 2L), "e", k + nchar(d) - 1)
+  # Beside a power of ten, log10() can miss `top` by one, and the number then holds one
+  # digit too many or too few before it is rounded.
+  off <- which(held != n)
+  if (length(off)) out[off] <- .nearest_decimal(x[off], n, up, top[off] + held[off] - n)
+  out
+}
+
+# The shortest decimal that reads back as each positive double x, and among several of
+# one length the nearest, in the form "8.159260604748122e8". Python's repr() gives the
+# same digits.
+.shortest_decimal <- function(x) {
+  # Two decimals of up to 15 digits never read back as one double of full precision, so
+  # one that does read back is the only one, whatever the C library's rounding. Below
+  # 2^-1022 a double holds fewer digits.
+  s <- sprintf("%.14e", x)
+  tiny <- x < .Machine$double.xmin
+  left <- which(tiny | .parse_decimal(s) != x)
+  for (n in c(if (any(tiny)) 1:15, 16:17)) {
+    now <- if (n < 16L) left[tiny[left]] else left
+    if (!length(now)) next
+    s[now] <- .nearest_decimal(x[now], n)
+    # Under a power of two the doubles are closer together, so the nearest decimal can
+    # lie too far below it to read back while the next one above does.
+    above <- now[x[now] %in% .POW2 & .parse_decimal(s[now]) != x[now]]
+    if (length(above)) s[above] <- .nearest_decimal(x[above], n, up = TRUE)
+    left <- setdiff(left, now[.parse_decimal(s[now]) == x[now]])
+  }
+  s
+}
+
+# The text write_csv_utf8() gives each number of a double column: the shortest decimal
+# that reads back as the double, in readr's layout. readr's own formatter gives up on
+# about 0.3% of decimals, writes 17 digits for them (0.053900000000000003 for 0.0539)
+# and leaves a small one in fixed notation, where Python's repr() has the shortest form
+# for every double. The layout is fixed from 1e-3 and scientific below, a whole number
+# has no point and a negative zero no sign. A missing value is NA. Must stay identical
+# to _readr_cell in python_workflow/src/lexsync/io_utils.py, below the 1e15 from which
+# .check_csv_writable() refuses a value.
+.csv_number <- function(v) {
+  out <- rep(NA_character_, length(v))
+  out[which(v == 0)] <- "0"
+  out[which(is.infinite(v))] <- "Inf"
+  rest <- which(is.finite(v) & v != 0)
+  if (length(rest)) {
+    x <- unique(abs(v[rest]))
+    s <- .shortest_decimal(x)
+    e <- as.integer(sub("^.*e", "", s))
+    d <- sub("0+$", "", sub(".", "", sub("e.*$", "", s), fixed = TRUE))
+    n <- nchar(d)
+    point <- function(at) {
+      paste0(substr(d, 1L, at), ifelse(n > at, paste0(".", substring(d, at + 1L)), ""))
+    }
+    text <- ifelse(x < 1e-3, paste0(point(1L), "e", e),
+                   ifelse(e < 0L, paste0("0.", strrep("0", pmax(-e - 1L, 0L)), d),
+                          paste0(point(e + 1L), strrep("0", pmax(e + 1L - n, 0L)))))
+    out[rest] <- text[match(abs(v[rest]), x)]
+  }
+  minus <- which(v < 0)
+  out[minus] <- paste0("-", out[minus])
+  out
+}
+
+# The text write_csv_utf8() gives each value of a column, NA for a missing one.
+.csv_text <- function(x) {
+  if (is.object(x) || !is.numeric(x)) return(as.character(x))
+  if (is.double(x)) return(.csv_number(x))
+  ifelse(is.na(x), NA_character_, sprintf("%d", x))
+}
+
 #' Type one column by the rule both engines share
 #'
 #' Numeric when every non-missing value is a plain decimal number, parsed by
@@ -446,7 +558,10 @@ read_csv_utf8 <- function(path, as_character = character(0), delim = ",") {
 #' @param x A data frame.
 #' @param path Output path. Parent directories are created as needed.
 #' @return `path`, invisibly.
-#' @details A value the two engines cannot render alike is refused, naming the column:
+#' @details A number is written as the shortest decimal that reads back as the same
+#'   double, in fixed notation from 0.001 and in scientific notation below.
+#'
+#'   A value the two engines cannot render alike is refused, naming the column:
 #'   a magnitude at or above 1e15, where readr has three incompatible layouts and no
 #'   rule fits all of them, and a value with two equally short decimal forms, where the
 #'   two writers pick opposite ones.
@@ -454,6 +569,8 @@ read_csv_utf8 <- function(path, as_character = character(0), delim = ",") {
 #' @keywords internal
 write_csv_utf8 <- function(x, path) {
   .check_csv_writable(x)
+  double <- vapply(x, function(col) is.double(col) && !is.object(col), logical(1))
+  x[double] <- lapply(x[double], .csv_number)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   readr::write_csv(x, path, na = "")
   invisible(path)

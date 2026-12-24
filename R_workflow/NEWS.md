@@ -17,6 +17,11 @@
   with no more than a general warning. An unquoted comma moved the later cells of
   its row one column along, so an experiment could present a target cut in two,
   and an open quotation mark took the rest of the file into one cell.
+* Every decimal is written to a CSV file as the shortest text that reads back as
+  the same number, as the Python engine writes it. About 0.3% of decimals came
+  out with 17 digits, such as 0.053900000000000003 for 0.0539. A mask sized from
+  a numeric field now has as many marks as the number has characters in the CSV
+  file, where 100000 counted as the five characters of `1e+05`.
 * The last row of a CSV file that has no line break after it is kept when it has
   fewer cells than the header. It was dropped, with no message.
 
