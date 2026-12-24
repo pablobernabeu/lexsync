@@ -245,6 +245,31 @@ def test_read_csv_utf8_reads_quoted_commas_and_fills_a_short_row(tmp_path):
         assert out["c"].isna().tolist() == [False, True] and out["c"][0] == 5
 
 
+# A carriage return alone ends the lines of a file saved in the old Macintosh format. Pins
+# the same files as "read_csv_utf8 keeps the last row whichever line break the file uses"
+# in test-io_utils.R.
+@pytest.mark.parametrize("last", ["4,x", "4"])
+@pytest.mark.parametrize("note", ["small", '"small\nfurry"', '"small\rfurry"'])
+@pytest.mark.parametrize("end", ["", "same", "\n"])
+@pytest.mark.parametrize("eol", ["\r", "\n", "\r\n"])
+def test_read_csv_utf8_keeps_the_last_row_whichever_line_break_the_file_uses(
+        tmp_path, eol, end, note, last):
+    lines = ['word,freq,"a\nnote"', "cat,1," + note, "dog,2,y", "owl,3,z", "hen," + last]
+    path = tmp_path / "f.csv"
+    path.write_bytes((eol.join(lines) + (eol if end == "same" else end)).encode())
+    out = read_csv_utf8(str(path))
+    assert out["word"].tolist() == ["cat", "dog", "owl", "hen"]
+    assert out["freq"].tolist() == [1, 2, 3, 4]
+    assert out["a\nnote"].tolist()[:3] == [note.strip('"'), "y", "z"]
+    assert out["a\nnote"].isna().tolist() == [False, False, False, last == "4"]
+
+
+def test_read_csv_utf8_reads_a_tab_separated_file_of_carriage_returns(tmp_path):
+    path = tmp_path / "f.tsv"
+    path.write_bytes(b'a"\tb\r1\t2\r3\t4')
+    assert read_csv_utf8(str(path), delim="\t")["b"].tolist() == [2, 4]
+
+
 def test_read_csv_utf8_reads_an_empty_file_as_no_columns(tmp_path):
     path = tmp_path / "f.csv"
     path.write_bytes(b"")

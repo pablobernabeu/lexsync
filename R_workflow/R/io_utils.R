@@ -412,16 +412,40 @@
        }, call. = FALSE)
 }
 
+# The byte that ends a file's lines, taken from the break after its header: a carriage
+# return in the old Macintosh format, and otherwise a line feed, alone or after a carriage
+# return. With `quoted`, a break between quotation marks is part of a cell.
+.line_break <- function(bytes, quoted) {
+  at <- 0L
+  marks <- 0
+  repeat {
+    from <- at + 1L
+    if (from > length(bytes)) return(as.raw(10L))
+    at <- grepRaw("[\r\n]", bytes, offset = from)
+    if (!length(at)) return(as.raw(10L))
+    if (quoted) marks <- marks + sum(bytes[from:at] == as.raw(34L))
+    if (marks %% 2 == 0) break
+  }
+  alone <- at == length(bytes) || bytes[at + 1L] != as.raw(10L)
+  if (bytes[at] == as.raw(13L) && alone) as.raw(13L) else as.raw(10L)
+}
+
 # The path of a copy of a file with a line break added at its end, or the path itself
 # when the file ends in one or is compressed. readr drops a last row with no line break
 # after it when the row has fewer cells than the header, and the surplus cells of such a
-# row when it has more, and reports neither.
-.with_final_newline <- function(path) {
+# row when it has more, and reports neither. The break is the one the file uses, since
+# readr also drops the last row of a file of carriage returns when a line feed ends it,
+# and such a line feed is taken off.
+.with_final_newline <- function(path, delim = ",") {
   if (grepl("[.](gz|bz2|xz|zip)$", path)) return(path)
   bytes <- readBin(path, "raw", file.size(path))
-  if (!length(bytes) || bytes[length(bytes)] == as.raw(10L)) return(path)
+  if (!length(bytes)) return(path)
+  end <- .line_break(bytes, quoted = !identical(delim, "\t"))
+  last <- bytes[length(bytes)]
+  if (last == end) return(path)
+  if (last == as.raw(10L)) bytes <- bytes[-length(bytes)]
   copy <- tempfile("lexsync_", fileext = ".csv")
-  writeBin(c(bytes, as.raw(10L)), copy)
+  writeBin(if (bytes[length(bytes)] == end) bytes else c(bytes, end), copy)
   copy
 }
 
@@ -467,7 +491,7 @@ read_csv_utf8 <- function(path, as_character = character(0), delim = ",") {
     lazy = FALSE,
     locale = readr::locale(encoding = "UTF-8")
   )
-  source <- .with_final_newline(path)
+  source <- .with_final_newline(path, delim)
   if (!identical(source, path)) on.exit(unlink(source), add = TRUE)
   # readr warns about any row that does not fit the header. The warning is held back, so
   # that a refused file gives its error alone, and given again for a file that is read.

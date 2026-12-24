@@ -166,6 +166,25 @@ test_that("read_csv_utf8 reads quoted commas and fills a short row", {
   }
 })
 
+# A carriage return alone ends the lines of a file saved in the old Macintosh format,
+# whose last row readr loses when a line feed is put after it. The break to add is the one
+# that ends the header, since a quoted cell may hold a break of another kind.
+test_that("read_csv_utf8 keeps the last row whichever line break the file uses", {
+  for (eol in c("\r", "\n", "\r\n")) for (end in c("", eol, "\n")) {
+    for (note in c("small", "\"small\nfurry\"", "\"small\rfurry\"")) for (last in c("4,x", "4")) {
+      text <- paste0(paste(c("word,freq,\"a\nnote\"", paste0("cat,1,", note), "dog,2,y",
+                             "owl,3,z", paste0("hen,", last)), collapse = eol), end)
+      out <- suppressWarnings(read_csv_utf8(write_fixture(charToRaw(text))))
+      expect_identical(out$word, c("cat", "dog", "owl", "hen"), info = encodeString(text))
+      expect_identical(out$freq, c(1, 2, 3, 4))
+      expect_identical(out[[3]], c(gsub("\"", "", note), "y", "z", if (last == "4,x") "x" else NA))
+    }
+  }
+  # A tab-separated file has no quoting, so a quotation mark in its header opens nothing.
+  out <- read_csv_utf8(write_fixture(charToRaw("a\"\tb\r1\t2\r3\t4")), delim = "\t")
+  expect_identical(out$b, c(2, 4))
+})
+
 test_that("read_csv_utf8 reads an empty file as no columns", {
   out <- read_csv_utf8(write_fixture(raw(0)))
   expect_identical(ncol(out), 0L)
