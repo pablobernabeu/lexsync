@@ -17,5 +17,6 @@ add_bigram_frequency(df, reference = NULL)
 \description{
 For each word, the mean over its adjacent letter bigrams of the corpus bigram
 probability (count divided by the total bigram count). It is computed from
-integer counts and then rounded.
+integer counts and then rounded. A missing word has no value, and a missing
+reference word is ignored.
 }

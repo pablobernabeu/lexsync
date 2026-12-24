@@ -465,9 +465,11 @@ def add_bigram_frequency(df: pd.DataFrame, reference=None) -> pd.DataFrame:
     its adjacent letter bigrams of the bigram's probability among the words of
     ``reference`` (its count divided by the total bigram count), rounded to nine places,
     and 0 for a word shorter than two characters. ``reference`` defaults to the words of
-    ``df``. Pass the full lexicon's words instead. It is computed from integer counts.
+    ``df``. Pass the full lexicon's words instead. It is computed from integer counts. A
+    missing word has no value, and a missing reference word is ignored.
     """
-    ref = [str(w) for w in (reference if reference is not None else df["word"].tolist())]
+    ref = [str(w) for w in (reference if reference is not None else df["word"].tolist())
+           if not pd.isna(w)]
     counts: dict[str, int] = {}
     total = 0
     for w in ref:
@@ -477,6 +479,8 @@ def add_bigram_frequency(df: pd.DataFrame, reference=None) -> pd.DataFrame:
     total = total or 1
 
     def bf(w):
+        if pd.isna(w):
+            return float("nan")
         w = str(w)
         bgs = [w[i:i + 2] for i in range(len(w) - 1)]
         if not bgs:
@@ -769,7 +773,8 @@ def add_neighbourhood(df: pd.DataFrame, reference=None, n_old: int = 20) -> pd.D
     when there are none. The column is named ``old20`` whatever ``n_old`` is.
     ``reference`` defaults to the words of ``df``, and a word it lists twice counts
     once. Pass the full lexicon instead, since a word's neighbours do not stop existing
-    because a design excluded them. Distances count code points.
+    because a design excluded them. Distances count code points. A missing word has
+    neither value, and a missing reference word is ignored.
     """
     # The Levenshtein distances to the reference come from one rapidfuzz distance
     # matrix per block of rows, which takes 0.9 s for 500 words against the
@@ -778,8 +783,10 @@ def add_neighbourhood(df: pd.DataFrame, reference=None, n_old: int = 20) -> pd.D
     # the same-length reference words at distance 1, as the R engine's Hamming distance
     # does. The distances are integers, so N and OLD20 are the values the R engine
     # gives.
-    words = df["word"].astype(str).tolist()
-    ref = list(dict.fromkeys(str(w) for w in (reference if reference is not None else words)))
+    missing = df["word"].isna().to_numpy()
+    words = ["" if gone else str(w) for w, gone in zip(df["word"], missing, strict=True)]
+    ref = list(dict.fromkeys(str(w) for w in (df["word"] if reference is None else reference)
+                             if not pd.isna(w)))
     ref_len = np.array([len(w) for w in ref])
     n_density = np.zeros(len(words), dtype=int)
     old = np.full(len(words), np.nan)
@@ -794,6 +801,9 @@ def add_neighbourhood(df: pd.DataFrame, reference=None, n_old: int = 20) -> pd.D
             if ld.size:
                 k = min(n_old, ld.size)
                 old[start + j] = float(np.mean(np.partition(ld, k - 1)[:k]))
+    if missing.any():
+        n_density = np.where(missing, np.nan, n_density)
+        old[missing] = np.nan
     out = df.copy()
     out["n_density"] = n_density
     out["old20"] = old
@@ -825,19 +835,23 @@ def add_pair_overlap(df: pd.DataFrame, prime: str = "prime",
     The forms are trimmed, lower-cased and normalised to Unicode NFC before they are
     compared, as ``load_lexicon`` does to a lexicon's words, so ``Dog`` and ``dog`` are
     at distance 0. Length is counted in code points. ``pair.overlap`` is rounded to nine
-    decimal places, and a pair of two empty forms gives 0.
+    decimal places, and a pair of two empty forms gives 0. A pair with a missing form has
+    neither value.
     """
     for col in (prime, target):
         if col not in df.columns:
             raise ValueError("lexsync: add_pair_overlap needs column '%s'." % col)
-    a = [_nfc(str(w).strip().lower()) for w in df[prime]]
-    b = [_nfc(str(w).strip().lower()) for w in df[target]]
-    lev = [Levenshtein.distance(x, y) for x, y in zip(a, b, strict=True)]
-    den = [max(len(x), len(y)) for x, y in zip(a, b, strict=True)]
+    pairs = list(zip(_norm_key(df[prime]), _norm_key(df[target]), strict=True))
+    missing = [a is None or b is None for a, b in pairs]
+    lev = [np.nan if gone else Levenshtein.distance(a, b)
+           for (a, b), gone in zip(pairs, missing, strict=True)]
+    den = [0 if gone else max(len(a), len(b))
+           for (a, b), gone in zip(pairs, missing, strict=True)]
     out = df.copy()
-    out["pair.lev"] = np.array(lev, dtype=int)
-    out["pair.overlap"] = [0.0 if d == 0 else _round_dp(1 - l / d, 9)
-                           for l, d in zip(lev, den, strict=True)]
+    # An integer column unless a form is missing.
+    out["pair.lev"] = np.array(lev, dtype=float if any(missing) else int)
+    out["pair.overlap"] = [np.nan if gone else 0.0 if d == 0 else _round_dp(1 - l / d, 9)
+                           for l, d, gone in zip(lev, den, missing, strict=True)]
     return out
 
 def load_items(path: str, required_fields) -> pd.DataFrame:

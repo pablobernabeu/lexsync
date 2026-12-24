@@ -3,7 +3,13 @@ import pandas as pd
 import pytest
 from conftest import _pkg_data
 
-from lexsync.querying import add_bigram_frequency, count_syllables, load_lexicon, merge_norms
+from lexsync.querying import (
+    add_bigram_frequency,
+    add_neighbourhood,
+    count_syllables,
+    load_lexicon,
+    merge_norms,
+)
 
 
 def test_count_syllables_counts_vowel_runs():
@@ -87,6 +93,25 @@ def test_bigram_frequency_is_deterministic_and_a_probability():
     assert (a["bigram_freq"] >= 0).all() and (a["bigram_freq"] <= 1).all()
     # "th" is the most frequent bigram in the reference, so 'the' scores highly
     assert a.loc[a["word"] == "the", "bigram_freq"].iloc[0] > 0
+
+
+# Pins the same contract as "a missing word has no bigrams and no neighbours" in
+# test-dimensions.R. str() made a missing word the text 'nan', which counted among the
+# reference words and had bigrams and, under pandas 2, neighbours of its own.
+def test_a_missing_word_has_no_bigrams_and_no_neighbours():
+    def cells(column):
+        return [None if v != v else v for v in column]
+
+    df = pd.DataFrame({"word": ["ab", None, "a", "ac"]})
+    assert cells(add_bigram_frequency(df[:2])["bigram_freq"]) == [1.0, None]
+    out = add_bigram_frequency(df, reference=["ab", float("nan"), "ab", "bc"])
+    assert cells(out["bigram_freq"]) == [0.666666667, None, 0.0, 0.0]
+    for reference in (None, ["ab", "ac", "a"], ["ab", None, "ac", "a"]):
+        out = add_neighbourhood(df, reference=reference)
+        assert cells(out["n_density"]) == [1, None, 0, 1]
+        assert cells(out["old20"]) == [1.0, None, 1.0, 1.0]
+    # The count stays an integer column when no word is missing.
+    assert add_neighbourhood(df[2:])["n_density"].dtype.kind == "i"
 
 
 def test_merge_norms_joins_and_marks_missing():

@@ -36,6 +36,11 @@ no function signature changes.
   empty. The Python engine then held the column as floats, compared `1.0` with
   `1` and left every word without a norm. In R, a key such as 100000 did not
   join when one table held integers and the other decimals.
+- `add_pair_overlap`, `add_bigram_frequency` and `add_neighbourhood` give a
+  missing word missing values in both engines, and leave it out of the reference.
+  Python read it as the word `nan`, with bigrams of its own and an edit distance
+  to its pair member. In R, `add_bigram_frequency` stopped at it and
+  `add_neighbourhood` gave it 0 neighbours.
 - The Python `build_pool` takes a range from NumPy integers, a NumPy array or a
   pandas column, as in `{'length': np.array([4, 6])}`. It compared NumPy bounds
   as two permitted values and an array as one, so the pool came back with too few

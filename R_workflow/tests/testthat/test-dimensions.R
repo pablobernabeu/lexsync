@@ -82,6 +82,21 @@ test_that("add_bigram_frequency is deterministic and a probability", {
   expect_gt(a$bigram_freq[a$word == "the"], 0)
 })
 
+# Pins the same contract as test_a_missing_word_has_no_bigrams_and_no_neighbours in
+# test_dimensions.py. The Python engine read a missing word as the text 'nan', and this
+# one stopped at it in add_bigram_frequency() and gave it 0 neighbours.
+test_that("a missing word has no bigrams and no neighbours", {
+  df <- data.frame(word = c("ab", NA, "a", "ac"), stringsAsFactors = FALSE)
+  expect_identical(add_bigram_frequency(df[1:2, , drop = FALSE])$bigram_freq, c(1, NA))
+  expect_identical(add_bigram_frequency(df, reference = c("ab", NA, "ab", "bc"))$bigram_freq,
+                   c(0.666666667, NA, 0, 0))
+  for (reference in list(df$word, c("ab", "ac", "a"))) {
+    out <- add_neighbourhood(df, reference = reference)
+    expect_identical(out$n_density, c(1L, NA, 0L, 1L))
+    expect_identical(out$old20, c(1, NA, 1, 1))
+  }
+})
+
 test_that("merge_norms joins case-insensitively and marks missing", {
   lex <- data.frame(word = c("cat", "dog", "xyz"), stringsAsFactors = FALSE)
   norms <- data.frame(word = c("Cat", "dog"), concreteness = c(4.9, 4.8), stringsAsFactors = FALSE)

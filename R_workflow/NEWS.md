@@ -28,6 +28,9 @@
   `"0.00001"`.
 * `merge_norms()` joins on a key such as 100000 when one table holds integers and
   the other decimals. The two were compared as `100000` and `1e+05`.
+* `add_bigram_frequency()` gives a missing word a missing value and leaves it out
+  of the reference, where it stopped with 'missing value where TRUE/FALSE needed'.
+  `add_neighbourhood()` gives such a word a missing `n_density`, not 0.
 * The last row of a CSV file that has no line break after it is kept when it has
   fewer cells than the header. It was dropped, with no message.
 

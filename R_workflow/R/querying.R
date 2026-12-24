@@ -342,17 +342,24 @@ load_lexicon <- function(path, schema, language = NULL) {
 #'   whatever its value.
 #' @return `df` with added integer `n_density` and numeric `old20` columns. A word with
 #'   fewer than `n_old` other words in the reference has the mean over those it has, and
-#'   `old20` is `NA` for a word with none.
+#'   `old20` is `NA` for a word with none. Both columns are `NA` for a missing word, and a
+#'   missing reference word is ignored.
 #' @importFrom stringdist stringdist
 #' @export
 add_neighbourhood <- function(df, reference = df$word, n_old = 20L) {
   words <- as.character(df$word)
   reference <- unique(as.character(reference))
+  reference <- reference[!is.na(reference)]
   ref_nchar <- nchar(reference)
   n_dens <- integer(length(words))
   old <- numeric(length(words))
   for (i in seq_along(words)) {
     w <- words[i]
+    if (is.na(w)) {
+      n_dens[i] <- NA_integer_
+      old[i] <- NA_real_
+      next
+    }
     same_len <- reference[ref_nchar == nchar(w)]
     if (length(same_len)) {
       hd <- stringdist::stringdist(w, same_len, method = "hamming")
@@ -394,7 +401,8 @@ add_neighbourhood <- function(df, reference = df$word, n_old = 20L) {
 #' The forms are trimmed, lower-cased and normalised to Unicode NFC before they are
 #' compared, as [load_lexicon()] does to a lexicon's words, so `Dog` and `dog` are at
 #' distance 0. Length is counted in code points. `pair.overlap` is rounded to nine
-#' decimal places, and a pair of two empty forms gives 0.
+#' decimal places, and a pair of two empty forms gives 0. A pair with a missing form has
+#' neither value.
 #'
 #' @param df A pair table.
 #' @param prime,target Column names holding the two orthographic forms.
@@ -407,8 +415,8 @@ add_pair_overlap <- function(df, prime = "prime", target = "target") {
       stop(sprintf("lexsync: add_pair_overlap needs column '%s'.", col), call. = FALSE)
     }
   }
-  a <- .nfc(.lower_invariant(.trim_invariant(as.character(df[[prime]]))))
-  b <- .nfc(.lower_invariant(.trim_invariant(as.character(df[[target]]))))
+  a <- .norm_key(df[[prime]])
+  b <- .norm_key(df[[target]])
   lev <- as.integer(stringdist::stringdist(a, b, method = "lv"))
   den <- pmax(nchar(a), nchar(b))
   df[["pair.lev"]] <- lev
@@ -420,7 +428,8 @@ add_pair_overlap <- function(df, prime = "prime", target = "target") {
 #'
 #' For each word, the mean over its adjacent letter bigrams of the corpus bigram
 #' probability (count divided by the total bigram count). It is computed from
-#' integer counts and then rounded.
+#' integer counts and then rounded. A missing word has no value, and a missing
+#' reference word is ignored.
 #'
 #' @param df A data frame with a `word` column.
 #' @param reference A character vector of reference words (defaults to `df$word`).
@@ -428,6 +437,7 @@ add_pair_overlap <- function(df, prime = "prime", target = "target") {
 #' @export
 add_bigram_frequency <- function(df, reference = NULL) {
   ref <- as.character(if (is.null(reference)) df$word else reference)
+  ref <- ref[!is.na(ref)]
   pairs <- unlist(lapply(ref, function(w) {
     n <- nchar(w)
     if (n < 2L) character(0) else substring(w, 1:(n - 1L), 2:n)
@@ -436,6 +446,7 @@ add_bigram_frequency <- function(df, reference = NULL) {
   counts <- as.integer(tab); names(counts) <- names(tab)
   total <- max(1L, sum(counts))
   bf <- function(w) {
+    if (is.na(w)) return(NA_real_)
     n <- nchar(w)
     if (n < 2L) return(0)
     bgs <- substring(w, 1:(n - 1L), 2:n)
