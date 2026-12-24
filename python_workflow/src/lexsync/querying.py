@@ -10,6 +10,7 @@ import numbers
 import os
 import re
 import unicodedata
+from decimal import Decimal
 
 import numpy as np
 import pandas as pd
@@ -491,10 +492,12 @@ def _norm_key(x) -> pd.Series:
     """The join key, normalised identically on both sides and in both engines.
 
     Trimmed, case-folded and normalised to NFC, which is what ``load_lexicon`` does
-    to ``word``. A missing value stays missing rather than becoming the literal
-    string ``"nan"`` that ``astype(str)`` would produce and then happily join on.
+    to ``word``. A numeric key is its plain text, '1' whether the column holds integers
+    or, for want of one key, floats (see _plain_text). A missing value stays missing
+    rather than becoming the literal string ``"nan"`` that ``astype(str)`` would produce
+    and then happily join on.
     """
-    values = [None if v is None or v != v else _nfc(str(v).strip().lower()) for v in x]
+    values = [None if t is None else _nfc(t.strip().lower()) for t in map(_plain_text, x)]
     return pd.Series(values, index=getattr(x, "index", None), dtype="object")
 
 
@@ -517,9 +520,9 @@ def merge_norms(lexicon: pd.DataFrame, norms, on: str = "word", columns=None) ->
     The key is trimmed, case-folded and normalised to NFC on both sides, so a
     lexicon holding ``Dog`` matches a norm row for ``dog``. The lexicon's own spelling
     is preserved rather than folded in place: ``word`` is the byte-order tie-break
-    behind every selection, so the join must not rewrite it. A norm row with a missing
-    key is dropped, a key listed twice takes its first row, and a word the table lacks
-    gets NaN.
+    behind every selection, so the join must not rewrite it. A numeric key joins on its
+    value, whichever type either table holds it in. A norm row with a missing key is
+    dropped, a key listed twice takes its first row, and a word the table lacks gets NaN.
     """
     n = norms if isinstance(norms, pd.DataFrame) else read_csv_utf8(norms)
     if on not in lexicon.columns:
@@ -650,7 +653,7 @@ def apply_norms(lex: pd.DataFrame, design: dict) -> dict:
         lex = merge_norms(lex, table, on=on, columns=cols)
         # merge_norms has checked that the key column exists.
         _, n_changed, n_collapsed = _nfc_count(
-            [None if v is None or v != v else str(v).strip().lower() for v in table[on]])
+            [None if t is None else t.strip().lower() for t in map(_plain_text, table[on])])
         changed += n_changed
         collapsed += n_collapsed
         added = [c for c in lex.columns if c not in before]
@@ -920,17 +923,15 @@ def _filter_values(rng) -> list:
     return list(rng) if isinstance(rng, (list, tuple, np.ndarray, pd.Series)) else [rng]
 
 
-def _r_text(v):
-    """A cell or a filter value as R's as.character() writes it, or None if missing.
+def _plain_text(v):
+    """The text a cell, a filter value or a join key is compared by, or None if missing.
 
-    The R engine compares a categorical filter as text on both sides, as.character()
-    of the column against as.character() of the values. A boolean is TRUE or FALSE
-    there, and a whole double has no decimal point. A 0/1 column that one missing
-    value has made float holds 1.0, so str() gives '1.0' where R gives '1'. Another
-    float is written by repr, and the two agree for a number of up to 15 significant
-    digits that R writes in fixed notation. This does not reproduce R's scientific
-    notation for 100000 ('1e+05') or 0.0001 ('1e-04'), nor its rounding of a longer
-    number to 15 digits. A missing value is None and matches nothing.
+    A number is the shortest decimal that reads back as it, in fixed notation and with no
+    point when it is whole, as it stands in most files. A 0/1 column that one missing
+    value has made float holds 1.0, which is '1' here where str() gives '1.0', and
+    0.00001 is '0.00001' where str() gives '1e-05'. A boolean is TRUE or FALSE, as the R
+    engine writes it. A missing value is None and matches nothing. Must stay identical to
+    .plain_text in R_workflow/R/io_utils.R.
     """
     if isinstance(v, (bool, np.bool_)):
         return "TRUE" if v else "FALSE"
@@ -940,7 +941,9 @@ def _r_text(v):
         return str(int(v))
     if isinstance(v, (float, np.floating)):
         f = float(v)
-        return "%d" % int(f) if f.is_integer() else repr(f)
+        if math.isinf(f):
+            return "Inf" if f > 0 else "-Inf"
+        return "%d" % int(f) if f.is_integer() else format(Decimal(repr(f)), "f")
     return str(v)
 
 
@@ -949,18 +952,17 @@ def build_pool(lexicon: pd.DataFrame, filters: dict | None = None) -> pd.DataFra
 
     ``filters`` maps a column to either a two-element numeric range or a list of
     permitted values, either of which may be a list, a tuple, a NumPy array or a pandas
-    column. A row missing the filtered column is dropped under either
-    kind, and a range with a reversed or non-finite bound is an error rather than an
-    empty pool. So is a range on a column that holds text, as one cell such as ``n/a``
-    makes a column read from a CSV file.
+    column. A row missing the filtered column is dropped under either kind, and a range
+    with a reversed or non-finite bound is an error rather than an empty pool. So is a
+    range on a column that holds text, as one cell such as ``n/a`` makes a column read
+    from a CSV file.
 
     Two numbers make a range, and a boolean is not a number, so YAML's
     ``[true, false]`` is a list of permitted values. A list of numbers is compared
-    with a numeric column as numbers, and any other list as text, with the cells and
-    the values written as R's ``as.character()`` writes them. A filter of 1 therefore
-    keeps the 1.0 cells of a column of 0s and 1s that a missing value has made float.
-    ``[true, false]`` keeps both values of a logical column and no row of a column of
-    0s and 1s.
+    with a numeric column as numbers, and any other list as text, with a number written
+    in full, as ``100000`` or ``0.00001``. A filter of 1 therefore keeps the 1.0 cells
+    of a column of 0s and 1s that a missing value has made float. ``[true, false]``
+    keeps both values of a logical column and no row of a column of 0s and 1s.
 
     A filter naming a column the frame does not have is silently skipped, because the
     same function filters lexica, supplied pools and pair tables, and those carry
@@ -998,7 +1000,7 @@ def build_pool(lexicon: pd.DataFrame, filters: dict | None = None) -> pd.DataFra
                 # second test. Compared as numbers, 1 matches the 1.0 that R writes '1'.
                 df = df[df[col].notna() & df[col].isin([float(v) for v in vals])]
             else:
-                wanted = {t for t in map(_r_text, vals) if t is not None}
-                keep = np.array([_r_text(v) in wanted for v in df[col]], dtype=bool)
+                wanted = {t for t in map(_plain_text, vals) if t is not None}
+                keep = np.array([_plain_text(v) in wanted for v in df[col]], dtype=bool)
                 df = df[df[col].notna() & keep]
     return df.reset_index(drop=True)

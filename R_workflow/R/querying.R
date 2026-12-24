@@ -449,10 +449,11 @@ add_bigram_frequency <- function(df, reference = NULL) {
 # The join key, normalised identically on both sides of the join and in both
 # engines: trimmed and case-folded under Python's Unicode semantics (see
 # .trim_invariant and .lower_invariant), then put in NFC (.nfc), which is also
-# exactly what load_lexicon does to `word`. A missing value stays missing, so it
-# never joins: R's merge() pairs NA with NA, whereas a pandas NaN never compares
-# equal to itself.
-.norm_key <- function(x) .nfc(.lower_invariant(.trim_invariant(x)))
+# exactly what load_lexicon does to `word`. A numeric key is its plain text, 100000
+# whether the column holds integers or doubles (see .plain_text). A missing value stays
+# missing, so it never joins: R's merge() pairs NA with NA, whereas a pandas NaN never
+# compares equal to itself.
+.norm_key <- function(x) .nfc(.lower_invariant(.trim_invariant(.plain_text(x))))
 
 #' Left-join a norm table (such as concreteness, age of acquisition or valence)
 #'
@@ -467,9 +468,9 @@ add_bigram_frequency <- function(df, reference = NULL) {
 #' The key is trimmed, case-folded and normalised to NFC on both sides, so a
 #' lexicon holding `Dog` matches a norm row for `dog`. The lexicon's own spelling is
 #' preserved rather than folded in place: `word` is the byte-order tie-break behind
-#' every selection, so the join must not rewrite it. A missing key never matches, and
-#' when two rows of the norm table share a key once it is normalised, the first of
-#' them is used.
+#' every selection, so the join must not rewrite it. A numeric key joins on its value,
+#' whichever type either table holds it in. A missing key never matches, and when two
+#' rows of the norm table share a key once it is normalised, the first of them is used.
 #'
 #' @param lexicon A lexicon data frame.
 #' @param norms A data frame, or the path to a UTF-8 CSV, holding the `on` column and
@@ -604,7 +605,7 @@ merge_norms <- function(lexicon, norms, on = "word", columns = NULL) {
     table <- as.data.frame(read_csv_utf8(path), stringsAsFactors = FALSE)
     lex <- merge_norms(lex, table, on = on, columns = cols)
     # merge_norms() has checked that the key column exists.
-    nf <- .nfc_count(.lower_invariant(.trim_invariant(table[[on]])))
+    nf <- .nfc_count(.lower_invariant(.trim_invariant(.plain_text(table[[on]]))))
     changed <- changed + nf$changed
     collapsed <- collapsed + nf$collapsed
     added <- setdiff(names(lex), before)
@@ -907,8 +908,9 @@ load_items <- function(path, required_fields) {
 #' @param lexicon A lexicon data frame.
 #' @param filters A named list mapping columns to filters. A numeric vector of two
 #'   values is an inclusive range, `c(min, max)`, and any other vector a set of
-#'   permitted values, compared as text. To permit exactly two numbers, write them as
-#'   text, as in `c("1", "3")`.
+#'   permitted values. A set of numbers is compared with a numeric column as numbers,
+#'   and any other set as text, with a number written in full, `100000` and not `1e+05`.
+#'   To permit exactly two numbers, write them as text, as in `c("1", "3")`.
 #' @return The filtered lexicon, with row names dropped. A row missing the filtered
 #'   column is dropped under either kind of filter, and a range with a reversed or
 #'   non-finite bound is an error rather than an empty pool. So is a range on a column
@@ -941,7 +943,13 @@ build_pool <- function(lexicon, filters = NULL) {
         }
         df <- df[!is.na(df[[col]]) & df[[col]] >= rng[1] & df[[col]] <= rng[2], , drop = FALSE]
       } else {
-        df <- df[!is.na(df[[col]]) & as.character(df[[col]]) %in% as.character(rng), , drop = FALSE]
+        cells <- df[[col]]
+        kept <- if (is.numeric(cells) && is.numeric(rng)) {
+          cells %in% rng
+        } else {
+          .plain_text(cells) %in% .plain_text(filters[[col]])
+        }
+        df <- df[!is.na(cells) & kept, , drop = FALSE]
       }
     }
   }

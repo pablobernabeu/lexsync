@@ -304,7 +304,7 @@ DATASHEET_VERSION <- "1.2"
     if (length(a) != 2L) { a <- sort(a); b <- sort(b) }
     return(isTRUE(all(a == b)))
   }
-  identical(sort(as.character(a), method = "radix"), sort(as.character(b), method = "radix"))
+  identical(sort(.plain_text(a), method = "radix"), sort(.plain_text(b), method = "radix"))
 }
 
 # The role of a realised-control row, as a function of (condition, reference,

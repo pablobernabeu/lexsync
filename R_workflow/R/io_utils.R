@@ -323,8 +323,9 @@
 # for every double. The layout is fixed from 1e-3 and scientific below, a whole number
 # has no point and a negative zero no sign. A missing value is NA. Must stay identical
 # to _readr_cell in python_workflow/src/lexsync/io_utils.py, below the 1e15 from which
-# .check_csv_writable() refuses a value.
-.csv_number <- function(v) {
+# .check_csv_writable() refuses a value. With `fixed`, a small number is in fixed
+# notation too (see .plain_text()).
+.csv_number <- function(v, fixed = FALSE) {
   out <- rep(NA_character_, length(v))
   out[which(v == 0)] <- "0"
   out[which(is.infinite(v))] <- "Inf"
@@ -338,7 +339,7 @@
     point <- function(at) {
       paste0(substr(d, 1L, at), ifelse(n > at, paste0(".", substring(d, at + 1L)), ""))
     }
-    text <- ifelse(x < 1e-3, paste0(point(1L), "e", e),
+    text <- ifelse(x < 1e-3 & !fixed, paste0(point(1L), "e", e),
                    ifelse(e < 0L, paste0("0.", strrep("0", pmax(-e - 1L, 0L)), d),
                           paste0(point(e + 1L), strrep("0", pmax(e + 1L - n, 0L)))))
     out[rest] <- text[match(abs(v[rest]), x)]
@@ -353,6 +354,17 @@
   if (is.object(x) || !is.numeric(x)) return(as.character(x))
   if (is.double(x)) return(.csv_number(x))
   ifelse(is.na(x), NA_character_, sprintf("%d", x))
+}
+
+# The text a cell, a filter value or a join key is compared by, NA for a missing one. A
+# number is the shortest decimal that reads back as it, in fixed notation and with no
+# point when it is whole, as it stands in most files: 100000 and 0.00001, where
+# as.character() gives 1e+05 and 1e-05. Anything else is as as.character() gives it.
+# Must stay identical to _plain_text in python_workflow/src/lexsync/querying.py.
+.plain_text <- function(x) {
+  if (is.list(x)) return(as.character(unlist(lapply(x, .plain_text), use.names = FALSE)))
+  if (is.object(x) || !is.numeric(x)) return(as.character(x))
+  .csv_number(as.numeric(x), fixed = TRUE)
 }
 
 #' Type one column by the rule both engines share

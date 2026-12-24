@@ -53,9 +53,10 @@ below says what such forms do to a selection and how to screen them out.
 `build_pool` narrows that lexicon to the candidates a design will consider. A two-element numeric
 range is read as an inclusive `[min, max]` band, and a range on a column that holds text is an error.
 Anything else, `[true, false]` included, is read as a set of allowed values. A set of numbers is
-compared with a numeric column as numbers. Any other set is compared as text, the cells and the
-values written as the R engine writes them, so `true` matches TRUE in a logical column and never 1
-in a 0/1 column. Rows missing a value in a filtered column are dropped.
+compared with a numeric column as numbers. Any other set is compared as text, with a number written
+in full, so `['100000', '300000']` permits those two numbers and not the range between them. `true`
+matches TRUE in a logical column and never 1 in a 0/1 column. Rows missing a value in a filtered
+column are dropped.
 
 `build_pool` silently skips a filter naming a column the lexicon does not have. A design's filters
 are therefore checked first. `run_pipeline` raises an error on a `pool_filters` key that names

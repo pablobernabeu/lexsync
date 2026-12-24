@@ -157,6 +157,23 @@ def test_merge_norms_rejects_an_absent_column_or_key():
         merge_norms(lex, pd.DataFrame({"w": ["cat"], "conc": [1.0]}))
 
 
+# Pins the same contract as "merge_norms joins a numeric key of either type" in
+# test-dimensions.R. One empty key made the column float, so its keys were '1.0' and
+# '2.0' here, and no word of a lexicon with the keys 1 and 2 had a norm.
+def test_merge_norms_joins_a_numeric_key_of_either_type(tmp_path):
+    path = tmp_path / "norms.csv"
+    path.write_text("lemma_id,aoa\n1,3.1\n2,4.2\n,5.0\n100000,2.5\n0.5,6.1\n",
+                    encoding="utf-8")
+
+    def joined(ids):
+        out = merge_norms(pd.DataFrame({"lemma_id": ids}), str(path), on="lemma_id")
+        return [None if v != v else v for v in out["aoa"]]
+
+    assert joined([1, 2, 100000]) == [3.1, 4.2, 2.5]
+    assert joined([1.0, 100000.0, 0.5, None]) == [3.1, 2.5, 6.1, None]
+    assert joined(["1", "100000", "0.5"]) == [3.1, 2.5, 6.1]
+
+
 def test_merge_norms_keeps_the_first_of_a_duplicated_norm_key():
     out = merge_norms(pd.DataFrame({"word": ["cat"]}),
                       pd.DataFrame({"word": ["cat", "CAT"], "conc": [1.0, 9.0]}))

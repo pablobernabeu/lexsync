@@ -22,6 +22,12 @@
   out with 17 digits, such as 0.053900000000000003 for 0.0539. A mask sized from
   a numeric field now has as many marks as the number has characters in the CSV
   file, where 100000 counted as the five characters of `1e+05`.
+* `build_pool()` keeps the rows of a round number that a filter permits. The cell
+  100000 was compared as `1e+05`, so neither `100000` nor `"100000"` matched it.
+  A set given as text now matches a small number written in full, such as
+  `"0.00001"`.
+* `merge_norms()` joins on a key such as 100000 when one table holds integers and
+  the other decimals. The two were compared as `100000` and `1e+05`.
 * The last row of a CSV file that has no line break after it is kept when it has
   fewer cells than the header. It was dropped, with no message.
 

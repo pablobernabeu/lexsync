@@ -45,7 +45,7 @@ from .io_utils import _fmt_dp, _fmt_g, _is_continuous, _round_dp, sha256_file
 # record the values the selection used.
 from .matching import PAIRWISE_CAP, TIE_SALT, _resolve_tie_break
 from .paradigms import resolve_events
-from .querying import _filter_values, _is_number
+from .querying import _filter_values, _is_number, _plain_text
 
 # The versions, the response windows and the response mapping come from the module that
 # writes the experiments, so the record counts the versions the participants are given
@@ -405,7 +405,7 @@ def _same_window(a, b) -> bool:
     if all(_is_number(v) for v in a + b):
         a, b = [float(v) for v in a], [float(v) for v in b]
         return a == b if len(a) == 2 else sorted(a) == sorted(b)
-    return sorted(str(v) for v in a) == sorted(str(v) for v in b)
+    return sorted(str(_plain_text(v)) for v in a) == sorted(str(_plain_text(v)) for v in b)
 
 
 def _comparison_roles(design: dict, controlled):

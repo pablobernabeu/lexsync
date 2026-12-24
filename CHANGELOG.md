@@ -28,6 +28,14 @@ no function signature changes.
   moved the later cells of its row one column along, so an experiment could
   present a target cut in two, and an open quotation mark took the rest of the
   file into one cell. Python refused the file without naming it.
+- A filter that permits a round number keeps its rows in R, where the cell
+  100000 was compared as `1e+05` and matched neither `100000` nor `'100000'`. A
+  set given as text now matches a small number written in full, such as
+  `'0.00001'`, in both engines.
+- `merge_norms` joins on a whole-number key when a key in the norm table is
+  empty. The Python engine then held the column as floats, compared `1.0` with
+  `1` and left every word without a norm. In R, a key such as 100000 did not
+  join when one table held integers and the other decimals.
 - The Python `build_pool` takes a range from NumPy integers, a NumPy array or a
   pandas column, as in `{'length': np.array([4, 6])}`. It compared NumPy bounds
   as two permitted values and an array as one, so the pool came back with too few

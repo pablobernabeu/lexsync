@@ -11,8 +11,9 @@ build_pool(lexicon, filters = NULL)
 
 \item{filters}{A named list mapping columns to filters. A numeric vector of two
 values is an inclusive range, \code{c(min, max)}, and any other vector a set of
-permitted values, compared as text. To permit exactly two numbers, write them as
-text, as in \code{c("1", "3")}.}
+permitted values. A set of numbers is compared with a numeric column as numbers,
+and any other set as text, with a number written in full, \code{100000} and not \code{1e+05}.
+To permit exactly two numbers, write them as text, as in \code{c("1", "3")}.}
 }
 \value{
 The filtered lexicon, with row names dropped. A row missing the filtered

@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 import yaml
 
+from lexsync.io_utils import read_csv_utf8
 from lexsync.querying import (
     add_neighbourhood,
     build_pool,
@@ -493,8 +494,30 @@ def test_a_float_column_filters_on_whole_values(schema, tmp_path):
     lex = _coded_lexicon(schema, tmp_path)
     assert _n_selected(lex, "{n_morph: [1, 2, 3]}") == 39
     assert _n_selected(lex, "{n_morph: [1.0, 2.0, 3.0]}") == 39
-    # Beside text, a number is text too, written as the R engine writes it.
+    # Beside text, a number is text too, written without a decimal point.
     assert _n_selected(lex, "{n_morph: [1, a]}") == 13
+
+
+# Pins the same contract as "a set filter finds a round number" in the R engine's
+# test-querying.R. That engine compared the cell 100000 as '1e+05', and this one a
+# number under 0.0001 as '1e-05', so a filter that permitted it kept no row.
+def test_a_set_filter_finds_a_round_number(tmp_path):
+    path = tmp_path / "round.csv"
+    path.write_text("word,size\naa,100000\nbb,300000\ncc,7\ndd,0.00001\nee,0.5\nff,\n",
+                    encoding="utf-8")
+    lex = read_csv_utf8(str(path))
+
+    def kept(text):
+        return build_pool(lex, yaml.safe_load(text))["word"].tolist()
+
+    assert kept("{size: [100000]}") == ["aa"]
+    assert kept("{size: 100000}") == ["aa"]
+    assert kept("{size: [100000, 300000, 7]}") == ["aa", "bb", "cc"]
+    # Two numbers are a range, so a set of two is written as text, as the file has them.
+    assert kept("{size: ['100000', '300000']}") == ["aa", "bb"]
+    assert kept("{size: ['0.00001', '0.5']}") == ["dd", "ee"]
+    assert kept("{size: [100000, x]}") == ["aa"]
+    assert kept("{size: [0.00001, 0.5, x]}") == ["dd", "ee"]
 
 
 # Pins the same contract as "a boolean filter on a logical column" in the R engine's

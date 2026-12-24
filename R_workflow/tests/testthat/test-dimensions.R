@@ -172,6 +172,20 @@ test_that("merge_norms preserves the lexicon's row order", {
   expect_identical(rownames(out), as.character(1:4))
 })
 
+# Pins the same contract as test_merge_norms_joins_a_numeric_key_of_either_type in the
+# Python engine's test_dimensions.py. One empty key made that engine hold the column as
+# floats and compare '1.0' with '1'. This one compared the double 100000, as
+# as.character() writes it, '1e+05', with the integer '100000'.
+test_that("merge_norms joins a numeric key of either type", {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path), add = TRUE)
+  writeLines(c("lemma_id,aoa", "1,3.1", "2,4.2", ",5.0", "100000,2.5", "0.5,6.1"), path)
+  joined <- function(id) merge_norms(data.frame(lemma_id = id), path, on = "lemma_id")$aoa
+  expect_identical(joined(c(1L, 2L, 100000L, NA)), c(3.1, 4.2, 2.5, NA))
+  expect_identical(joined(c(1, 100000, 0.5, NA)), c(3.1, 2.5, 6.1, NA))
+  expect_identical(joined(c("1", "100000", "0.5")), c(3.1, 2.5, 6.1))
+})
+
 test_that("merge_norms does not join on a missing key", {
   lex <- data.frame(word = c("cat", NA), stringsAsFactors = FALSE)
   norms <- data.frame(word = c("cat", NA), conc = c(1, 2), stringsAsFactors = FALSE)

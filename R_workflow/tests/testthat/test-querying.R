@@ -484,7 +484,7 @@ test_that("a 0/1 norm with blanks filters categorically", {
   expect_identical(n_selected(lex, "{animate: 1}"), 16L)
   expect_identical(n_selected(lex, "{animate: 0}"), 20L)
   expect_identical(n_selected(lex, "{animate: [1]}"), 16L)
-  # A quoted code is text, compared with the cell as as.character() writes it: '1'.
+  # A quoted code is text, compared with the cell's text, which is '1'.
   expect_identical(n_selected(lex, "{animate: '1'}"), 16L)
 })
 
@@ -494,8 +494,30 @@ test_that("a float column filters on whole values", {
   lex <- coded_lexicon()
   expect_identical(n_selected(lex, "{n_morph: [1, 2, 3]}"), 39L)
   expect_identical(n_selected(lex, "{n_morph: [1.0, 2.0, 3.0]}"), 39L)
-  # Beside text, a number is text too, written as as.character() writes it.
+  # Beside text, a number is text too, written without a decimal point.
   expect_identical(n_selected(lex, "{n_morph: [1, a]}"), 13L)
+})
+
+# Pins the same contract as test_a_set_filter_finds_a_round_number in the Python engine's
+# test_querying.py. The cell 100000 was compared as as.character() writes it, '1e+05',
+# so a filter that permitted 100000 kept no row, without a word.
+test_that("a set filter finds a round number", {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path), add = TRUE)
+  writeLines(c("word,size", "aa,100000", "bb,300000", "cc,7", "dd,0.00001", "ee,0.5", "ff,"), path)
+  lex <- as.data.frame(read_csv_utf8(path))
+  kept <- function(text) build_pool(lex, yaml::yaml.load(text))$word
+  expect_identical(kept("{size: [100000]}"), "aa")
+  expect_identical(kept("{size: 100000}"), "aa")
+  expect_identical(kept("{size: [100000, 300000, 7]}"), c("aa", "bb", "cc"))
+  # Two numbers are a range, so a set of two is written as text, as the file has them.
+  expect_identical(kept("{size: ['100000', '300000']}"), c("aa", "bb"))
+  expect_identical(kept("{size: ['0.00001', '0.5']}"), c("dd", "ee"))
+  expect_identical(kept("{size: [100000, x]}"), "aa")
+  expect_identical(kept("{size: [0.00001, 0.5, x]}"), c("dd", "ee"))
+  # A column of whole numbers that R holds as integers.
+  lex$size <- as.integer(lex$size)
+  expect_identical(kept("{size: ['100000', '300000']}"), c("aa", "bb"))
 })
 
 # Pins the same contract as test_a_boolean_filter_on_a_logical_column in the Python
