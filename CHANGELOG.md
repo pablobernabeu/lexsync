@@ -104,6 +104,9 @@ no function signature changes.
   the trials whose feedback has no answer to compare the key with, which are
   still called incorrect. The jsPsych page no longer calls the space bar
   correct on such a trial.
+- A feedback text given as `''` shows nothing on the jsPsych page, as in
+  PsychoPy and OpenSesame. The page showed 'Correct', 'Incorrect' or 'Too slow'
+  in its place, so feedback meant only to report a timeout judged every key.
 - A `question` or `region_by_region` event whose `content` is literal text, such
   as `content: 'Did it make sense?'`, shows that text on every trial in all three
   experiments. Both engines dropped it, so the jsPsych page showed an empty

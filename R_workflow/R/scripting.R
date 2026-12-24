@@ -2592,8 +2592,8 @@ export_jspsych <- function(stimuli, design, schema, outdir, base = NULL) {
 
 # A trial's own answer, trimmed, or NA when it names none. trimws() removes the
 # characters _answer_given in scripting.py strips.
-.answer_given <- function(x) {
-  s <- trimws(.answer_text(x))
+.answer_given <- function(x, column = "answer") {
+  s <- trimws(.answer_text(x, column))
   s[!is.na(s) & !nzchar(s)] <- NA_character_
   s
 }
@@ -2693,7 +2693,9 @@ export_jspsych <- function(stimuli, design, schema, outdir, base = NULL) {
       block <- if ("block" %in% names(stimuli)) as.character(stimuli[["block"]]) else "main"
       shown <- rep_len(block %in% as.character(unlist(ev[["blocks"]])), nrow(stimuli))
     }
-    if (column %in% names(stimuli)) shown <- shown & is.na(.answer_given(stimuli[[column]]))
+    if (column %in% names(stimuli)) {
+      shown <- shown & is.na(.answer_given(stimuli[[column]], column))
+    }
     n <- sum(shown)
     if (n > 0L) {
       notes <- c(notes, sprintf(paste("lexsync: event %d is a feedback event, and %d of its",

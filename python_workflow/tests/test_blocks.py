@@ -254,6 +254,18 @@ def test_the_jspsych_export_carries_the_filter_and_the_break(schema, tmp_path):
     assert "{{" not in html
 
 
+def test_the_page_shows_a_feedback_text_as_the_design_gives_it(schema, tmp_path):
+    """The page fell back on lexsync's own text for an empty one, so feedback that only
+    reports a timeout still said 'Incorrect'. test-blocks.R asserts the same, and
+    test_jspsych_export.py runs the page."""
+    d = _feedback_design()
+    d["events"][-1].update(correct="", incorrect="")
+    out = export_jspsych(_main(), d, schema, str(tmp_path), "fb")
+    html = open(out, encoding="utf-8").read()
+    assert '"correct":"","incorrect":"","no_response":"Too slow"' in html
+    assert re.search(r"ev\.(no_response|correct|incorrect) *\|\|", html) is None
+
+
 def test_a_missing_value_drops_the_key_rather_than_emitting_nan():
     """The regression that made the two engines' generated experiments differ.
 
@@ -376,4 +388,5 @@ def test_trials_without_an_answer_are_noted_for_the_feedback_they_get():
     assert _feedback_notes(stim, _named_answer(blocks="practice")) == [note % (1, "key")]
     assert _feedback_notes(stim, _named_answer()) == [note % (7, "key")]
     # Nothing to note when the two verdicts read alike, as in feedback for timeouts only.
-    assert _feedback_notes(stim, _named_answer(correct=" ", incorrect=" ")) == []
+    for text in ("", " "):
+        assert _feedback_notes(stim, _named_answer(correct=text, incorrect=text)) == []

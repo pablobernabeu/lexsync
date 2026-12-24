@@ -264,6 +264,20 @@ test_that("the jsPsych export carries the filter and the break", {
   expect_false(grepl("{{", html, fixed = TRUE))
 })
 
+test_that("the page shows a feedback text as the design gives it", {
+  # The page fell back on lexsync's own text for an empty one, so feedback that only
+  # reports a timeout still said 'Incorrect'. test_blocks.py asserts the same, and
+  # test_jspsych_export.py runs the page.
+  events <- blk_feedback_events()
+  events[[3]] <- c(events[[3]], list(correct = "", incorrect = ""))
+  out <- tempfile("js"); dir.create(out)
+  path <- export_jspsych(blk_main(), list(name = "f", language = "english", events = events),
+                         blk_schema(), out, "fb")
+  html <- paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  expect_true(grepl('"correct":"","incorrect":"","no_response":"Too slow"', html, fixed = TRUE))
+  expect_false(grepl("ev\\.(no_response|correct|incorrect) *\\|\\|", html))
+})
+
 test_that("a missing value drops the key rather than emitting NaN", {
   # The regression that made the two engines' generated experiments differ. A design
   # whose practice items carry an `answer` but whose main items do not leaves the main
@@ -365,5 +379,7 @@ test_that("trials without an answer are noted for the feedback they get", {
   expect_identical(notes(stim, blk_named_answer(blocks = "practice")), note(1L, "key"))
   expect_identical(notes(stim, blk_named_answer()), note(7L, "key"))
   # Nothing to note when the two verdicts read alike, as in feedback for timeouts only.
-  expect_length(notes(stim, blk_named_answer(correct = " ", incorrect = " ")), 0L)
+  for (text in c("", " ")) {
+    expect_length(notes(stim, blk_named_answer(correct = text, incorrect = text)), 0L)
+  }
 })
