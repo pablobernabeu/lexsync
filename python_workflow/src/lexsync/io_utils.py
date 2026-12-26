@@ -17,6 +17,18 @@ import numpy as np
 import pandas as pd
 import yaml
 
+
+def _or_default(value, default):
+    """``value``, or ``default`` when it is None: R's `%||%`.
+
+    A design or schema key that has a default is read as ``_or_default(x.get(key), default)``,
+    never as ``x.get(key, default)``, whose default covers a missing key only. YAML reads a
+    key with nothing after it as null, which the R engine reads as a key left out.
+    ``x.get(key) or default`` is a third rule, since it also replaces 0, False and ''.
+    """
+    return default if value is None else value
+
+
 # ---- One CSV reading rule, shared by both engines ----------------------------
 #
 # pandas and readr each guess a column's type by their own heuristics, and the two
@@ -102,6 +114,41 @@ def _type_column(cells) -> pd.Series:
     return pd.Series([np.nan if v is None else v for v in cells], dtype=object)
 
 
+def _refuse_misread_row(path, delim, unclosed) -> None:
+    """Refuse a file with a row that cannot be split into the header's columns: one with
+    more cells than the header, or, with ``unclosed``, one with a quotation mark that is
+    never closed, which is the last row the file can be split into.
+
+    pandas refuses such a file too, but its error names neither the file nor, after an
+    empty line, the row. The rows are counted with the header and without empty lines.
+    Must stay identical to .refuse_misread_row in R_workflow/R/io_utils.R.
+    """
+    options = {"delimiter": "\t", "quoting": csv.QUOTE_NONE} if delim == "\t" else {}
+    # An unclosed quotation mark makes the rest of the file one cell, which can pass the
+    # csv module's limit of 131,072 characters. The limit is global, so it is put back.
+    limit = csv.field_size_limit(2 ** 31 - 1)
+    try:
+        with open(path, encoding="utf-8-sig", errors="replace", newline="") as handle:
+            rows = list(csv.reader(handle, **options))
+    finally:
+        csv.field_size_limit(limit)
+    if unclosed:
+        rows[-1] = [""]
+    # A line that is empty or holds nothing but white space is no row, to either reader.
+    counts = [len(row) for row in rows
+              if len(row) > 1 or row == [""] or "".join(row).strip(_CSV_WS)]
+    where = "lexsync: row %d of '%s', counting the header, has"
+    if unclosed:
+        raise ValueError((where + " a quotation mark that is never closed.")
+                         % (len(counts), path)) from None
+    for row, cells in enumerate(counts, 1):
+        if cells > counts[0]:
+            raise ValueError((where + " %d cells, but the header has %d.%s") % (
+                row, path, cells, counts[0], "" if delim == "\t" else
+                " Put a cell that holds a comma in quotation marks, and double any "
+                "quotation mark inside it.")) from None
+
+
 def read_csv_utf8(path: str, as_character=None, delim: str = ",") -> pd.DataFrame:
     """Read a UTF-8 CSV file by the rule both engines share.
 
@@ -112,6 +159,11 @@ def read_csv_utf8(path: str, as_character=None, delim: str = ",") -> pd.DataFram
     _type_column), and a column named there stays text. A name in ``as_character`` that
     the header does not carry is ignored, and ``as_character=True`` keeps every column
     as text. A UTF-8 byte-order mark is ignored.
+
+    A row with more cells than the header is refused, as is a quotation mark that is
+    never closed, since the cells after it could not be told from one another. The error
+    names the file and the row. A comma inside a cell needs quotation marks round the
+    cell. The cells that a short row lacks are missing.
 
     ``delim`` is "," or a tab. A tab-separated file is read with no quoting, as
     tab-separated corpora such as SUBTLEX-US and Lexique are written: a quotation mark
@@ -134,6 +186,9 @@ def read_csv_utf8(path: str, as_character=None, delim: str = ",") -> pd.DataFram
     except pd.errors.EmptyDataError:
         # readr reads an empty file as a frame of no columns, and so does this engine.
         return pd.DataFrame()
+    except pd.errors.ParserError as exc:
+        _refuse_misread_row(path, delim, unclosed="EOF inside string" in str(exc))
+        raise
     names = _csv_names(raw.iloc[0].tolist(), path)
     every = as_character is True
     text = set() if every else set(as_character or [])
@@ -207,10 +262,12 @@ def _readr_cell(v):
 
     pandas and readr agree on almost every value, and each of the three places they do
     not would silently break the package's central claim that the two engines write
-    identical artefacts.
+    identical artefacts. Must stay identical to .csv_number in R_workflow/R/io_utils.R,
+    which writes a double's digits itself: readr's formatter gives up on about 0.3% of
+    decimals and prints 17 digits for them, 0.053900000000000003 for 0.0539.
 
-    A whole-number double. readr writes the shortest representation that round-trips,
-    so 1.0 becomes "1"; pandas writes repr(), which keeps the ".0".
+    A whole-number double. The R engine writes the shortest representation that
+    round-trips, so 1.0 becomes "1"; pandas writes repr(), which keeps the ".0".
 
     A boolean. readr writes TRUE and FALSE; Python writes True and False. R's spelling
     wins because readr offers no way to change it, whereas this writer does, and
@@ -336,6 +393,11 @@ def _exact_mean(x):
     vals = [float(v) for v in x]
     if not vals:
         return float("nan")
+    # The mean of a constant is the constant. The sum over n can miss it by one unit in
+    # the last place, as (0.1 + 0.1 + 0.1) / 3 does, and the variance is then not zero.
+    # Adding 0 turns a negative zero into zero, as the sum does.
+    if all(v == vals[0] for v in vals):
+        return vals[0] + 0.0
     return _exact_sum(vals) / len(vals)
 
 
@@ -544,7 +606,7 @@ def _is_continuous(design: dict) -> bool:
     word/pseudoword frame into the selector. Must stay identical to .is_continuous
     in R_workflow/R/io_utils.R.
     """
-    src = ((design or {}).get("items") or {}).get("source", "corpus")
+    src = _or_default(((design or {}).get("items") or {}).get("source"), "corpus")
     if design.get("continuous") and src == "generate":
         raise ValueError(
             "lexsync: a 'continuous' block cannot be combined with items.source 'generate'.")
@@ -650,6 +712,9 @@ def read_config(path: str) -> dict:
     lists them among its booleans, and the R engine's read_config passes
     yaml::read_yaml() handlers that do the same. The other boolean spellings
     (``yes``, ``no``, ``true``, ``false``, ``on`` and ``off``) are booleans in both.
+
+    A decimal with a sign and no digit before its point, such as ``-.5``, is a number,
+    as it is to the R engine. PyYAML reads ``.5`` as one and ``-.5`` as text.
     """
     if not os.path.exists(path):
         raise FileNotFoundError(f"lexsync: configuration not found: '{path}'")
@@ -671,6 +736,10 @@ def read_config(path: str) -> dict:
                         "may appear once." % (key, path))
                 seen.add(key)
             return super().construct_mapping(node, deep)
+
+    # Added to this subclass, which copies the resolvers, so yaml.SafeLoader keeps its own.
+    _RefuseDuplicateKeys.add_implicit_resolver(
+        "tag:yaml.org,2002:float", re.compile(r"^[-+]\.[0-9]+(?:[eE][-+][0-9]+)?$"), list("-+"))
 
     with open(path, encoding="utf-8") as handle:
         return yaml.load(handle, Loader=_RefuseDuplicateKeys)

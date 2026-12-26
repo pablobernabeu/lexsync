@@ -1,0 +1,9 @@
+lexsync_row,block,condition,target,answer,key
+1,practice,pseudoword,plove,right,right
+2,practice,word,table,left,left
+3,main,word,river,left,
+4,main,pseudoword,glope,right,
+5,filler,word,bridge,left,1
+6,filler,pseudoword,snade,right,1
+7,main,pseudoword,trosk,right,
+8,main,word,garden,left,

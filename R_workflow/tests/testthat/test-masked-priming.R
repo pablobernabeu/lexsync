@@ -168,6 +168,17 @@ test_that("a_mask_needs_the_fields_it_is_sized_from", {
                fixed = TRUE)
 })
 
+test_that("a_mask_is_as_long_as_the_number_it_is_sized_from", {
+  # A numeric field is shown as the CSV writes it. as.character() gives 100000 as 1e+05,
+  # so the mask had five marks where the Python engine's had six.
+  # test_masked_priming.py pins the same masks.
+  mask <- list(list(type = "mask", text = "#", length_of = list("target")))
+  sized <- function(x) .sized_masks(mask, data.frame(target = x))[[1]][["text"]]
+  expect_identical(sized(c(100000, 12, NA)), "######")
+  expect_identical(sized(c(100000L, 12L)), "######")
+  expect_identical(sized(c(0.5, 0.0539)), "######")
+})
+
 # ---- The reproductions -----------------------------------------------------------------
 
 test_that("the_reproductions_run_as_lexical_decisions", {

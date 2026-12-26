@@ -1,5 +1,5 @@
 {
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "design": {
     "name": "en_lexdec",
     "language": "english",
@@ -207,7 +207,7 @@
     },
     {
       "file": "output/experiments/en_lexdec_english_psychopy.py",
-      "sha256": "5b96f27e684b04426a1d69479227b514f7f2a96f9207b795364f48d1bea838a4"
+      "sha256": "7949ad3c49ddf1e4cdc15c57fffcf15737349b64629ad7a4bae6522f2eabf7f2"
     },
     {
       "file": "output/experiments/en_lexdec_english.osexp",
@@ -215,7 +215,7 @@
     },
     {
       "file": "output/experiments/en_lexdec_english.html",
-      "sha256": "24604d6b58bc5712911ef29bf6365b0a15e7a645c6c48dbae28930063fd1798d"
+      "sha256": "93bbb8c32c097c724c7179cabb8bb22220aa23e6b123badcdd14023cbc9f03d3"
     },
     {
       "file": "output/experiments/en_lexdec_english_psychopy.csv",

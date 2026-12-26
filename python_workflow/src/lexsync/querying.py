@@ -6,9 +6,11 @@ from __future__ import annotations
 
 import hashlib
 import math
+import numbers
 import os
 import re
 import unicodedata
+from decimal import Decimal
 
 import numpy as np
 import pandas as pd
@@ -16,7 +18,15 @@ from rapidfuzz import process
 from rapidfuzz.distance import Levenshtein
 
 from .design import _key_name
-from .io_utils import _NUMERIC_CELL, _fmt_g, _round_dp, clean_field, read_csv_utf8, sha256_file
+from .io_utils import (
+    _INTEGER_CELL,
+    _NUMERIC_CELL,
+    _fmt_g,
+    _round_dp,
+    clean_field,
+    read_csv_utf8,
+    sha256_file,
+)
 
 # The syllable estimate counts maximal runs of Latin vowel letters. A word is first
 # decomposed (NFD) and stripped of its combining marks, so every accented vowel counts
@@ -166,6 +176,33 @@ def _require_numbers(col: pd.Series, name: str) -> None:
         raise ValueError(
             "lexsync: lexicon column '%s' must hold plain decimal numbers, but it holds "
             "'%s'." % (name, bad))
+
+
+def _require_number_cells(col: pd.Series, name: str, numbers_as_text: bool = False) -> None:
+    """Refuse a text column where numbers are needed: under a range, as a matched
+    dimension, as the predictor or a control of a continuous design and in list
+    balancing.
+
+    One cell such as "n/a" leaves a column text under the shared CSV rule. The R engine
+    then compares and sorts its numbers as text, so "10.4" lies between "1" and "5", and
+    this engine sorts them in the same way. The cell named is the first that is not a
+    plain decimal number, or the first of all when every cell is one. With
+    ``numbers_as_text``, a column whose every cell is one passes: list balancing reads the
+    numbers of the selected items, and the cell that made the column text may belong to
+    another. Blanks around such a number do not count. A missing cell is not text. Mirrors
+    .require_number_cells in
+    R_workflow/R/querying.R.
+    """
+    if pd.api.types.is_numeric_dtype(col):
+        return
+    texts = [v for v in col if isinstance(v, str)]
+    held = [v for v in texts
+            if not _NUMERIC_CELL.fullmatch(v.strip(" \t\r\n") if numbers_as_text else v)]
+    if held or (texts and not numbers_as_text):
+        raise ValueError(
+            "lexsync: column '%s' is needed as numbers, but it holds the text '%s'. Write "
+            "every value as a plain number and leave a missing one empty."
+            % (name, (held + texts)[0]))
 
 
 def _check_zipf_range(values) -> None:
@@ -443,9 +480,11 @@ def add_bigram_frequency(df: pd.DataFrame, reference=None) -> pd.DataFrame:
     its adjacent letter bigrams of the bigram's probability among the words of
     ``reference`` (its count divided by the total bigram count), rounded to nine places,
     and 0 for a word shorter than two characters. ``reference`` defaults to the words of
-    ``df``. Pass the full lexicon's words instead. It is computed from integer counts.
+    ``df``. Pass the full lexicon's words instead. It is computed from integer counts. A
+    missing word has no value, and a missing reference word is ignored.
     """
-    ref = [str(w) for w in (reference if reference is not None else df["word"].tolist())]
+    ref = [str(w) for w in (reference if reference is not None else df["word"].tolist())
+           if not pd.isna(w)]
     counts: dict[str, int] = {}
     total = 0
     for w in ref:
@@ -455,6 +494,8 @@ def add_bigram_frequency(df: pd.DataFrame, reference=None) -> pd.DataFrame:
     total = total or 1
 
     def bf(w):
+        if pd.isna(w):
+            return float("nan")
         w = str(w)
         bgs = [w[i:i + 2] for i in range(len(w) - 1)]
         if not bgs:
@@ -470,11 +511,31 @@ def _norm_key(x) -> pd.Series:
     """The join key, normalised identically on both sides and in both engines.
 
     Trimmed, case-folded and normalised to NFC, which is what ``load_lexicon`` does
-    to ``word``. A missing value stays missing rather than becoming the literal
-    string ``"nan"`` that ``astype(str)`` would produce and then happily join on.
+    to ``word``. A numeric key is its plain text, '1' whether the column holds integers
+    or, for want of one key, floats (see _plain_text). A missing value stays missing
+    rather than becoming the literal string ``"nan"`` that ``astype(str)`` would produce
+    and then happily join on.
     """
-    values = [None if v is None or v != v else _nfc(str(v).strip().lower()) for v in x]
+    values = [None if t is None else _nfc(t.strip().lower()) for t in map(_plain_text, x)]
     return pd.Series(values, index=getattr(x, "index", None), dtype="object")
+
+
+def _first_rows(own, key) -> list:
+    """The position in ``key`` of the first value equal to each value of ``own``, or -1
+    where there is none. A missing value (None) equals nothing. R's match()."""
+    rows: dict = {}
+    for i, k in enumerate(key):
+        if k is not None:
+            rows.setdefault(k, i)
+    return [rows.get(k, -1) for k in own]
+
+
+def _key_kind(col: pd.Series) -> str:
+    """Whether a key column holds whole numbers, other numbers or anything else. R has one
+    kind of number."""
+    if pd.api.types.is_bool_dtype(col) or not pd.api.types.is_numeric_dtype(col):
+        return "text"
+    return "whole" if pd.api.types.is_integer_dtype(col) else "number"
 
 
 def merge_norms(lexicon: pd.DataFrame, norms, on: str = "word", columns=None) -> pd.DataFrame:
@@ -496,9 +557,12 @@ def merge_norms(lexicon: pd.DataFrame, norms, on: str = "word", columns=None) ->
     The key is trimmed, case-folded and normalised to NFC on both sides, so a
     lexicon holding ``Dog`` matches a norm row for ``dog``. The lexicon's own spelling
     is preserved rather than folded in place: ``word`` is the byte-order tie-break
-    behind every selection, so the join must not rewrite it. A norm row with a missing
-    key is dropped, a key listed twice takes its first row, and a word the table lacks
-    gets NaN.
+    behind every selection, so the join must not rewrite it. A numeric key is compared as
+    ``build_pool`` compares the numbers of a set, so 1 joins 1.0 and ``0.1 + 0.2`` joins
+    0.3, and integers are compared exactly at any length unless the other table's column
+    holds floats. A key that is text in one table and a number in the other joins on the
+    number the text writes. A norm row with a missing key is dropped, a key listed twice takes its first
+    row, and a word the table lacks gets NaN.
     """
     n = norms if isinstance(norms, pd.DataFrame) else read_csv_utf8(norms)
     if on not in lexicon.columns:
@@ -522,13 +586,21 @@ def merge_norms(lexicon: pd.DataFrame, norms, on: str = "word", columns=None) ->
             "lexsync: norm column(s) %s already exist on the lexicon. Rename them "
             "in the norm table, or name the ones you want in `columns`."
             % ", ".join("'%s'" % c for c in clash))
-    key = _norm_key(n[on])
-    keep = (key.notna() & ~key.duplicated()).to_numpy()
-    add = n.loc[keep, cols].copy()
-    add.index = pd.Index(key.to_numpy()[keep], dtype="object")
-    # reindex on a de-duplicated index is a left join: a label that is absent
-    # (including a missing lexicon key) yields NaN, exactly as R's match() gives NA.
-    joined = add.reindex(_norm_key(lexicon[on]).to_numpy())
+    own, key = _norm_key(lexicon[on]), _norm_key(n[on])
+    at = _first_rows(own, key)
+    # Where one table holds the key as text and the other as a number, a text such as
+    # '1e-05' or '2.0', the plain text of no number, still joins the number it writes. An
+    # integer past 2^53 joins the float nearest it, and beside text it is told apart from
+    # its neighbours.
+    kinds = {_key_kind(lexicon[on]), _key_kind(n[on])}
+    if len(kinds) > 1:
+        exact = "number" not in kinds
+        by_number = _first_rows([_number_text(k, exact) for k in own],
+                                [_number_text(k, exact) for k in key])
+        at = [by if i < 0 else i for i, by in zip(at, by_number, strict=True)]
+    # reindex on the row numbers is a left join: -1, which no row has, yields NaN, as
+    # R's match() gives NA.
+    joined = n[cols].reset_index(drop=True).reindex(at)
     out = lexicon.copy()
     for c in cols:
         out[c] = joined[c].to_numpy()
@@ -629,7 +701,7 @@ def apply_norms(lex: pd.DataFrame, design: dict) -> dict:
         lex = merge_norms(lex, table, on=on, columns=cols)
         # merge_norms has checked that the key column exists.
         _, n_changed, n_collapsed = _nfc_count(
-            [None if v is None or v != v else str(v).strip().lower() for v in table[on]])
+            [None if t is None else t.strip().lower() for t in map(_plain_text, table[on])])
         changed += n_changed
         collapsed += n_collapsed
         added = [c for c in lex.columns if c not in before]
@@ -745,7 +817,8 @@ def add_neighbourhood(df: pd.DataFrame, reference=None, n_old: int = 20) -> pd.D
     when there are none. The column is named ``old20`` whatever ``n_old`` is.
     ``reference`` defaults to the words of ``df``, and a word it lists twice counts
     once. Pass the full lexicon instead, since a word's neighbours do not stop existing
-    because a design excluded them. Distances count code points.
+    because a design excluded them. Distances count code points. A missing word has
+    neither value, and a missing reference word is ignored.
     """
     # The Levenshtein distances to the reference come from one rapidfuzz distance
     # matrix per block of rows, which takes 0.9 s for 500 words against the
@@ -754,8 +827,10 @@ def add_neighbourhood(df: pd.DataFrame, reference=None, n_old: int = 20) -> pd.D
     # the same-length reference words at distance 1, as the R engine's Hamming distance
     # does. The distances are integers, so N and OLD20 are the values the R engine
     # gives.
-    words = df["word"].astype(str).tolist()
-    ref = list(dict.fromkeys(str(w) for w in (reference if reference is not None else words)))
+    missing = df["word"].isna().to_numpy()
+    words = ["" if gone else str(w) for w, gone in zip(df["word"], missing, strict=True)]
+    ref = list(dict.fromkeys(str(w) for w in (df["word"] if reference is None else reference)
+                             if not pd.isna(w)))
     ref_len = np.array([len(w) for w in ref])
     n_density = np.zeros(len(words), dtype=int)
     old = np.full(len(words), np.nan)
@@ -770,6 +845,9 @@ def add_neighbourhood(df: pd.DataFrame, reference=None, n_old: int = 20) -> pd.D
             if ld.size:
                 k = min(n_old, ld.size)
                 old[start + j] = float(np.mean(np.partition(ld, k - 1)[:k]))
+    if missing.any():
+        n_density = np.where(missing, np.nan, n_density)
+        old[missing] = np.nan
     out = df.copy()
     out["n_density"] = n_density
     out["old20"] = old
@@ -801,19 +879,23 @@ def add_pair_overlap(df: pd.DataFrame, prime: str = "prime",
     The forms are trimmed, lower-cased and normalised to Unicode NFC before they are
     compared, as ``load_lexicon`` does to a lexicon's words, so ``Dog`` and ``dog`` are
     at distance 0. Length is counted in code points. ``pair.overlap`` is rounded to nine
-    decimal places, and a pair of two empty forms gives 0.
+    decimal places, and a pair of two empty forms gives 0. A pair with a missing form has
+    neither value.
     """
     for col in (prime, target):
         if col not in df.columns:
             raise ValueError("lexsync: add_pair_overlap needs column '%s'." % col)
-    a = [_nfc(str(w).strip().lower()) for w in df[prime]]
-    b = [_nfc(str(w).strip().lower()) for w in df[target]]
-    lev = [Levenshtein.distance(x, y) for x, y in zip(a, b, strict=True)]
-    den = [max(len(x), len(y)) for x, y in zip(a, b, strict=True)]
+    pairs = list(zip(_norm_key(df[prime]), _norm_key(df[target]), strict=True))
+    missing = [a is None or b is None for a, b in pairs]
+    lev = [np.nan if gone else Levenshtein.distance(a, b)
+           for (a, b), gone in zip(pairs, missing, strict=True)]
+    den = [0 if gone else max(len(a), len(b))
+           for (a, b), gone in zip(pairs, missing, strict=True)]
     out = df.copy()
-    out["pair.lev"] = np.array(lev, dtype=int)
-    out["pair.overlap"] = [0.0 if d == 0 else _round_dp(1 - l / d, 9)
-                           for l, d in zip(lev, den, strict=True)]
+    # An integer column unless a form is missing.
+    out["pair.lev"] = np.array(lev, dtype=float if any(missing) else int)
+    out["pair.overlap"] = [np.nan if gone else 0.0 if d == 0 else _round_dp(1 - l / d, 9)
+                           for l, d, gone in zip(lev, den, missing, strict=True)]
     return out
 
 def load_items(path: str, required_fields) -> pd.DataFrame:
@@ -886,51 +968,122 @@ def _is_number(v) -> bool:
     """Whether a filter value is a number, as R's is.numeric() judges it.
 
     Python's bool is a kind of int, but R's logical is not numeric, so a YAML true or
-    false is never a number here. It is the test _is_number in datasheet.py applies to
-    a condition's window.
+    false is never a number here. A NumPy number is one, although NumPy's integers are
+    no kind of int. datasheet.py and matching.py apply the same test to a condition's
+    window and to a tolerance.
     """
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    return isinstance(v, numbers.Real) and not isinstance(v, bool)
 
 
-def _r_text(v):
-    """A cell or a filter value as R's as.character() writes it, or None if missing.
+def _filter_values(rng) -> list:
+    """The bounds or permitted values a filter gives, as a list: those of a list, a
+    tuple, an array or a column, and otherwise the one value it is, as an array of no
+    dimensions is too."""
+    if isinstance(rng, np.ndarray) and rng.ndim == 0:
+        return [rng.item()]
+    return list(rng) if isinstance(rng, (list, tuple, np.ndarray, pd.Series)) else [rng]
 
-    The R engine compares a categorical filter as text on both sides, as.character()
-    of the column against as.character() of the values. A boolean is TRUE or FALSE
-    there, and a whole double has no decimal point. A 0/1 column that one missing
-    value has made float holds 1.0, so str() gives '1.0' where R gives '1'. Another
-    float is written by repr, and the two agree for a number of up to 15 significant
-    digits that R writes in fixed notation. This does not reproduce R's scientific
-    notation for 100000 ('1e+05') or 0.0001 ('1e-04'), nor its rounding of a longer
-    number to 15 digits. A missing value is None and matches nothing.
+
+def _plain_text(v):
+    """The text a cell, a filter value or a join key is compared by, or None if missing.
+
+    A whole number is written in full. A 0/1 column that one missing value has made float
+    holds 1.0, which is '1' here where str() gives '1.0'. Past 2^53, where not every whole
+    number is a double, a float is the shortest decimal that reads back as it, and an
+    integer keeps all its digits. Any other number has at most 15 significant digits and
+    no exponent, '0.00001' where str() gives '1e-05', so 0.1 + 0.2 is '0.3' although the
+    two doubles differ. A boolean is TRUE or FALSE, as the R engine writes it. A missing
+    value is None and matches nothing. Must stay identical to .plain_text in
+    R_workflow/R/io_utils.R, where every whole number past 2^53 is a double.
     """
     if isinstance(v, (bool, np.bool_)):
         return "TRUE" if v else "FALSE"
     if v is None or (not isinstance(v, str) and pd.api.types.is_scalar(v) and pd.isna(v)):
         return None
-    if isinstance(v, (int, np.integer)):
+    if isinstance(v, numbers.Integral):
         return str(int(v))
-    if isinstance(v, (float, np.floating)):
-        f = float(v)
-        return "%d" % int(f) if f.is_integer() else repr(f)
-    return str(v)
+    return _number_text(v) if _is_number(v) else str(v)
+
+
+def _number_text(v, exact: bool = False):
+    """The text _plain_text gives the number that a value is or, for text, writes, and
+    None for any other value.
+
+    '1e-05' and '0.00001' write one number, and so do '01' and '1'. An integer goes
+    through its nearest double, which is what R holds. With ``exact``, it keeps all its
+    digits, also when a text writes it, so that two integers past 2^53 are told apart.
+    Without it, must stay identical to .number_text in R_workflow/R/io_utils.R.
+    """
+    if not (_NUMERIC_CELL.fullmatch(v) if isinstance(v, str) else _is_number(v)):
+        return None
+    if exact and (isinstance(v, numbers.Integral) or _INTEGER_CELL.fullmatch(str(v))):
+        return str(int(v))
+    f = float(v) + 0.0                              # + 0.0 turns -0.0 into 0.0
+    if f != f:
+        return None
+    if math.isinf(f):
+        return "Inf" if f > 0 else "-Inf"
+    text = repr(f) if f.is_integer() else format(f, ".15g")
+    return format(Decimal(text), "f").removesuffix(".0")
+
+
+def _in_set(cells, values: list) -> np.ndarray:
+    """Whether each cell is one of the values a set filter permits.
+
+    The two are compared as _plain_text writes them. Where one is a number and the other a
+    text, a text that writes a number counts as that number. Two integers are compared
+    exactly, also when a text writes one, and an integer and a float by the double nearest
+    the integer. A missing cell is never one of them. Mirrors .in_set in
+    R_workflow/R/querying.R, where every number is a double.
+    """
+    def written(chosen, exact):
+        return {_number_text(v, exact) for v in chosen} - {None}
+
+    def is_float(v):
+        return _is_number(v) and not isinstance(v, numbers.Integral)
+
+    texts = {_plain_text(v) for v in values} - {None}
+    floats = written(filter(is_float, values), False)
+    integers = written((v for v in values if isinstance(v, numbers.Integral)
+                        and _is_number(v)), True)
+    exact = written((v for v in values if not is_float(v)), True)
+    nearest = written(values, False)
+
+    def permitted(v):
+        if _plain_text(v) in texts:
+            return True
+        if is_float(v):
+            return _number_text(v) in nearest
+        return (_number_text(v) in floats
+                or _number_text(v, True) in (exact if _is_number(v) else integers))
+
+    return np.array([permitted(v) for v in cells], dtype=bool)
 
 
 def build_pool(lexicon: pd.DataFrame, filters: dict | None = None) -> pd.DataFrame:
     """Build an experimental candidate pool by filtering a lexicon.
 
     ``filters`` maps a column to either a two-element numeric range or a list of
-    permitted values. A row missing the filtered column is dropped under either
-    kind, and a range with a reversed or non-finite bound is an error rather than an
-    empty pool.
+    permitted values, either of which may be a list, a tuple, a NumPy array or a pandas
+    column. A row missing the filtered column is dropped under either kind, and a range
+    with a reversed or non-finite bound is an error rather than an empty pool. So is a
+    range on a column that holds text, as one cell such as ``n/a`` makes a column read
+    from a CSV file.
 
     Two numbers make a range, and a boolean is not a number, so YAML's
-    ``[true, false]`` is a list of permitted values. A list of numbers is compared
-    with a numeric column as numbers, and any other list as text, with the cells and
-    the values written as R's ``as.character()`` writes them. A filter of 1 therefore
-    keeps the 1.0 cells of a column of 0s and 1s that a missing value has made float.
-    ``[true, false]`` keeps both values of a logical column and no row of a column of
-    0s and 1s.
+    ``[true, false]`` is a list of permitted values. It keeps both values of a logical
+    column and no row of a column of 0s and 1s. To permit exactly two numbers, write them
+    as text, as in ``["1", "3"]``.
+
+    The cells and the permitted values of a list are compared as text. A whole number is
+    written in full, ``1`` for 1.0 and ``100000`` for 1e5, and any other number to 15
+    significant digits without an exponent, so the computed value ``0.1 + 0.2`` matches
+    0.3. Where one of the two is a number and the other is text, text that writes a number
+    counts as that number, so ``1e-5``, ``"1e-05"`` and ``"0.00001"`` permit the same
+    cells of a numeric column. Two texts match only when they are the same text. Two
+    whole numbers are compared exactly at any length. One past 2^53 is compared with a
+    float as the double nearest it, which it may share with its neighbours, so an
+    identifier that long is better given a letter, which makes it text.
 
     A filter naming a column the frame does not have is silently skipped, because the
     same function filters lexica, supplied pools and pair tables, and those carry
@@ -945,8 +1098,9 @@ def build_pool(lexicon: pd.DataFrame, filters: dict | None = None) -> pd.DataFra
         for col, rng in filters.items():
             if col not in df.columns:
                 continue
-            vals = list(rng) if isinstance(rng, (list, tuple)) else [rng]
+            vals = _filter_values(rng)
             if len(vals) == 2 and all(_is_number(v) for v in vals):
+                _require_number_cells(lexicon[col], col)
                 # YAML's .inf and .nan arrive as ordinary floats, and either one,
                 # like a reversed range, silently empties the pool row by row.
                 # Non-finite first: a NaN bound would make the reversal test
@@ -960,14 +1114,6 @@ def build_pool(lexicon: pd.DataFrame, filters: dict | None = None) -> pd.DataFra
                         f"lexsync: filter '{col}' has a reversed range; "
                         "give it as [low, high].")
                 df = df[df[col].notna() & (df[col] >= vals[0]) & (df[col] <= vals[1])]
-            elif (pd.api.types.is_numeric_dtype(df[col])
-                  and not pd.api.types.is_bool_dtype(df[col])
-                  and all(_is_number(v) for v in vals)):
-                # pandas counts a bool column as numeric and R does not, hence the
-                # second test. Compared as numbers, 1 matches the 1.0 that R writes '1'.
-                df = df[df[col].notna() & df[col].isin([float(v) for v in vals])]
             else:
-                wanted = {t for t in map(_r_text, vals) if t is not None}
-                keep = np.array([_r_text(v) in wanted for v in df[col]], dtype=bool)
-                df = df[df[col].notna() & keep]
+                df = df[_in_set(df[col], vals)]
     return df.reset_index(drop=True)

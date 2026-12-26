@@ -24,6 +24,7 @@ column, so adding this feature moved no existing artefact.
 test-blocks.R asserts the same properties.
 """
 import os
+import re
 
 import pandas as pd
 import pytest
@@ -31,7 +32,9 @@ import yaml
 from helper_repo import REPO
 
 from lexsync.blocks import BLOCK_MAIN, add_blocks
-from lexsync.scripting import export_jspsych, loop_table, render_events
+from lexsync.io_utils import _readr_cell
+from lexsync.querying import load_items
+from lexsync.scripting import _feedback_notes, export_jspsych, loop_table, render_events
 
 # None away from the repository, where the tests that load the design skip. The
 # schema is conftest.py's bundled copy, which test_config.py holds byte-identical
@@ -158,6 +161,43 @@ def test_a_block_without_a_path_is_refused(schema):
         add_blocks(_main(), {"practice": {"n": 4}}, schema)
 
 
+# One column of each kind the item tables hold, by its cells for two items.
+CELLS = {"logical": ["TRUE", "FALSE"], "whole": ["100000", "7"],
+         "decimal": ["0.0539", "33.6"], "text": ["yes", "n/a"], "blank": ["", ""]}
+
+
+def _cells_table(tmp_path, kind):
+    """An item table whose `extra` column is of one kind, or that has no such column."""
+    rows = ["item,condition,target,extra", "1,word,house,%s", "2,pseudoword,blick,%s"]
+    text = ("item,condition,target\n1,word,house\n2,pseudoword,blick\n" if kind == "none"
+            else "\n".join(rows) % tuple(CELLS[kind]) + "\n")
+    path = tmp_path / (kind + ".csv")
+    path.write_text(text, encoding="utf-8")
+    return str(path)
+
+
+@pytest.mark.parametrize("block", ["practice", "fillers"])
+def test_a_block_leaves_the_cells_of_every_row_as_they_are(block, schema, tmp_path):
+    """Each row keeps the cells of its own table, whatever the other block holds.
+
+    A block's column that is blank, or that the block lacks, turned a main TRUE/FALSE
+    column into 1 and 0, and so did a numeric one. A text column beside whole numbers
+    stopped this engine, and a decimal beside them lost its fraction. test-blocks.R
+    asserts the same.
+    """
+    for main in CELLS:
+        for other in [*CELLS, "none"]:
+            stim = load_items(_cells_table(tmp_path, main), ["target"])
+            stim["list"], stim["trial"] = 1, [1, 2]
+            design = {"name": "x", "paradigm": "lexical_decision",
+                      block: {"path": _cells_table(tmp_path, other)}}
+            out = add_blocks(stim, design, schema)["presented"]
+            for name, kind in (("main", main), (block.rstrip("s"), other)):
+                rows = out[out["block"] == name].sort_values("set")
+                assert [_readr_cell(v) for v in rows["extra"]] == CELLS.get(kind, ["", ""]), (
+                    main, other, name)
+
+
 # --- The feedback event and the per-block filter ------------------------------
 
 def _feedback_design():
@@ -214,6 +254,18 @@ def test_the_jspsych_export_carries_the_filter_and_the_break(schema, tmp_path):
     assert "{{" not in html
 
 
+def test_the_page_shows_a_feedback_text_as_the_design_gives_it(schema, tmp_path):
+    """The page fell back on lexsync's own text for an empty one, so feedback that only
+    reports a timeout still said 'Incorrect'. test-blocks.R asserts the same, and
+    test_jspsych_export.py runs the page."""
+    d = _feedback_design()
+    d["events"][-1].update(correct="", incorrect="")
+    out = export_jspsych(_main(), d, schema, str(tmp_path), "fb")
+    html = open(out, encoding="utf-8").read()
+    assert '"correct":"","incorrect":"","no_response":"Too slow"' in html
+    assert re.search(r"ev\.(no_response|correct|incorrect) *\|\|", html) is None
+
+
 def test_a_missing_value_drops_the_key_rather_than_emitting_nan():
     """The regression that made the two engines' generated experiments differ.
 
@@ -266,3 +318,75 @@ def test_a_feedback_event_with_nothing_to_score_is_refused():
     # With one, it renders. The response is collected from the text's onset, so the two
     # are one rendered event.
     assert [r["type"] for r in render_events(ok, {}, 60)] == ["text", "feedback"]
+
+
+# --- The column a feedback event reads its answer from -------------------------
+
+def _named_answer(column="key", **feedback):
+    d = _feedback_design()
+    d["events"][-1] = {"type": "feedback", "answer": column, "duration_ms": 600, **feedback}
+    return d
+
+
+def _keyed():
+    """Trials whose correct keys stand in a column of the design's own."""
+    stim = _main()
+    stim["key"] = stim.pop("answer")
+    return stim
+
+
+def test_the_loop_table_carries_the_answer_column_a_feedback_event_names():
+    """The generated experiments looked the column up in a loop table that left it out,
+    so they called every key wrong. test-blocks.R asserts the same."""
+    before = ["trial", "list", "set", "condition", "target"]
+    tab = loop_table(_keyed(), _named_answer()["events"])
+    assert list(tab.columns) == [*before, "key"]
+    assert list(tab["key"]) == ["f", "j"] * 4
+    # A column the table carries anyway keeps its place, and an event that names none
+    # reads `answer`.
+    for column in ("condition", "answer", None):
+        tab = loop_table(_main(), _named_answer(column)["events"])
+        assert list(tab.columns) == [*before, "answer"]
+
+
+def test_the_loop_table_carries_the_answers_a_feedback_event_reads_as_text():
+    """Number keys beside a key such as `space` made the R page hold "1" and this one 1.
+    test-blocks.R asserts the same."""
+    stim = _keyed()
+    stim["key"] = [1, 2, "1", "space", 1.0, True, None, 0.5]
+    tab = loop_table(stim, _named_answer()["events"])
+    assert list(tab["key"]) == ["1", "2", "1", "space", "1", "TRUE", None, "0.5"]
+    stim["key"] = [1.0, 2.0, 1.0, 2.0, 1.0, 2.0, float("nan"), 0.5]
+    tab = loop_table(stim, _named_answer()["events"])
+    assert list(tab["key"]) == ["1", "2", "1", "2", "1", "2", None, "0.5"]
+    # A column the experiments read for another purpose keeps its numbers.
+    tab = loop_table(_keyed(), _named_answer("set")["events"])
+    assert pd.api.types.is_numeric_dtype(tab["set"])
+
+
+def test_a_feedback_event_naming_a_column_the_trials_lack_is_refused():
+    message = ("lexsync: event 3 is a feedback event that reads its answer from 'kye', a "
+               "column the trials do not have.")
+    with pytest.raises(ValueError, match=re.escape(message)):
+        loop_table(_keyed(), _named_answer("kye")["events"])
+    # Feedback that only reports a timeout needs no answer, so a design that names no
+    # column is not refused.
+    assert "answer" not in loop_table(_keyed(), _named_answer(None)["events"])
+
+
+def test_trials_without_an_answer_are_noted_for_the_feedback_they_get():
+    note = ("lexsync: event 3 is a feedback event, and %d of its trial(s) have no answer in "
+            "'%s', so it calls any key pressed there incorrect.")
+    assert _feedback_notes(_main(), _feedback_design()) == []
+    assert _feedback_notes(_keyed(), _named_answer()) == []
+    assert _feedback_notes(_keyed(), _named_answer(None)) == [note % (8, "answer")]
+    # Only the trials of the event's own blocks count, and a blank cell is no answer.
+    stim = _keyed()
+    stim["block"] = ["practice"] * 2 + ["main"] * 6
+    stim["key"] = ["f", " ", *[None] * 6]
+    assert _feedback_notes(stim, _named_answer(blocks=["practice"])) == [note % (1, "key")]
+    assert _feedback_notes(stim, _named_answer(blocks="practice")) == [note % (1, "key")]
+    assert _feedback_notes(stim, _named_answer()) == [note % (7, "key")]
+    # Nothing to note when the two verdicts read alike, as in feedback for timeouts only.
+    for text in ("", " "):
+        assert _feedback_notes(stim, _named_answer(correct=text, incorrect=text)) == []

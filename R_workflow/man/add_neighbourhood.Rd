@@ -18,7 +18,8 @@ whatever its value.}
 \value{
 \code{df} with added integer \code{n_density} and numeric \code{old20} columns. A word with
 fewer than \code{n_old} other words in the reference has the mean over those it has, and
-\code{old20} is \code{NA} for a word with none.
+\code{old20} is \code{NA} for a word with none. Both columns are \code{NA} for a missing word, and a
+missing reference word is ignored.
 }
 \description{
 \code{n_density} is Coltheart's N: the number of reference words of the same

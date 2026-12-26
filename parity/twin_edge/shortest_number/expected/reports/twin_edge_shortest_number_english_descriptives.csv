@@ -1,0 +1,9 @@
+group,dimension,n,mean,sd,min,median,max
+noun,length,3,6,0,6,6,6
+noun,frequency,3,4.393,0.535,4.05,4.12,5.01
+noun,n_syllables,3,2,0,2,2,2
+noun,bigram_freq,3,0.038,0.004,0.033,0.04,0.04
+verb,length,3,6,0,6,6,6
+verb,frequency,3,4.293,0.335,3.95,4.31,4.62
+verb,n_syllables,3,2.333,0.577,2,2,3
+verb,bigram_freq,3,0.038,0.004,0.033,0.04,0.04

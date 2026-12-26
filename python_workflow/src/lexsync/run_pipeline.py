@@ -39,18 +39,20 @@ from .design import (
     N_DEFAULT_GENERATED,
     _exclude_words,
     _referenced_dimensions,
+    _resample_block,
     _resolve_n,
     design_stem,
     validate_design,
 )
 from .generation import _lexdec_eligible, _read_known_forms, build_lexdec_stimuli
-from .io_utils import _is_continuous, read_config, write_csv_utf8
+from .io_utils import _is_continuous, _or_default, read_config, write_csv_utf8
 from .matching import _resolve_policy, match_stimuli, resample_stimuli, select_continuous_stimuli
 from .pairs import join_member_norms, member_lexicon_path, select_continuous_pairs
 from .paradigms import required_fields, resolve_events
 from .paths import resolve_schema
 from .querying import (
     _apply_exclude_words,
+    _fold_words,
     _neighbourhood_reference,
     _nfc_count,
     _nfc_record,
@@ -69,6 +71,7 @@ from .scripting import (
     _allocate_codes,
     _assign_answers,
     _design_condition_names,
+    _feedback_notes,
     _instruction_notes,
     export_experiments,
     resolve_trial_timing,
@@ -240,8 +243,8 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
             size and checksum and the columns it was applied to. A generate or table
             design does not use it, and the run log says so. A lone string is one
             word. A list that is empty or holds a missing value is refused. Its words
-            are normalised to Unicode NFC before use, like every other text key the
-            pipeline reads.
+            are trimmed, lower-cased and normalised to Unicode NFC before use, as a
+            lexicon's words are.
         verbose: Whether to print progress.
 
     Returns:
@@ -267,8 +270,8 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
     # condition names and match_on. Unknown keys come back as notes for the run log.
     key_notes = validate_design(design, schema)
     items_cfg = design.get("items") or {}
-    source = items_cfg.get("source", "corpus")
-    paradigm = design.get("paradigm", "factorial")
+    source = _or_default(items_cfg.get("source"), "corpus")
+    paradigm = _or_default(design.get("paradigm"), "factorial")
     is_continuous = _is_continuous(design)
     if is_continuous and source == "table" and not list(items_cfg.get("members") or []):
         # Without members the table branch loads the rows and never selects, while
@@ -302,9 +305,11 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
     exclude = _exclude_words(design)
     excluded = None if exclude is None else _read_exclude_words(exclude)
 
+    # The seed the counterbalancing falls back on, so the record states the one used.
+    seed = _or_default(schema.get("seed"), 1)
     log = runlog.new_run_log(design["name"], meta={
         "design": design["name"], "language": design["language"],
-        "paradigm": paradigm, "source": source, "seed": schema.get("seed"),
+        "paradigm": paradigm, "source": source, "seed": seed,
         "mode": "continuous" if is_continuous else "conditions",
         "schema_path": _posix(schema_path),
     })
@@ -392,12 +397,14 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
                             {"norms": rec["path"], "sha256": rec["sha256"]})
         return joined["lexicon"]
 
-    # A supplied reference list is a set of word keys like any other, so it is put in
-    # NFC too, before any derived dimension is computed against it. The datasheet's
-    # checksum below stays that of the list as supplied.
+    # A supplied reference list is a set of word keys like any other, so it is trimmed,
+    # lower-cased and put in NFC too, and a word given twice counts once, before any derived
+    # dimension is computed against it. The datasheet's checksum below stays that of the list
+    # as supplied.
     ref_supplied = None
     if reference_words is not None:
-        ref_supplied, n_changed, n_collapsed = _nfc_count(list(reference_words))
+        ref_supplied, n_changed, n_collapsed = _nfc_count(_fold_words(reference_words))
+        ref_supplied = list(dict.fromkeys(ref_supplied))
         tally({"changed": n_changed, "collapsed": n_collapsed})
 
     ref_words = None
@@ -487,12 +494,12 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
                                  f"(continuous design)", {"predictor": predictor})
             report = match_report_continuous(stim, predictor, controls, schema)
         else:
-            resample = design.get("resample")
-            if resample:
+            resample = _resample_block(design)
+            if resample is not None:
                 # resample_stimuli records the first replicate's exclusions, which
                 # are the whole pool's. A window relaxation inside a replicate
                 # reaches only the console, via verbose.
-                n_sets = resample.get("n_sets", 2)
+                n_sets = _or_default(resample.get("n_sets"), 2)
                 stim = take_audit(resample_stimuli(pool, design, schema, n_sets,
                                                    verbose=verbose))
                 runlog.log_step(log, f"resampled {stim['replicate'].nunique()} disjoint matched "
@@ -520,7 +527,7 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
     elif source == "generate":
         n = _resolve_n(design, N_DEFAULT_GENERATED)
         gen_cfg = items_cfg.get("generation") or {}
-        gen_method = gen_cfg.get("method", "letter_substitution")
+        gen_method = _or_default(gen_cfg.get("method"), "letter_substitution")
         # Further known word forms a pseudoword must not equal. The lexicon stops at
         # its frequency floor, so on its own it lets real low-frequency words through.
         exclude = None
@@ -627,7 +634,8 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
         balance = bl["report"]
         runlog.log_step(
             log, "balanced %d item sets across %d lists on %s: cost %d -> %d in %d swap(s)"
-                 % (len(list_of_set), (design.get("counterbalance") or {}).get("lists", 1),
+                 % (sum(len(m) if isinstance(m, dict) else 1 for m in list_of_set.values()),
+                    _or_default((design.get("counterbalance") or {}).get("lists"), 1),
                     ", ".join(balance["dimensions"]), balance["cost_before"],
                     balance["cost_after"], balance["n_swaps"]),
             {"cost_before": balance["cost_before"], "cost_after": balance["cost_after"],
@@ -705,9 +713,11 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
                              % (limit["run_on"], limit["k"],
                                 max((r["longest_run"] for r in limit["longest"]), default=0)))
     # The answers the experiments will carry, derived as export_experiments derives them:
-    # checked here, so a mapping that leaves trials unscored is refused before anything is
-    # written, and a practice or filler answer it contradicts is noted.
-    for note in _assign_answers(presented, design)[1]:
+    # checked here, so a mapping that leaves trials unscored, or feedback that reads a
+    # column the trials lack, is refused before anything is written. A practice or filler
+    # answer the mapping contradicts is noted, and so is feedback without an answer.
+    answered, answer_notes = _assign_answers(presented, design)
+    for note in answer_notes + _feedback_notes(answered, design):
         runlog.log_step(log, note)
 
     base = design_stem(design)
@@ -771,7 +781,7 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
                 "sha256": hashlib.sha256("\n".join(reference_words).encode("utf-8")).hexdigest(),
                 "applied_to": list(derived)}
     ds = build_datasheet(design, schema, report, stim, source_path, artifacts,
-                         schema.get("seed"), engine="python", candidate_pool=candidate_pool,
+                         seed, engine="python", candidate_pool=candidate_pool,
                          norms=norms, balance=balance, blocks=blocks,
                          design_path=design_path, schema_path=schema_path,
                          selection_audit=selection_audit,

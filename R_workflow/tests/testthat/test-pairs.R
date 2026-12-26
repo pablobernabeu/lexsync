@@ -50,6 +50,16 @@ test_that("overlap handles non-ASCII and the degenerate pair", {
   expect_equal(out[["pair.overlap"]], c(0.75, 0, 0.5))
 })
 
+# Pins the same contract as test_a_pair_with_a_missing_member_has_no_overlap in
+# test_pairs.py, where the missing form was read as the text 'nan'.
+test_that("a pair with a missing member has no overlap", {
+  df <- data.frame(prime = c("dog", NA, "cat", NA), target = c("dig", "x", NA, NA),
+                   stringsAsFactors = FALSE)
+  out <- add_pair_overlap(df)
+  expect_identical(out[["pair.lev"]], c(1L, NA, NA, NA))
+  expect_identical(out[["pair.overlap"]], c(0.666666667, NA, NA, NA))
+})
+
 # Pins the same contract as test_an_nfd_pair_member_resolves in test_pairs.py. A
 # member written with a combining accent used to be reported absent from an NFC
 # lexicon, and its overlap with the NFC spelling of the same word was one edit, not

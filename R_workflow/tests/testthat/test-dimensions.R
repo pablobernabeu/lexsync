@@ -82,6 +82,21 @@ test_that("add_bigram_frequency is deterministic and a probability", {
   expect_gt(a$bigram_freq[a$word == "the"], 0)
 })
 
+# Pins the same contract as test_a_missing_word_has_no_bigrams_and_no_neighbours in
+# test_dimensions.py. The Python engine read a missing word as the text 'nan', and this
+# one stopped at it in add_bigram_frequency() and gave it 0 neighbours.
+test_that("a missing word has no bigrams and no neighbours", {
+  df <- data.frame(word = c("ab", NA, "a", "ac"), stringsAsFactors = FALSE)
+  expect_identical(add_bigram_frequency(df[1:2, , drop = FALSE])$bigram_freq, c(1, NA))
+  expect_identical(add_bigram_frequency(df, reference = c("ab", NA, "ab", "bc"))$bigram_freq,
+                   c(0.666666667, NA, 0, 0))
+  for (reference in list(df$word, c("ab", "ac", "a"))) {
+    out <- add_neighbourhood(df, reference = reference)
+    expect_identical(out$n_density, c(1L, NA, 0L, 1L))
+    expect_identical(out$old20, c(1, NA, 1, 1))
+  }
+})
+
 test_that("merge_norms joins case-insensitively and marks missing", {
   lex <- data.frame(word = c("cat", "dog", "xyz"), stringsAsFactors = FALSE)
   norms <- data.frame(word = c("Cat", "dog"), concreteness = c(4.9, 4.8), stringsAsFactors = FALSE)
@@ -170,6 +185,43 @@ test_that("merge_norms preserves the lexicon's row order", {
   expect_equal(out$conc, c(NA, 2, NA, 1))
   expect_identical(names(out), c("word", "freq", "conc"))
   expect_identical(rownames(out), as.character(1:4))
+})
+
+# Pins the same contract as test_merge_norms_joins_a_numeric_key_of_either_type in the
+# Python engine's test_dimensions.py. One empty key made that engine hold the column as
+# floats and compare '1.0' with '1'. This one compared the double 100000, as
+# as.character() writes it, '1e+05', with the integer '100000'.
+test_that("merge_norms joins a numeric key of either type", {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path), add = TRUE)
+  writeLines(c("lemma_id,aoa", "1,3.1", "2,4.2", ",5.0", "100000,2.5", "0.5,6.1"), path)
+  joined <- function(id) merge_norms(data.frame(lemma_id = id), path, on = "lemma_id")$aoa
+  expect_identical(joined(c(1L, 2L, 100000L, NA)), c(3.1, 4.2, 2.5, NA))
+  expect_identical(joined(c(1, 100000, 0.5, NA)), c(3.1, 2.5, 6.1, NA))
+  expect_identical(joined(c("1", "100000", "0.5")), c(3.1, 2.5, 6.1))
+  # Identifiers of 17 digits beside an empty one, which made the column float in the
+  # Python engine and rounded them.
+  writeLines(c("lemma_id,aoa", "20261224123456789,3.1", "20261224123456785,4.2", ",5"), path)
+  expect_identical(joined(c(20261224123456789, 20261224123456785)), c(3.1, 4.2))
+  expect_identical(joined(c("20261224123456785", "x")), c(4.2, NA))
+})
+
+# Pins the same contract as test_merge_norms_joins_a_key_however_it_is_written in the
+# Python engine's test_dimensions.py.
+test_that("merge_norms joins a key however it is written", {
+  joined <- function(id, key) {
+    merge_norms(data.frame(id = id), data.frame(id = key, v = seq_along(key)), on = "id")$v
+  }
+  expect_identical(joined(0.1 + 0.2, c(0.5, 0.3)), 2L)
+  # A key that is text in one table and a number in the other joins on its value.
+  texts <- c("x", "1e-05", "1e+05", "2.0", NA)
+  numbers <- c(1e-5, 100000, 2, 7, NA)
+  expect_identical(joined(numbers, texts), c(2L, 3L, 4L, NA, NA))
+  expect_identical(joined(texts, numbers), c(NA, 1L, 2L, 3L, NA))
+  # The text that stands as the number does is taken first.
+  expect_identical(joined(c(1, 2), c("01", "1", "02", "x")), c(2L, 3L))
+  # Two texts join only when they are the same text.
+  expect_identical(joined(c("1", "x"), c("01", "x")), c(NA, 2L))
 })
 
 test_that("merge_norms does not join on a missing key", {

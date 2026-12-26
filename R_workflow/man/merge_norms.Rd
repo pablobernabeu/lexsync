@@ -33,7 +33,10 @@ lexicon already has is refused.
 The key is trimmed, case-folded and normalised to NFC on both sides, so a
 lexicon holding \code{Dog} matches a norm row for \code{dog}. The lexicon's own spelling is
 preserved rather than folded in place: \code{word} is the byte-order tie-break behind
-every selection, so the join must not rewrite it. A missing key never matches, and
-when two rows of the norm table share a key once it is normalised, the first of
-them is used.
+every selection, so the join must not rewrite it. A numeric key is compared as
+\code{\link[=build_pool]{build_pool()}} compares the numbers of a set, so 100000 joins 100000 whichever type
+either table holds it in, and \code{0.1 + 0.2} joins 0.3. A key that is text in one table
+and a number in the other joins on the number the text writes. A missing key never
+matches, and when two rows of the norm table share a key once it is normalised, the
+first of them is used.
 }

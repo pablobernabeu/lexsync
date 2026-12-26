@@ -1,0 +1,25 @@
+# Twin-edge case: a norm table joined on a whole-number key, with one key empty, and
+# conditions defined by round numbers. The empty key makes the column float in the Python
+# engine, which compared the key '1.0' with '1' and joined no norm at all. The R engine
+# wrote the number 100000 as '1e+05', so the text '100000' matched no cell and the
+# condition had no candidates. Both engines now write a whole number in full for a
+# comparison, and read the text '3e+05' as the number it writes.
+# The word forms are common English words. The frequencies, the identifiers and the
+# ratings are invented for this fixture and describe no corpus or norm study.
+name: twin_edge_round_numbers
+language: english
+lexicon: lexicon.csv
+norms:
+  - path: norms.csv
+    join_on: lemma_id
+n_per_condition: 2
+conditions:
+  - name: round
+    define_by:
+      cohort: ['100000', '3e+05']
+  - name: other
+    define_by:
+      cohort: [7, 8, 9]
+match_on: [length, aoa]
+counterbalance:
+  lists: 1

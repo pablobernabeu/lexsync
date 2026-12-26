@@ -3,7 +3,9 @@ import struct
 
 import pandas as pd
 import pytest
+import yaml
 
+from lexsync.counterbalancing import counterbalance
 from lexsync.io_utils import (
     _is_continuous,
     clean_field,
@@ -187,6 +189,87 @@ def test_read_csv_utf8_names_an_empty_header_cell_by_its_position(tmp_path):
     assert list(out.columns) == ["word", "...2", "freq_zipf", "...4"]
 
 
+# Pins the same contract as "read_csv_utf8 refuses a row it cannot place" in
+# test-io_utils.R. pandas refused such a file with an error that named neither the file
+# nor the row, and the R engine read it, moving the cells of an overlong row into the
+# wrong columns.
+@pytest.mark.parametrize("lines, row, cells, columns", [
+    (["item,condition,prime,target", "1,a,doctor,nurse", "1,b,doctor, MD,nurse",
+      "2,a,b,c,d,e"], 3, 5, 4),
+    # A trailing comma makes a cell too, and a header with one column is a header.
+    (["a,b", "1,2,", "3,4"], 2, 3, 2),
+    (["a", "1", "2,3"], 3, 2, 1),
+    # A quoted line break does not end a row, and an empty line is not one.
+    (["a,b", '"x', 'y",2', "", "3,4,5"], 3, 3, 2),
+    (["a,b", "1,2", '3,"4', "5,6", ""], 3, None, 2),
+    (["a,b", '1,"2'], 2, None, 2),
+    (["a,b", "1,2", '"'], 3, None, 2),
+    # The first bad row is the one named, and an unclosed mark before a surplus of cells.
+    (["a,b", "1,2,3", '4,"5', "6,7"], 2, 3, 2),
+    (["a,b", '1,2,"3', "4,5"], 2, None, 2),
+])
+def test_read_csv_utf8_refuses_a_row_it_cannot_place(tmp_path, lines, row, cells, columns):
+    path = tmp_path / "f.csv"
+    path.write_bytes("\n".join(lines).encode("utf-8"))
+    head = "lexsync: row %d of '%s', counting the header, has " % (row, path)
+    if cells is None:
+        message = head + "a quotation mark that is never closed."
+    else:
+        message = head + ("%d cells, but the header has %d. Put a cell that holds a comma "
+                          "in quotation marks, and double any quotation mark inside it."
+                          % (cells, columns))
+    with pytest.raises(ValueError, match="^" + re.escape(message) + "$"):
+        read_csv_utf8(str(path))
+
+
+def test_read_csv_utf8_refuses_an_overlong_row_of_a_tab_separated_file(tmp_path):
+    # A tab-separated file is read with no quoting, so there is no hint about it.
+    path = tmp_path / "f.tsv"
+    path.write_bytes(b'a\tb\n1\t"2\n3\t4\t5')
+    message = ("lexsync: row 3 of '%s', counting the header, has 3 cells, but the header "
+               "has 2." % path)
+    with pytest.raises(ValueError, match="^" + re.escape(message) + "$"):
+        read_csv_utf8(str(path), delim="\t")
+
+
+def test_read_csv_utf8_reads_quoted_commas_and_fills_a_short_row(tmp_path):
+    path = tmp_path / "f.csv"
+    path.write_bytes(b'word,gloss,freq\ncat,"small, furry",4\ndog,"a ""best"" friend",5\n')
+    assert list(read_csv_utf8(str(path))["gloss"]) == ["small, furry", 'a "best" friend']
+    # The cells a short row lacks are missing, as in the R engine, which dropped such a
+    # row altogether when it was the last and no line break came after it.
+    for text in (b"a,b,c\n3,4,5\n1,2\n", b"a,b,c\n3,4,5\n1,2"):
+        path.write_bytes(text)
+        out = read_csv_utf8(str(path))
+        assert out["a"].tolist() == [3, 1] and out["b"].tolist() == [4, 2]
+        assert out["c"].isna().tolist() == [False, True] and out["c"][0] == 5
+
+
+# A carriage return alone ends the lines of a file saved in the old Macintosh format. Pins
+# the same files as "read_csv_utf8 keeps the last row whichever line break the file uses"
+# in test-io_utils.R.
+@pytest.mark.parametrize("last", ["4,x", "4"])
+@pytest.mark.parametrize("note", ["small", '"small\nfurry"', '"small\rfurry"'])
+@pytest.mark.parametrize("end", ["", "same", "\n"])
+@pytest.mark.parametrize("eol", ["\r", "\n", "\r\n"])
+def test_read_csv_utf8_keeps_the_last_row_whichever_line_break_the_file_uses(
+        tmp_path, eol, end, note, last):
+    lines = ['word,freq,"a\nnote"', "cat,1," + note, "dog,2,y", "owl,3,z", "hen," + last]
+    path = tmp_path / "f.csv"
+    path.write_bytes((eol.join(lines) + (eol if end == "same" else end)).encode())
+    out = read_csv_utf8(str(path))
+    assert out["word"].tolist() == ["cat", "dog", "owl", "hen"]
+    assert out["freq"].tolist() == [1, 2, 3, 4]
+    assert out["a\nnote"].tolist()[:3] == [note.strip('"'), "y", "z"]
+    assert out["a\nnote"].isna().tolist() == [False, False, False, last == "4"]
+
+
+def test_read_csv_utf8_reads_a_tab_separated_file_of_carriage_returns(tmp_path):
+    path = tmp_path / "f.tsv"
+    path.write_bytes(b'a"\tb\r1\t2\r3\t4')
+    assert read_csv_utf8(str(path), delim="\t")["b"].tolist() == [2, 4]
+
+
 def test_read_csv_utf8_reads_an_empty_file_as_no_columns(tmp_path):
     path = tmp_path / "f.csv"
     path.write_bytes(b"")
@@ -273,6 +356,28 @@ def test_read_config_refuses_a_duplicated_mapping_key(tmp_path):
     # And an ordinary config still loads, so the strict loader costs nothing.
     path.write_text("name: a\nitems:\n  source: pool\n", encoding="utf-8")
     assert read_config(str(path)) == {"name": "a", "items": {"source": "pool"}}
+
+
+def test_read_config_reads_a_signed_or_a_large_number(tmp_path):
+    """PyYAML's pattern for a decimal takes .5 and not -.5 or +.5, which stayed text here
+    and were numbers in R, so a range [-.5, .5] became a set of two values. The R engine
+    read a whole number past 2147483647 as missing, so a seed such as a date and time
+    stopped its run. Pinned identically in test-io_utils.R."""
+    path = tmp_path / "numbers.yaml"
+    path.write_text("range: [-.5, +.5]\npowers: [-.5e+1, -.25E-1]\n"
+                    "text: [-.5e1, '-.5', -.a]\nseed: 20261224001\n"
+                    "bounds: [-3000000000, 3000000000]\nsmall: [3, -4, 0x10, 2147483647]\n"
+                    "mixed: [1, a, 3000000000]\n100000: key\n", encoding="utf-8")
+    cfg = read_config(str(path))
+    assert cfg == {
+        "range": [-0.5, 0.5], "powers": [-5.0, -0.025], "text": ["-.5e1", "-.5", "-.a"],
+        "seed": 20261224001, "bounds": [-3000000000, 3000000000],
+        "small": [3, -4, 16, 2147483647], "mixed": [1, "a", 3000000000], 100000: "key"}
+    stim = pd.DataFrame({"word": list("abc"), "condition": "x", "set": [1, 2, 3]})
+    assert list(counterbalance(stim, {"name": "t"}, {"seed": cfg["seed"]})["word"]) == [
+        "b", "a", "c"]
+    # The rule belongs to this reader alone, and PyYAML's own loader is as it was.
+    assert yaml.safe_load("-.5") == "-.5"
 
 
 def test_read_config_reads_an_unquoted_y_and_n_as_text(tmp_path):

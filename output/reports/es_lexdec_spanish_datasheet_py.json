@@ -19,7 +19,7 @@
     },
     {
       "file": "output/experiments/es_lexdec_spanish_psychopy.py",
-      "sha256": "f79830f2c3c4d7b80f8187e8727e1ef2c19d958fadf83b47984aafaaa0b4fe60"
+      "sha256": "1ecff6b6c44fc943b16ee2dfd40b3b23053b1d8a28aa88ae0f4df9864650be91"
     },
     {
       "file": "output/experiments/es_lexdec_spanish.osexp",
@@ -27,7 +27,7 @@
     },
     {
       "file": "output/experiments/es_lexdec_spanish.html",
-      "sha256": "72c0a36d805b361eff8302eacfe75f90645e1c90beeb60b4a78bf45a6af07346"
+      "sha256": "95b8222fa4654e20a5947f19c19d0d42992923b5d671c59e3b2046d2066ec28e"
     },
     {
       "file": "output/experiments/es_lexdec_spanish_psychopy.csv",
@@ -101,7 +101,7 @@
     "stimuli_file": "output/stimuli/es_lexdec_spanish_stimuli_py.csv",
     "stimuli_sha256": "07ecf90017bfa1e08ec25dcd6a0a18b1c9f2461b7f649054a6684b723f30bfbf"
   },
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "materials_source": {
     "path": "corpora/derived/es.csv",
     "provenance": "wordfreq (Speer, 2022), data CC BY-SA 4.0; full corpus licence and citation at https://github.com/pablobernabeu/lexsync/blob/main/corpora/ATTRIBUTION.md",

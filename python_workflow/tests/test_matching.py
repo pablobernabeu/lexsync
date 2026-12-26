@@ -590,6 +590,14 @@ def test_resample_refuses_a_count_that_is_not_a_positive_whole_number(schema, en
         with pytest.raises(ValueError, match=message):
             validate_design(dict(design, resample={"n_sets": bad}), schema)
     assert validate_design(dict(design, resample={"n_sets": 2.0}), schema) == []
+    # The key takes a block, empty for the default number of sets, or false for none.
+    message = re.escape("lexsync: `resample` must be a block such as `resample: {n_sets: 2}`, "
+                        "or false.")
+    for bad in (True, 3, "yes", [2, 3], [{"n_sets": 2}]):
+        with pytest.raises(ValueError, match=message):
+            validate_design(dict(design, resample=bad), schema)
+    for good in (None, False, 0, "", {}, []):
+        assert validate_design(dict(design, resample=good), schema) == []
 
 
 # ---- shortfall and tolerance policies, guards -------------------------------
@@ -723,6 +731,31 @@ def test_a_condition_without_define_by_draws_on_the_whole_pool():
     assert list(s.loc[s.condition == "low", "word"]) == ["lab", "lac", "lae"]
 
 
+def test_a_dimension_that_holds_text_is_refused_by_both_selectors():
+    # One cell such as 'n/a' leaves a column text. A continuous design then ordered the
+    # pool by the text of its predictor, so 10.4 came before 3.1, and selected the item
+    # rated 'n/a'. A matched design stopped with an error that named no column. Pinned
+    # identically in test-matching.R.
+    def refused(name):
+        return re.escape(
+            "lexsync: column '%s' is needed as numbers, but it holds the text 'n/a'. Write "
+            "every value as a plain number and leave a missing one empty." % name)
+
+    def with_text(pool, column, row):
+        cells = [str(v) if v == v else v for v in pool[column]]
+        cells[row] = "n/a"
+        return pool.assign(**{column: cells})
+
+    pool = with_text(_small_pool(), "concreteness", 1)
+    for method in ("standardised_euclidean", "joint", "mahalanobis"):
+        with pytest.raises(ValueError, match=refused("concreteness")):
+            match_stimuli(pool, _small_design(3, method=method), _tiny_schema())
+    for column in ("x", "length"):
+        pool = with_text(_continuous_x_pool(), column, 3)
+        with pytest.raises(ValueError, match=refused(column)):
+            select_continuous_stimuli(pool, _continuous_x_design(), _tiny_schema())
+
+
 def test_duplicate_condition_names_raise():
     d = _small_design(3)
     d["conditions"][1]["name"] = "high"
@@ -731,10 +764,18 @@ def test_duplicate_condition_names_raise():
 
 
 def test_negative_tolerance_raises():
-    with pytest.raises(ValueError, match="tolerance_k for dimension 'concreteness' is negative"):
-        match_stimuli(_small_pool(),
-                      _small_design(3, tolerance_k={"concreteness": -1}),
-                      _tiny_schema())
+    # A NumPy integer is no Python int, so it passed this check in both selectors.
+    for k in (-1, -0.5, np.int64(-1), np.float32(-0.5)):
+        with pytest.raises(ValueError,
+                           match="tolerance_k for dimension 'concreteness' is negative"):
+            match_stimuli(_small_pool(),
+                          _small_design(3, tolerance_k={"concreteness": k}),
+                          _tiny_schema())
+        with pytest.raises(ValueError, match="tolerance_k for dimension 'length' is negative"):
+            select_continuous_stimuli(_continuous_x_pool(),
+                                      dict(_continuous_x_design(),
+                                           matching={"tolerance_k": {"length": k}}),
+                                      _tiny_schema())
 
 
 def test_missing_conditions_raise():

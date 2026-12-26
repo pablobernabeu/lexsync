@@ -26,8 +26,9 @@
 # trim_ws removed. A no-break space is data in both engines.
 .CSV_TRIM <- "^[ \t\r\n]+|[ \t\r\n]+$"
 # A plain decimal number: an optional sign, digits with an optional point, and an
-# optional exponent. No thousands separators and no Inf or NaN.
-.NUMERIC_CELL <- "^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$"
+# optional exponent. No thousands separators and no Inf or NaN. \z and not $, for the
+# reason given beside .PORT_SHAPE below.
+.NUMERIC_CELL <- "^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?\\z"
 # Not T and F, which readr took as logical: a design coding its two response keys as
 # f and t had them turned into FALSE and TRUE (see NEWS for 0.1.0).
 .LOGICAL_TRUE <- c("TRUE", "true", "True")
@@ -243,6 +244,158 @@
   t * .POW2[unit + 1075]
 }
 
+# The whole number each row holds, below 10^21, in decimal digits.
+.limbs_digits <- function(N) {
+  d <- character(nrow(N))
+  for (i in 1:3) {
+    seven <- .limbs_div(N, 1e7)
+    d <- paste0(sprintf("%07d", as.integer(seven$rest)), d)
+    N <- seven$N
+  }
+  sub("^0+", "", d)
+}
+
+# Each positive double x to n significant digits, as "8.159260604748122e8", ties to
+# even, or with `up` to the next such decimal above it. `top` is the power of ten of the
+# first digit. This is .decimal_to_double() turned round, in the same limbs, because
+# the C library's sprintf() does not round every double to 16 or 17 digits correctly on
+# Windows.
+.nearest_decimal <- function(x, n, up = FALSE, top = floor(log10(x))) {
+  # x is m * 2^q with m a whole number, and a q one below what log2() gives keeps m
+  # whole where log2() rounded up. The digits wanted are those of m * 2^q / 10^k.
+  q <- pmax(floor(log2(x)) - 53, -1074)
+  m <- x / .POW2[q + 1075]
+  k <- top - n + 1
+  w <- pmax(ceiling((55 + pmax(-k, 0) * log2(5) + pmax(q + 1 - k, 0)) / 24) + 1, 4)
+  d <- character(length(x))
+  held <- integer(length(x))
+  for (g in split(seq_along(x), w)) {
+    # Twice the value, so that the last bit of the whole part decides the rounding.
+    N <- .limbs_mul(matrix(0, length(g), w[g][1L]), 0, m[g])
+    N <- .limbs_pow(N, pmax(-k[g], 0), 5)$N
+    N <- .limbs_pow(N, pmax(q[g] + 1 - k[g], 0), 2)$N
+    by5 <- .limbs_pow(N, pmax(k[g], 0), 5, divide = TRUE)
+    by2 <- .limbs_pow(by5$N, pmax(k[g] - q[g] - 1, 0), 2, divide = TRUE)
+    half <- .limbs_div(by2$N, 2)
+    inexact <- by5$rest | by2$rest
+    more <- if (up) {
+      half$rest == 1 | inexact
+    } else {
+      half$rest == 1 & (inexact | half$N[, 1L] %% 2 == 1)
+    }
+    held[g] <- nchar(.limbs_digits(half$N))
+    d[g] <- .limbs_digits(.limbs_mul(half$N, 1, as.numeric(more)))
+  }
+  out <- paste0(substr(d, 1L, 1L), ".", substring(d, 2L), "e", k + nchar(d) - 1)
+  # Beside a power of ten, log10() can miss `top` by one, and the number then holds one
+  # digit too many or too few before it is rounded.
+  off <- which(held != n)
+  if (length(off)) out[off] <- .nearest_decimal(x[off], n, up, top[off] + held[off] - n)
+  out
+}
+
+# The shortest decimal that reads back as each positive double x, and among several of
+# one length the nearest, in the form "8.159260604748122e8". Python's repr() gives the
+# same digits.
+.shortest_decimal <- function(x) {
+  # Two decimals of up to 15 digits never read back as one double of full precision, so
+  # one that does read back is the only one, whatever the C library's rounding. Below
+  # 2^-1022 a double holds fewer digits.
+  s <- sprintf("%.14e", x)
+  tiny <- x < .Machine$double.xmin
+  left <- which(tiny | .parse_decimal(s) != x)
+  for (n in c(if (any(tiny)) 1:15, 16:17)) {
+    now <- if (n < 16L) left[tiny[left]] else left
+    if (!length(now)) next
+    s[now] <- .nearest_decimal(x[now], n)
+    # Under a power of two the doubles are closer together, so the nearest decimal can
+    # lie too far below it to read back while the next one above does.
+    above <- now[x[now] %in% .POW2 & .parse_decimal(s[now]) != x[now]]
+    if (length(above)) s[above] <- .nearest_decimal(x[above], n, up = TRUE)
+    left <- setdiff(left, now[.parse_decimal(s[now]) == x[now]])
+  }
+  s
+}
+
+# Each positive double x to 15 significant digits, ties to even, in the same form. Most
+# numbers are decimals of up to 15 digits, which sprintf() writes whatever the C library's
+# rounding. Another number is rounded in exact arithmetic, as Python's format() rounds it.
+.fifteen_digits <- function(x) {
+  s <- sprintf("%.14e", x)
+  left <- which(x < .Machine$double.xmin | .parse_decimal(s) != x)
+  if (length(left)) s[left] <- .nearest_decimal(x[left], 15L)
+  s
+}
+
+# The text write_csv_utf8() gives each number of a double column: the shortest decimal
+# that reads back as the double, in readr's layout. readr's own formatter gives up on
+# about 0.3% of decimals, writes 17 digits for them (0.053900000000000003 for 0.0539)
+# and leaves a small one in fixed notation, where Python's repr() has the shortest form
+# for every double. The layout is fixed from 1e-3 and scientific below, a whole number
+# has no point and a negative zero no sign. A missing value is NA. Must stay identical
+# to _readr_cell in python_workflow/src/lexsync/io_utils.py, below the 1e15 from which
+# .check_csv_writable() refuses a value. With `fixed`, the text is the one .plain_text()
+# describes: a small number is in fixed notation too, and a number that is not whole has
+# at most 15 significant digits.
+.csv_number <- function(v, fixed = FALSE) {
+  out <- rep(NA_character_, length(v))
+  out[which(v == 0)] <- "0"
+  out[which(is.infinite(v))] <- "Inf"
+  rest <- which(is.finite(v) & v != 0)
+  if (length(rest)) {
+    x <- unique(abs(v[rest]))
+    s <- character(length(x))
+    short <- fixed & x != trunc(x)
+    s[!short] <- .shortest_decimal(x[!short])
+    s[short] <- .fifteen_digits(x[short])
+    e <- as.integer(sub("^.*e", "", s))
+    d <- sub("0+$", "", sub(".", "", sub("e.*$", "", s), fixed = TRUE))
+    n <- nchar(d)
+    point <- function(at) {
+      paste0(substr(d, 1L, at), ifelse(n > at, paste0(".", substring(d, at + 1L)), ""))
+    }
+    text <- ifelse(x < 1e-3 & !fixed, paste0(point(1L), "e", e),
+                   ifelse(e < 0L, paste0("0.", strrep("0", pmax(-e - 1L, 0L)), d),
+                          paste0(point(e + 1L), strrep("0", pmax(e + 1L - n, 0L)))))
+    out[rest] <- text[match(abs(v[rest]), x)]
+  }
+  minus <- which(v < 0)
+  out[minus] <- paste0("-", out[minus])
+  out
+}
+
+# The text write_csv_utf8() gives each value of a column, NA for a missing one.
+.csv_text <- function(x) {
+  if (is.object(x) || !is.numeric(x)) return(as.character(x))
+  if (is.double(x)) return(.csv_number(x))
+  ifelse(is.na(x), NA_character_, sprintf("%d", x))
+}
+
+# The text a cell, a filter value or a join key is compared by, NA for a missing one. A
+# whole number is written in full, 100000 where as.character() gives 1e+05. Past 2^53,
+# where not every whole number is a double, it is the shortest decimal that reads back as
+# the double. Any other number has at most 15 significant digits and no exponent, 0.00001
+# where as.character() gives 1e-05, so 0.1 + 0.2 is 0.3 although the two doubles differ.
+# Anything else is as as.character() gives it. Must stay identical to _plain_text in
+# python_workflow/src/lexsync/querying.py, which differs only in writing an integer past
+# 2^53, a type R does not have, digit by digit.
+.plain_text <- function(x) {
+  if (is.list(x)) return(as.character(unlist(lapply(x, .plain_text), use.names = FALSE)))
+  if (is.object(x) || !is.numeric(x)) return(as.character(x))
+  .csv_number(as.numeric(x), fixed = TRUE)
+}
+
+# The text .plain_text() gives the number that each value is or, for text, writes, and NA
+# for any other value. '1e-05' and '0.00001' write one number, and so do '01' and '1'.
+# Must stay identical to _number_text in python_workflow/src/lexsync/querying.py.
+.number_text <- function(x) {
+  if (is.list(x)) return(as.character(unlist(lapply(x, .number_text), use.names = FALSE)))
+  if (is.numeric(x) && !is.object(x)) return(.plain_text(x))
+  text <- as.character(x)
+  text[!grepl(.NUMERIC_CELL, text, perl = TRUE)] <- NA_character_
+  .plain_text(.parse_decimal(text))
+}
+
 #' Type one column by the rule both engines share
 #'
 #' Numeric when every non-missing value is a plain decimal number, parsed by
@@ -264,6 +417,67 @@
   x
 }
 
+# Refuse a file with a row that cannot be split into the header's columns: one with more
+# cells than the header, or one with a quotation mark that is never closed. readr puts
+# the surplus cells into the last column and the rest of the file into the open cell, and
+# says no more than that there were parsing issues. The rows are counted with the header
+# and without empty lines. Must stay identical to _refuse_misread_row in
+# python_workflow/src/lexsync/io_utils.py.
+.refuse_misread_row <- function(raw, path, delim) {
+  issues <- readr::problems(raw)
+  # The counts of "4 columns" and "5 columns", and NA for "closing quote".
+  cells <- function(x) suppressWarnings(as.integer(sub(" columns$", "", x)))
+  long <- issues$row[which(cells(issues$actual) > cells(issues$expected))]
+  open <- issues$row[issues$expected %in% "closing quote"]
+  if (!length(c(long, open))) return(invisible(raw))
+  row <- min(long, open)
+  where <- sprintf("lexsync: row %d of '%s', counting the header, has", row, path)
+  if (row %in% open) stop(where, " a quotation mark that is never closed.", call. = FALSE)
+  found <- cells(issues$actual[issues$row == row])[1L]
+  stop(where, sprintf(" %d cells, but the header has %d.", found, ncol(raw)),
+       if (!identical(delim, "\t")) {
+         paste(" Put a cell that holds a comma in quotation marks, and double any",
+               "quotation mark inside it.")
+       }, call. = FALSE)
+}
+
+# The byte that ends a file's lines, taken from the break after its header: a carriage
+# return in the old Macintosh format, and otherwise a line feed, alone or after a carriage
+# return. With `quoted`, a break between quotation marks is part of a cell.
+.line_break <- function(bytes, quoted) {
+  at <- 0L
+  marks <- 0
+  repeat {
+    from <- at + 1L
+    if (from > length(bytes)) return(as.raw(10L))
+    at <- grepRaw("[\r\n]", bytes, offset = from)
+    if (!length(at)) return(as.raw(10L))
+    if (quoted) marks <- marks + sum(bytes[from:at] == as.raw(34L))
+    if (marks %% 2 == 0) break
+  }
+  alone <- at == length(bytes) || bytes[at + 1L] != as.raw(10L)
+  if (bytes[at] == as.raw(13L) && alone) as.raw(13L) else as.raw(10L)
+}
+
+# The path of a copy of a file with a line break added at its end, or the path itself
+# when the file ends in one or is compressed. readr drops a last row with no line break
+# after it when the row has fewer cells than the header, and the surplus cells of such a
+# row when it has more, and reports neither. The break is the one the file uses, since
+# readr also drops the last row of a file of carriage returns when a line feed ends it,
+# and such a line feed is taken off.
+.with_final_newline <- function(path, delim = ",") {
+  if (grepl("[.](gz|bz2|xz|zip)$", path)) return(path)
+  bytes <- readBin(path, "raw", file.size(path))
+  if (!length(bytes)) return(path)
+  end <- .line_break(bytes, quoted = !identical(delim, "\t"))
+  last <- bytes[length(bytes)]
+  if (last == end) return(path)
+  if (last == as.raw(10L)) bytes <- bytes[-length(bytes)]
+  copy <- tempfile("lexsync_", fileext = ".csv")
+  writeBin(if (bytes[length(bytes)] == end) bytes else c(bytes, end), copy)
+  copy
+}
+
 #' Read a UTF-8 CSV file by the rule both engines share
 #'
 #' Every header name and cell is trimmed of spaces, tabs, carriage returns and line
@@ -273,6 +487,11 @@
 #' is a plain decimal number (no thousands separators), logical when every value is
 #' TRUE or FALSE in upper, lower or title case, and text otherwise. Dates are never
 #' parsed. A UTF-8 byte-order mark is ignored.
+#'
+#' A row with more cells than the header is refused, as is a quotation mark that is never
+#' closed, since the cells after it could not be told from one another. The error names
+#' the file and the row. A comma inside a cell needs quotation marks round the cell. The
+#' cells that a short row lacks are missing.
 #'
 #' @param path Path to a CSV file.
 #' @param as_character Character vector of column names that stay text, trimmed. A
@@ -298,15 +517,29 @@ read_csv_utf8 <- function(path, as_character = character(0), delim = ",") {
     trim_ws = FALSE,
     show_col_types = FALSE,
     progress = FALSE,
+    lazy = FALSE,
     locale = readr::locale(encoding = "UTF-8")
   )
-  raw <- if (identical(delim, "\t")) {
-    do.call(readr::read_delim, c(list(path, delim = "\t", quote = "", escape_double = FALSE),
-                                 options))
-  } else {
-    do.call(readr::read_csv, c(list(path), options))
-  }
+  source <- .with_final_newline(path, delim)
+  if (!identical(source, path)) on.exit(unlink(source), add = TRUE)
+  # readr warns about any row that does not fit the header. The warning is held back, so
+  # that a refused file gives its error alone, and given again for a file that is read.
+  issue <- NULL
+  raw <- withCallingHandlers(
+    if (identical(delim, "\t")) {
+      do.call(readr::read_delim, c(list(source, delim = "\t", quote = "", escape_double = FALSE),
+                                   options))
+    } else {
+      do.call(readr::read_csv, c(list(source), options))
+    },
+    vroom_parse_issue = function(w) {
+      issue <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
   if (!nrow(raw)) return(raw)
+  .refuse_misread_row(raw, path, delim)
+  if (!is.null(issue)) warning(issue)
   nm <- .csv_names(unlist(raw[1L, ], use.names = FALSE), path)
   out <- raw[-1L, , drop = FALSE]
   names(out) <- nm
@@ -390,7 +623,10 @@ read_csv_utf8 <- function(path, as_character = character(0), delim = ",") {
 #' @param x A data frame.
 #' @param path Output path. Parent directories are created as needed.
 #' @return `path`, invisibly.
-#' @details A value the two engines cannot render alike is refused, naming the column:
+#' @details A number is written as the shortest decimal that reads back as the same
+#'   double, in fixed notation from 0.001 and in scientific notation below.
+#'
+#'   A value the two engines cannot render alike is refused, naming the column:
 #'   a magnitude at or above 1e15, where readr has three incompatible layouts and no
 #'   rule fits all of them, and a value with two equally short decimal forms, where the
 #'   two writers pick opposite ones.
@@ -398,6 +634,8 @@ read_csv_utf8 <- function(path, as_character = character(0), delim = ",") {
 #' @keywords internal
 write_csv_utf8 <- function(x, path) {
   .check_csv_writable(x)
+  double <- vapply(x, function(col) is.double(col) && !is.object(col), logical(1))
+  x[double] <- lapply(x[double], .csv_number)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   readr::write_csv(x, path, na = "")
   invisible(path)
@@ -468,6 +706,10 @@ write_lines_lf <- function(x, path) {
 .exact_mean <- function(x) {
   x <- as.numeric(x)
   if (!length(x)) return(NA_real_)
+  # The mean of a constant is the constant. The sum over n can miss it by one unit in
+  # the last place, as (0.1 + 0.1 + 0.1) / 3 does, and the variance is then not zero.
+  # Adding 0 turns a negative zero into zero, as the sum does.
+  if (!anyNA(x) && all(x == x[1L])) return(x[1L] + 0)
   .exact_sum(x) / length(x)
 }
 
@@ -765,10 +1007,16 @@ slugify <- function(...) {
 # therefore give this engine the keys TRUE and FALSE and the Python engine y and n, and
 # a mapping key `n:` would become the name "FALSE". These handlers keep the four as
 # text. The other spellings yaml resolves to a boolean, such as yes, off and True, stay
-# booleans to both readers. Mirrors read_config in io_utils.py.
-.YAML_BOOL_HANDLERS <- list(
+# booleans to both readers. A whole number past R's largest integer, 2147483647, is read
+# as a double, where yaml::read_yaml() gives NA with a warning: a seed that is a date and
+# a time is such a number. Mirrors read_config in io_utils.py.
+.YAML_HANDLERS <- list(
   "bool#yes" = function(x) if (x %in% c("y", "Y")) x else TRUE,
-  "bool#no" = function(x) if (x %in% c("n", "N")) x else FALSE
+  "bool#no" = function(x) if (x %in% c("n", "N")) x else FALSE,
+  "int" = function(x) {
+    n <- suppressWarnings(as.integer(x))
+    if (is.na(n)) as.numeric(x) else n
+  }
 )
 
 # Parse a YAML file as UTF-8 whatever the session locale. yaml::read_yaml() reads
@@ -802,8 +1050,10 @@ slugify <- function(...) {
 #'
 #' An unquoted `y`, `Y`, `n` or `N` is read as text, as the Python engine reads it,
 #' though YAML 1.1 lists them among its booleans. The other boolean spellings (`yes`,
-#' `no`, `true`, `false`, `on` and `off`) are booleans in both engines. The file is
-#' read as UTF-8 whatever the session locale, and a file that is not UTF-8 is refused.
+#' `no`, `true`, `false`, `on` and `off`) are booleans in both engines. A whole number
+#' past 2147483647, such as a seed that is a date and a time, is read as a double. The
+#' file is read as UTF-8 whatever the session locale, and a file that is not UTF-8 is
+#' refused.
 #'
 #' @param path Path to a YAML file.
 #' @return A named list.
@@ -812,7 +1062,7 @@ read_config <- function(path) {
   if (!file.exists(path)) {
     stop(sprintf("lexsync: configuration not found: '%s'", path), call. = FALSE)
   }
-  .read_yaml_utf8(path, handlers = .YAML_BOOL_HANDLERS)
+  .read_yaml_utf8(path, handlers = .YAML_HANDLERS)
 }
 
 #' Validate a single stimulus value for safe inclusion in generated files

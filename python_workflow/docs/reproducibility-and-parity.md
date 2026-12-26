@@ -63,10 +63,20 @@ quoted or not, are missing. Every other word is a value, `null`, `nan` and `None
 pandas would otherwise have read as missing (`None` from pandas 2.0). A column is numeric only when
 every value is a plain decimal number, with an optional sign, point and exponent and no thousands
 separators. It is logical only when every value is TRUE or FALSE in upper, lower or title case, so
-`T` and `F` stay text. Any other column is text, a column of dates included. The columns a paradigm
-presents, and an item table's `item` and `condition`, are always text. A header that names a column
-twice is rejected with an error, and an empty header cell is named by its position (`...3`). Text
-columns keep the object dtype they had before pandas 3 made `str` its default string dtype.
+`T` and `F` stay text. Any other column is text, a column of dates included. Every row counts
+towards the type, so one cell such as `n/a` makes a column of numbers text. A range, a matched
+dimension, a continuous design's predictor and controls and the dimensions that list balancing
+equates need numbers, and both engines stop with an error that names the column and the cell. Leave
+a cell without a value empty. The columns a paradigm presents, and an item table's `item` and
+`condition`, are always text. A header that names a column twice is rejected with an error, and an
+empty header cell is named by its position (`...3`). Text columns keep the object dtype they had
+before pandas 3 made `str` its default string dtype.
+
+A row with more cells than the header is rejected too, with an error that names the file and the
+row. The usual cause is a comma in a sentence that has no quotation marks round it, which would
+move the later cells of the row one column along. Put a cell that holds a comma in quotation marks,
+and double any quotation mark inside it. A quotation mark that is never closed is rejected in the
+same way. The cells that a short row lacks are missing.
 
 The numbers themselves are parsed to the same double in both engines. Python parses a number with
 `float()`, which returns the nearest double. readr's parser and R's `as.numeric()` can each miss
@@ -78,6 +88,14 @@ is not used there, because it accumulates the digits in `long double`. Where tha
 than a double, as on Apple Silicon, an emulation of R's parser missed on about one in ten of the
 values `repr()` writes for computed doubles. A negative zero is read as zero, since the two engines
 would otherwise write it as `-0` and `0`.
+
+Each number is written as the shortest decimal that reads back as the same double, in fixed
+notation from 0.001 and in scientific notation below, so `0.0539` stays `0.0539` and `0.000964643`
+becomes `9.64643e-4`. Python's `repr()` gives that decimal. readr's formatter gives it for most
+numbers and 17 digits for about 0.3% of them, such as `0.053900000000000003`, so the R engine forms
+the text itself, in exact integer arithmetic wherever 15 digits are too few. Both engines refuse to
+write a number of 10^15 or more, and one between 2^49 and 10^15 that has two decimals of equal
+length.
 
 `load_lexicon` drops missing words before coercing types. Python's `str()` renders a missing word
 as the literal string `"nan"`, which would pass every later check, while R's `as.character(NA)`
@@ -142,16 +160,16 @@ rejected here, so write a single value without brackets.
 ## The Unicode input contract
 
 Word matching, deduplication and the `length` dimension operate on Unicode code points, and every
-text key is normalised to Unicode Normalization Form C (NFC). The words of a lexicon or a supplied
-pool and both sides of a norm-table or pair-member join are first trimmed and then lower-cased.
-Python uses its own `str.strip()` and `str.lower()`, and R lower-cases through ICU at the root
+text key is normalised to Unicode Normalization Form C (NFC). The words of a lexicon, a supplied
+pool or a supplied reference list and both sides of a norm-table or pair-member join are first
+trimmed and then lower-cased. Python uses its own `str.strip()` and `str.lower()`, and R lower-cases through ICU at the root
 locale, which applies the same full Unicode case mapping. pandas' `.str.lower()` is avoided because
 under pandas 3 with pyarrow it applies Arrow's simple mapping. That mapping turns a final capital
 sigma into σ where `str.lower()` gives ς, and İ into a bare i where `str.lower()` keeps the dot as
 U+0307.
 
 The item id, condition and presented fields of an item table, practice and filler tables included,
-and a supplied reference list are normalised as read. A precomposed character such as é and its
+are normalised as read. A precomposed character such as é and its
 decomposed counterpart, the base letter followed by a combining accent, are therefore one character,
 and a lexicon that mixes the two conventions holds each word once, in the first row the file gives
 it. Unnormalised, the two spellings would be two words of different lengths, which the matcher could
@@ -371,7 +389,8 @@ difference as `mean_diff`. For a continuous design, it gives each dimension's re
 ratio to an even spread or to the pool, and each control's window. The record also counts the
 items each condition holds, per replicate for resampled sets, as `items.n_per_condition_realised`,
 and gives the request the selector applied as `design.n_per_condition`, the selector's default when
-the design gives none.
+the design gives none. An item is counted once, however many lists show it. For an item table,
+`items.n_items` gives the number of distinct items of the table that the stimuli hold.
 
 The JSON keeps each statistic as the comparisons report rounded it, to three places and the TOST
 *p* to four. The Markdown and the methods paragraph show them at two or three places and the TOST

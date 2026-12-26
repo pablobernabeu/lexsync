@@ -53,6 +53,22 @@ test_that("degenerate inputs are not silently zero", {
   expect_identical(lexsync:::.exact_sd(c(2, 2)), 0)
 })
 
+test_that("the mean of a constant is that constant", {
+  # A sum of n equal values divided by n can miss the value by one unit in the last
+  # place, as (0.1 + 0.1 + 0.1) / 3 does. The variance of a constant was then about
+  # 1e-34, so no statistic downstream saw the constant. About one in eight decimals of
+  # two or three places are affected. test_exact_reductions.py pins the same cases.
+  for (v in c(0.1, 1.35, 3.16, -2.7)) {
+    for (n in c(3L, 10L, 12L, 24L, 40L)) {
+      expect_identical(lexsync:::.exact_mean(rep(v, n)), v)
+      expect_identical(lexsync:::.exact_var(rep(v, n)), 0)
+      expect_identical(lexsync:::.exact_sd(rep(v, n)), 0)
+    }
+  }
+  # A constant negative zero has the mean 0, which both writers print as "0".
+  expect_identical(1 / lexsync:::.exact_mean(c(-0, -0)), Inf)
+})
+
 test_that(".exact_sum propagates NA", {
   # The comparison inside the loop is NA on a missing value, and R stopped there with
   # "missing value where TRUE/FALSE needed" where the Python twin returns NaN. Joint
@@ -152,14 +168,44 @@ test_that("the shared decimal rounder is pinned", {
 # ---- The CSV writer's magnitude limits -------------------------------------
 
 test_that("the writer accepts what readr and Python render identically", {
-  # Each expected string is readr's own output, asserted so that a readr change breaks
-  # this suite as well as the Python one. test_exact_reductions.py pins the same values.
+  # Each expected string was read off readr's own output, whose layout both writers
+  # keep. test_exact_reductions.py pins the same values.
   path <- file.path(tempdir(), "ok.csv")
   x <- data.frame(v = c(5e14, 999999999999999, 100000000000000.5, 562949953421312.5))
   expect_silent(write_csv_utf8(x, path))
   expect_equal(readLines(path)[-1],
                c("500000000000000", "999999999999999",
                  "100000000000000.5", "562949953421312.5"))
+})
+
+# Pins the same text as test_the_cell_formatter_gives_the_shortest_decimal in
+# test_exact_reductions.py. readr's formatter gives up on about 0.3% of decimals and
+# writes 17 digits for them, 0.053900000000000003 for 0.0539, and a small value among
+# them in fixed notation. Python writes the shortest text that reads back as the double.
+test_that("a decimal is written as the shortest text that reads back", {
+  written <- c(
+    "0.0539" = 0.0539, "0.011466843" = 0.011466843, "9.64643e-4" = 964643 / 1e9,
+    "-0.0539" = -0.0539, "0.3333333333333333" = 1 / 3, "0.30000000000000004" = 0.1 + 0.2,
+    # Sixteen and 17 digits, of which sprintf() on Windows rounds some the wrong way.
+    "24.146341463414632" = 990 / 41, "815926060.4748122" = 815926060.4748122,
+    # An exact tie, which goes to the even digit, and a power of two.
+    "80000000000000.12" = 80000000000000.125, "5.960464477539063e-8" = 2^-24,
+    "1.2345e-10" = 1.2345e-10, "9.999999999999998e-4" = 0.001 - 2^-62,
+    "99999.99999999999" = 1e5 - 2^-36, "2.2250738585072014e-308" = 2^-1022,
+    "5e-324" = 2^-1074, "100000" = 1e5, "0" = -0, "0" = 0, "Inf" = Inf, "-Inf" = -Inf)
+  path <- file.path(tempdir(), "shortest.csv")
+  write_csv_utf8(data.frame(v = c(unname(written), NA, NaN), w = 1L), path)
+  expect_identical(readLines(path)[-1], paste0(c(names(written), "", ""), ",1"))
+})
+
+test_that("every number written reads back as the double it was", {
+  # Quotients carry 16 or 17 digits. The second column has the scale of a probability.
+  x <- (1:997) / rev(7 * (1:997) + 3)
+  path <- file.path(tempdir(), "back.csv")
+  write_csv_utf8(data.frame(x = x, y = -x / 4096), path)
+  back <- read_csv_utf8(path)
+  expect_identical(back$x, x)
+  expect_identical(back$y, -x / 4096)
 })
 
 test_that("a magnitude the two engines cannot agree on is refused", {

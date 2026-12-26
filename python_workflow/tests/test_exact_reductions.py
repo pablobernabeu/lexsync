@@ -66,6 +66,20 @@ def test_degenerate_inputs_are_not_silently_zero():
     assert _exact_sd([2.0, 2.0]) == 0.0
 
 
+def test_the_mean_of_a_constant_is_that_constant():
+    # A sum of n equal values divided by n can miss the value by one unit in the last
+    # place, as (0.1 + 0.1 + 0.1) / 3 does. The variance of a constant was then about
+    # 1e-34, so no statistic downstream saw the constant. About one in eight decimals of
+    # two or three places are affected. test-exact-reductions.R pins the same cases.
+    for v in (0.1, 1.35, 3.16, -2.7):
+        for n in (3, 10, 12, 24, 40):
+            assert _exact_mean([v] * n) == v
+            assert _exact_var([v] * n) == 0
+            assert _exact_sd([v] * n) == 0
+    # A constant negative zero has the mean 0, which both writers print as "0".
+    assert math.copysign(1.0, _exact_mean([-0.0, -0.0])) == 1.0
+
+
 def test_exact_sum_propagates_nan():
     # The R twin now keeps this contract too. It stopped with "missing value where
     # TRUE/FALSE needed" where this engine returned NaN, so joint matching over more
@@ -133,6 +147,23 @@ def test_the_median_is_the_sorted_middle_in_plain_double_arithmetic():
 def test_the_cell_formatter_reproduces_readr(value, expected):
     assert _readr_cell(value) == expected
     assert float(_readr_cell(value)) == value        # and it round-trips
+
+
+@pytest.mark.parametrize("value,expected", [
+    (0.0539, "0.0539"), (0.011466843, "0.011466843"), (0.000964643, "9.64643e-4"),
+    (-0.0539, "-0.0539"),
+    (990 / 41, "24.146341463414632"), (815926060.4748122, "815926060.4748122"),
+    # An exact tie, which goes to the even digit, and a power of two.
+    (80000000000000.125, "80000000000000.12"), (2.0 ** -24, "5.960464477539063e-8"),
+    (1.2345e-10, "1.2345e-10"), (0.001 - 2.0 ** -62, "9.999999999999998e-4"),
+    (1e5 - 2.0 ** -36, "99999.99999999999"), (2.0 ** -1022, "2.2250738585072014e-308"),
+    (2.0 ** -1074, "5e-324"), (-0.0, "0"),
+])
+def test_the_cell_formatter_gives_the_shortest_decimal(value, expected):
+    # readr's formatter gives up on about 0.3% of decimals and writes 17 digits for
+    # them, 0.053900000000000003 for 0.0539, so the R engine now forms the text itself.
+    # test-exact-reductions.R pins the same values.
+    assert _readr_cell(value) == expected
 
 
 def test_booleans_and_missing_values():
@@ -243,8 +274,8 @@ def test_the_vectorised_rounder_matches_the_scalar_elementwise():
 ])
 def test_the_writer_matches_readr_where_it_can(value, expected):
     """Each expected string was read off readr 2.2.0's own write_csv output, not
-    assumed. test-exact-reductions.R writes the same values through readr and asserts
-    the same strings, so a readr change breaks both suites rather than one."""
+    assumed. test-exact-reductions.R writes the same values and asserts the same
+    strings."""
     from lexsync.io_utils import _readr_cell
     assert _readr_cell(value) == expected
 

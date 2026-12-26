@@ -1,10 +1,15 @@
 """Pipeline-level guards. Twinned with test-run-pipeline.R: every fixture,
 expectation and message here must stay in step with the R suite."""
+import json
 import os
+import re
+from pathlib import Path
 
 import pytest
+import yaml
 from conftest import _pkg_data
 
+from lexsync.io_utils import read_config
 from lexsync.run_pipeline import run_pipeline
 
 
@@ -996,6 +1001,22 @@ def test_reference_words_recomputes_n_and_old20_and_is_recorded(tmp_path):
                 in handle.read())
 
 
+def test_reference_words_are_compared_whatever_their_case(tmp_path):
+    # A capitalised list, as of German nouns, made each word its own neighbour at one edit.
+    # A word that the list holds in two forms counts once, in the bigram frequency too.
+    import pandas as pd
+    design = Path(_corpus_design(str(tmp_path)))
+    design.write_text(design.read_text(encoding="utf-8").replace(
+        "match_on: [length]", "match_on: [length, bigram_freq]"), encoding="utf-8")
+    stimuli = {}
+    for words in (["house", "mouse", "tiger"], ["House", " MOUSE ", "Tiger", "house"]):
+        res = run_pipeline(str(design), _pkg_data("schema.yaml"), outdir=str(tmp_path),
+                           reference_words=words, verbose=False)
+        stimuli[words[0]] = pd.read_csv(res["stimuli"])
+    assert "bigram_freq" in stimuli["house"]
+    pd.testing.assert_frame_equal(stimuli["house"], stimuli["House"])
+
+
 def test_reference_words_recomputes_bigram_freq_when_the_design_uses_it(tmp_path):
     design = _write_design(str(tmp_path), [
         "name: guard_test",
@@ -1442,3 +1463,170 @@ def test_en_freqcontinuous_reports_the_spread_of_its_predictor():
     cmp = _golden("en_freqcontinuous_english_comparisons_py.csv").set_index("dimension")
     assert abs(cmp.loc["frequency", "sd_ratio"] - 0.59) < 0.005
     assert cmp.loc["length", "window_low"] < cmp.loc["length", "window_high"]
+
+
+# ---- A key present but empty ---------------------------------------------------
+#
+# YAML reads `lists:` with nothing after it as null. R's %||% falls back on NULL, so the
+# R engine has always run such a design as if the key had been left out. dict.get()
+# falls back only on a missing key, so this engine handed None on and crashed, or wrote
+# the word None into the experiment.
+
+_MATCHED = {
+    "name": "nulls", "language": "english",
+    "lexicon": _yaml_path(_pkg_data("en_example.csv")), "n_per_condition": 4,
+    "pool_filters": {"length": [3, 7], "frequency": [3.8, 7]},
+    "conditions": [{"name": "high", "define_by": {"frequency": [5.0, 7.0]}},
+                   {"name": "low", "define_by": {"frequency": [3.8, 4.4]}}],
+    "match_on": ["length"]}
+_NULL_SCHEMAS = {
+    "seed": {"seed": None},
+    "equivalence": {"equivalence": {"bound_d": None, "alpha": None}},
+    "devices": {"triggers": {"parallel_address": None},
+                "presentation": {"assumed_refresh_hz": None}}}
+_NULL_DESIGNS = {
+    "seed": _MATCHED, "equivalence": _MATCHED, "devices": _MATCHED,
+    "matched": {**_MATCHED, "paradigm": None, "items": {"source": None}},
+    "dealt": {**_MATCHED, "counterbalance": {"lists": None}},
+    "optimised": {**_MATCHED, "counterbalance": {"lists": 2, "optimise": True,
+                                                 "max_passes": None}},
+    "resampled": {**_MATCHED, "n_per_condition": 2, "resample": {"n_sets": None}},
+    "generated": {"name": "nulls", "language": "english", "paradigm": "lexical_decision",
+                  "items": {"source": "generate", "generation": {"method": None},
+                            "lexicon": _yaml_path(_pkg_data("en_example.csv"))},
+                  "n_per_condition": 3, "pool_filters": {"length": [4, 6]},
+                  "practice": {"path": "practice.csv"}},
+    "rotated": {"name": "nulls", "language": "english", "paradigm": "priming",
+                "items": {"source": "table", "path": "items.csv"},
+                "counterbalance": {"lists": None}},
+}
+
+
+def _without_nulls(node):
+    if isinstance(node, dict):
+        return {k: _without_nulls(v) for k, v in node.items() if v is not None}
+    return node
+
+
+@pytest.mark.parametrize("case", list(_NULL_DESIGNS))
+def test_a_key_left_empty_means_the_same_as_the_key_left_out(tmp_path, monkeypatch, case):
+    schema = read_config(_pkg_data("schema.yaml"))
+    written = {}
+    for form in ("empty", "absent"):
+        folder = tmp_path / form
+        folder.mkdir()
+        (folder / "items.csv").write_text(
+            "item,condition,prime,target\n1,related,salt,pepper\n1,unrelated,lamp,pepper\n"
+            "2,related,cat,dog\n2,unrelated,roof,dog\n", encoding="utf-8")
+        (folder / "practice.csv").write_text(
+            "item,condition,target\n1,word,table\n2,pseudoword,plove\n", encoding="utf-8")
+        monkeypatch.chdir(folder)
+        design = _NULL_DESIGNS[case]
+        emptied = {**schema, **{k: ({**schema[k], **v} if v else v)
+                                for k, v in _NULL_SCHEMAS.get(case, {}).items()}}
+        if form == "absent":
+            design, emptied = _without_nulls(design), _without_nulls(emptied)
+        (folder / "design.yaml").write_text(yaml.safe_dump(design), encoding="utf-8")
+        (folder / "schema.yaml").write_text(yaml.safe_dump(emptied), encoding="utf-8")
+        run_pipeline(str(folder / "design.yaml"), str(folder / "schema.yaml"),
+                     outdir=str(folder / "out"), verbose=False)
+        # The datasheet and run log record paths, checksums and times.
+        written[form] = {p.relative_to(folder / "out").as_posix(): p.read_bytes()
+                         for p in sorted((folder / "out").rglob("*"))
+                         if p.is_file() and not re.search("_datasheet_|_run_log_", p.name)}
+        record = json.loads(next((folder / "out").rglob("*_datasheet_py.json"))
+                            .read_text(encoding="utf-8"))
+        written[form]["record"] = [record[k] for k in (
+            "design", "dimensions", "selection", "counterbalancing", "equivalence", "analysis")]
+    assert written["empty"] == written["absent"]
+
+
+def test_the_datasheet_does_not_call_an_empty_content_none(tmp_path):
+    design = _corpus_design(str(tmp_path), extra=(
+        "events:",
+        "  - {type: text, content: , duration_ms: 500}",
+        "  - {type: response, keys: [f, j]}",
+    ))
+    _run(design, tmp_path)
+    record = next((tmp_path / "reports").glob("*_datasheet_py.json"))
+    assert "from the onset of ``" in record.read_text(encoding="utf-8")
+
+
+def test_the_datasheet_records_the_defaults_a_run_fell_back_on(tmp_path):
+    """With no value for the seed or the number of sets, the run used 1 and 2, and the
+    datasheet recorded neither. The R engine's Methods text then ended after the control
+    of the matched dimensions. test-run-pipeline.R asserts the same."""
+    schema = read_config(_pkg_data("schema.yaml"))
+    schema["seed"] = None
+    (tmp_path / "schema.yaml").write_text(yaml.safe_dump(schema), encoding="utf-8")
+    design = _corpus_design(str(tmp_path), extra=("resample: {n_sets: }",), n="2")
+    run_pipeline(design, str(tmp_path / "schema.yaml"), outdir=str(tmp_path), verbose=False)
+    reports = tmp_path / "reports"
+    record = json.loads((reports / "guard_test_english_datasheet_py.json")
+                        .read_text(encoding="utf-8"))
+    assert record["reproducibility"]["seed"] == 1
+    assert record["resampling"]["n_sets"] == 2
+    text = (reports / "guard_test_english_datasheet_py.md").read_text(encoding="utf-8")
+    assert "2 disjoint matched item sets were drawn" in text
+    assert "and the seed (1) fixes the trial order." in text
+    assert "- seed: 1\n" in ((reports / "guard_test_english_run_log_py.md")
+                             .read_text(encoding="utf-8"))
+
+
+def test_resample_false_draws_no_resampled_sets(tmp_path):
+    """This engine read `false` as a block and stopped, and the R engine stopped with
+    'subscript out of bounds'. test-run-pipeline.R asserts the same."""
+    runs = []
+    for i, line in enumerate(("x_note: none", "resample: false", "resample: 0",
+                              "resample: ''")):
+        out = tmp_path / str(i)
+        out.mkdir()
+        design = _corpus_design(str(out), extra=(line,), n="2")
+        result = run_pipeline(design, _pkg_data("schema.yaml"), outdir=str(out), verbose=False)
+        record = json.loads((out / "reports" / "guard_test_english_datasheet_py.json")
+                            .read_text(encoding="utf-8"))
+        with open(result["stimuli"], encoding="utf-8") as handle:
+            runs.append((handle.read(), record["resampling"]))
+    assert runs == [runs[0]] * 4
+    assert runs[0][1] is None
+    assert "replicate" not in runs[0][0].partition("\n")[0]
+
+
+def _feedback_run(tmp_path, answer):
+    """Run a small item table whose correct keys stand in `key`, with feedback."""
+    (tmp_path / "items.csv").write_text(
+        "item,condition,target,key\n1,a,house,f\n2,b,tree,j\n", encoding="utf-8")
+    design = _write_design(str(tmp_path), [
+        "name: guard_test",
+        "language: english",
+        "paradigm: lexical_decision",
+        "items: {source: table, path: " + _yaml_path(str(tmp_path / "items.csv")) + "}",
+        "events:",
+        "  - {type: text, content: '{target}', duration_ms: 500}",
+        "  - {type: question, content: '{target}', keys: [f, j]}",
+        "  - {type: feedback, answer: %s}" % answer])
+    return _run(design, tmp_path)
+
+
+def test_feedback_from_a_column_the_trials_lack_is_refused_before_a_file_is_written(tmp_path):
+    with pytest.raises(ValueError, match=re.escape(
+            "lexsync: event 3 is a feedback event that reads its answer from 'kye', a column "
+            "the trials do not have.")):
+        _feedback_run(tmp_path, "kye")
+    assert not (tmp_path / "stimuli").exists()
+
+
+def test_the_run_log_counts_the_trials_whose_feedback_has_no_answer(tmp_path):
+    def log():
+        return (tmp_path / "reports" / "guard_test_english_run_log_py.md").read_text(
+            encoding="utf-8")
+    _feedback_run(tmp_path, "")
+    assert ("lexsync: event 3 is a feedback event, and 2 of its trial(s) have no answer in "
+            "'answer', so it calls any key pressed there incorrect.") in log()
+    _feedback_run(tmp_path, "key")
+    assert "feedback event" not in log()
+    experiments = tmp_path / "experiments"
+    for name in ("guard_test_english_psychopy.csv", "guard_test_english_opensesame_text.csv"):
+        header, *rows = (experiments / name).read_text(encoding="utf-8").splitlines()
+        assert header.split(",")[-1] == "key", name
+        assert sorted(r.split(",")[-1] for r in rows) == ["f", "j"], name

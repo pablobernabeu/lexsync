@@ -174,6 +174,28 @@ count_syllables <- function(word) {
                      "it holds '%s'."), name, bad[1]), call. = FALSE)
 }
 
+# Refuse a text column where numbers are needed: under a range, as a matched dimension,
+# as the predictor or a control of a continuous design and in list balancing. One cell
+# such as 'n/a' leaves a column text under the shared CSV rule, and R then compares and
+# sorts its numbers as text, so '10.4' lies between '1' and '5'. The cell named is the
+# first that is not a plain decimal number, or the first of all when every cell is one.
+# With `numbers_as_text`, a column whose every cell is one passes: list balancing reads
+# the numbers of the selected items, and the cell that made the column text may belong to
+# another. Blanks around such a number do not count. A missing cell is not text. Mirrors _require_number_cells in
+# python_workflow/src/lexsync/querying.py.
+#' @keywords internal
+.require_number_cells <- function(x, name, numbers_as_text = FALSE) {
+  if (!is.character(x) && !is.factor(x)) return(invisible(NULL))
+  v <- as.character(x[!is.na(x)])
+  if (!length(v)) return(invisible(NULL))
+  held <- v[!grepl(.NUMERIC_CELL, if (numbers_as_text) trimws(v) else v, perl = TRUE)]
+  if (!length(held) && numbers_as_text) return(invisible(NULL))
+  held <- c(held, v)[1L]
+  stop(sprintf(paste("lexsync: column '%s' is needed as numbers, but it holds the text '%s'.",
+                     "Write every value as a plain number and leave a missing one empty."),
+               name, held), call. = FALSE)
+}
+
 # Refuses Zipf values outside 0 to 9, naming the likely cause. A Zipf value is log10 of
 # a frequency per million plus 3 (van Heuven et al., 2014), so 9 is a word making up
 # the whole corpus and 0 one in a thousand million words. A larger value is almost
@@ -325,17 +347,24 @@ load_lexicon <- function(path, schema, language = NULL) {
 #'   whatever its value.
 #' @return `df` with added integer `n_density` and numeric `old20` columns. A word with
 #'   fewer than `n_old` other words in the reference has the mean over those it has, and
-#'   `old20` is `NA` for a word with none.
+#'   `old20` is `NA` for a word with none. Both columns are `NA` for a missing word, and a
+#'   missing reference word is ignored.
 #' @importFrom stringdist stringdist
 #' @export
 add_neighbourhood <- function(df, reference = df$word, n_old = 20L) {
   words <- as.character(df$word)
   reference <- unique(as.character(reference))
+  reference <- reference[!is.na(reference)]
   ref_nchar <- nchar(reference)
   n_dens <- integer(length(words))
   old <- numeric(length(words))
   for (i in seq_along(words)) {
     w <- words[i]
+    if (is.na(w)) {
+      n_dens[i] <- NA_integer_
+      old[i] <- NA_real_
+      next
+    }
     same_len <- reference[ref_nchar == nchar(w)]
     if (length(same_len)) {
       hd <- stringdist::stringdist(w, same_len, method = "hamming")
@@ -377,7 +406,8 @@ add_neighbourhood <- function(df, reference = df$word, n_old = 20L) {
 #' The forms are trimmed, lower-cased and normalised to Unicode NFC before they are
 #' compared, as [load_lexicon()] does to a lexicon's words, so `Dog` and `dog` are at
 #' distance 0. Length is counted in code points. `pair.overlap` is rounded to nine
-#' decimal places, and a pair of two empty forms gives 0.
+#' decimal places, and a pair of two empty forms gives 0. A pair with a missing form has
+#' neither value.
 #'
 #' @param df A pair table.
 #' @param prime,target Column names holding the two orthographic forms.
@@ -390,8 +420,8 @@ add_pair_overlap <- function(df, prime = "prime", target = "target") {
       stop(sprintf("lexsync: add_pair_overlap needs column '%s'.", col), call. = FALSE)
     }
   }
-  a <- .nfc(.lower_invariant(.trim_invariant(as.character(df[[prime]]))))
-  b <- .nfc(.lower_invariant(.trim_invariant(as.character(df[[target]]))))
+  a <- .norm_key(df[[prime]])
+  b <- .norm_key(df[[target]])
   lev <- as.integer(stringdist::stringdist(a, b, method = "lv"))
   den <- pmax(nchar(a), nchar(b))
   df[["pair.lev"]] <- lev
@@ -403,7 +433,8 @@ add_pair_overlap <- function(df, prime = "prime", target = "target") {
 #'
 #' For each word, the mean over its adjacent letter bigrams of the corpus bigram
 #' probability (count divided by the total bigram count). It is computed from
-#' integer counts and then rounded.
+#' integer counts and then rounded. A missing word has no value, and a missing
+#' reference word is ignored.
 #'
 #' @param df A data frame with a `word` column.
 #' @param reference A character vector of reference words (defaults to `df$word`).
@@ -411,6 +442,7 @@ add_pair_overlap <- function(df, prime = "prime", target = "target") {
 #' @export
 add_bigram_frequency <- function(df, reference = NULL) {
   ref <- as.character(if (is.null(reference)) df$word else reference)
+  ref <- ref[!is.na(ref)]
   pairs <- unlist(lapply(ref, function(w) {
     n <- nchar(w)
     if (n < 2L) character(0) else substring(w, 1:(n - 1L), 2:n)
@@ -419,6 +451,7 @@ add_bigram_frequency <- function(df, reference = NULL) {
   counts <- as.integer(tab); names(counts) <- names(tab)
   total <- max(1L, sum(counts))
   bf <- function(w) {
+    if (is.na(w)) return(NA_real_)
     n <- nchar(w)
     if (n < 2L) return(0)
     bgs <- substring(w, 1:(n - 1L), 2:n)
@@ -432,10 +465,11 @@ add_bigram_frequency <- function(df, reference = NULL) {
 # The join key, normalised identically on both sides of the join and in both
 # engines: trimmed and case-folded under Python's Unicode semantics (see
 # .trim_invariant and .lower_invariant), then put in NFC (.nfc), which is also
-# exactly what load_lexicon does to `word`. A missing value stays missing, so it
-# never joins: R's merge() pairs NA with NA, whereas a pandas NaN never compares
-# equal to itself.
-.norm_key <- function(x) .nfc(.lower_invariant(.trim_invariant(x)))
+# exactly what load_lexicon does to `word`. A numeric key is its plain text, 100000
+# whether the column holds integers or doubles (see .plain_text()). A missing value stays
+# missing, so it never joins: R's merge() pairs NA with NA, whereas a pandas NaN never
+# compares equal to itself.
+.norm_key <- function(x) .nfc(.lower_invariant(.trim_invariant(.plain_text(x))))
 
 #' Left-join a norm table (such as concreteness, age of acquisition or valence)
 #'
@@ -450,9 +484,12 @@ add_bigram_frequency <- function(df, reference = NULL) {
 #' The key is trimmed, case-folded and normalised to NFC on both sides, so a
 #' lexicon holding `Dog` matches a norm row for `dog`. The lexicon's own spelling is
 #' preserved rather than folded in place: `word` is the byte-order tie-break behind
-#' every selection, so the join must not rewrite it. A missing key never matches, and
-#' when two rows of the norm table share a key once it is normalised, the first of
-#' them is used.
+#' every selection, so the join must not rewrite it. A numeric key is compared as
+#' [build_pool()] compares the numbers of a set, so 100000 joins 100000 whichever type
+#' either table holds it in, and `0.1 + 0.2` joins 0.3. A key that is text in one table
+#' and a number in the other joins on the number the text writes. A missing key never
+#' matches, and when two rows of the norm table share a key once it is normalised, the
+#' first of them is used.
 #'
 #' @param lexicon A lexicon data frame.
 #' @param norms A data frame, or the path to a UTF-8 CSV, holding the `on` column and
@@ -485,13 +522,18 @@ merge_norms <- function(lexicon, norms, on = "word", columns = NULL) {
                        "Rename them in the norm table, or name the ones you want",
                        "in `columns`."),
                  paste(sprintf("'%s'", clash), collapse = ", ")), call. = FALSE)
+  own <- .norm_key(lexicon[[on]])
   key <- .norm_key(n[[on]])
-  keep <- !is.na(key) & !duplicated(key)
-  idx <- match(.norm_key(lexicon[[on]]), key[keep])
-  add <- n[keep, cols, drop = FALSE]
+  idx <- match(own, key, incomparables = NA)
+  # Where one table holds the key as text and the other as a number, a text such as 1e-05
+  # or 2.0, the plain text of no number, still joins the number it writes.
+  if (is.numeric(lexicon[[on]]) != is.numeric(n[[on]])) {
+    left <- which(is.na(idx))
+    idx[left] <- match(.number_text(own[left]), .number_text(key), incomparables = NA)
+  }
   out <- lexicon
   # Indexing by NA yields NA of the column's own type, which is a left join.
-  for (cl in cols) out[[cl]] <- add[[cl]][idx]
+  for (cl in cols) out[[cl]] <- n[[cl]][idx]
   rownames(out) <- NULL
   out
 }
@@ -587,7 +629,7 @@ merge_norms <- function(lexicon, norms, on = "word", columns = NULL) {
     table <- as.data.frame(read_csv_utf8(path), stringsAsFactors = FALSE)
     lex <- merge_norms(lex, table, on = on, columns = cols)
     # merge_norms() has checked that the key column exists.
-    nf <- .nfc_count(.lower_invariant(.trim_invariant(table[[on]])))
+    nf <- .nfc_count(.lower_invariant(.trim_invariant(.plain_text(table[[on]]))))
     changed <- changed + nf$changed
     collapsed <- collapsed + nf$collapsed
     added <- setdiff(names(lex), before)
@@ -878,6 +920,24 @@ load_items <- function(path, required_fields) {
   df
 }
 
+# Whether each cell is one of the values a set filter permits. The two are compared as
+# .plain_text() writes them. Where one is a number and the other a text, a text that writes
+# a number counts as that number. A missing cell is never one of them. Mirrors _in_set in
+# python_workflow/src/lexsync/querying.py.
+.in_set <- function(cells, set) {
+  text <- .plain_text(cells)
+  kept <- text %in% .plain_text(set)
+  if (is.numeric(cells)) {
+    kept <- kept | text %in% .number_text(set)
+  } else {
+    numbers <- .number_text(Filter(is.numeric, as.list(set)))
+    if (length(numbers)) {
+      kept <- kept | .number_text(cells) %in% numbers[!is.na(numbers)]
+    }
+  }
+  kept & !is.na(cells)
+}
+
 #' Build an experimental candidate pool by filtering a lexicon
 #'
 #' A filter naming a column the frame does not have is silently skipped, because the
@@ -890,11 +950,21 @@ load_items <- function(path, required_fields) {
 #' @param lexicon A lexicon data frame.
 #' @param filters A named list mapping columns to filters. A numeric vector of two
 #'   values is an inclusive range, `c(min, max)`, and any other vector a set of
-#'   permitted values, compared as text. To permit exactly two numbers, write them as
-#'   text, as in `c("1", "3")`.
+#'   permitted values, compared as the details describe. To permit exactly two numbers,
+#'   write them as text, as in `c("1", "3")`.
+#' @details The cells and the permitted values of a set are compared as text. A whole
+#'   number is written in full, `100000` and not `1e+05`, and any other number to 15
+#'   significant digits without an exponent, so the computed value `0.1 + 0.2` matches
+#'   0.3. Where one of the two is a number and the other is text, text that writes a
+#'   number counts as that number, so `1e-5`, `"1e-05"` and `"0.00001"` permit the same
+#'   cells of a numeric column. Two texts match only when they are the same text. A
+#'   whole number past 2^53 is compared as the double nearest it, which it may share with
+#'   its neighbours, so an identifier that long is better given a letter, which makes it
+#'   text.
 #' @return The filtered lexicon, with row names dropped. A row missing the filtered
 #'   column is dropped under either kind of filter, and a range with a reversed or
-#'   non-finite bound is an error rather than an empty pool.
+#'   non-finite bound is an error rather than an empty pool. So is a range on a column
+#'   that holds text, as one cell such as `n/a` makes a column read from a CSV file.
 #' @examples
 #' schema <- yaml::read_yaml(system.file("extdata", "schema.yaml", package = "lexsync"))
 #' lex <- load_lexicon(system.file("extdata", "en_example.csv", package = "lexsync"),
@@ -908,6 +978,7 @@ build_pool <- function(lexicon, filters = NULL) {
       if (!col %in% names(df)) next
       rng <- unlist(filters[[col]], use.names = FALSE)
       if (is.numeric(rng) && length(rng) == 2) {
+        .require_number_cells(lexicon[[col]], col)
         # YAML's .inf and .nan arrive as ordinary doubles, and either one, like a
         # reversed range, silently empties the pool row by row. Non-finite
         # first: a NaN bound would make the reversal test meaningless. Equal
@@ -922,7 +993,7 @@ build_pool <- function(lexicon, filters = NULL) {
         }
         df <- df[!is.na(df[[col]]) & df[[col]] >= rng[1] & df[[col]] <= rng[2], , drop = FALSE]
       } else {
-        df <- df[!is.na(df[[col]]) & as.character(df[[col]]) %in% as.character(rng), , drop = FALSE]
+        df <- df[.in_set(df[[col]], filters[[col]]), , drop = FALSE]
       }
     }
   }

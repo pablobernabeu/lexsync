@@ -1,5 +1,5 @@
 {
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "design": {
     "name": "en_freqcontrast",
     "language": "english",
@@ -254,7 +254,7 @@
     },
     {
       "file": "output/experiments/en_freqcontrast_english_psychopy.py",
-      "sha256": "0c8b580b0ac640731c9079e51def373b2eca412829b73c27b39cbe794c2d98f3"
+      "sha256": "350b28d89f9c38a5d3f79ba3e8a48eac096c7ec38c2672b9a96fd014ae612a31"
     },
     {
       "file": "output/experiments/en_freqcontrast_english.osexp",
@@ -262,7 +262,7 @@
     },
     {
       "file": "output/experiments/en_freqcontrast_english.html",
-      "sha256": "a8b174bdb69d46f59c156bfd685da593b9a064748dd4a7e4e42de6fe9d3747df"
+      "sha256": "fefc3d0a35e5764224b17cd27435c1be3033be252f5bff23ba834909d4d11436"
     },
     {
       "file": "output/experiments/en_freqcontrast_english_psychopy.csv",

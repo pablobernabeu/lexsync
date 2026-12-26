@@ -1,0 +1,11 @@
+group,dimension,n,mean,sd,min,median,max
+negative,length,2,6,0,6,6,6
+negative,frequency,2,4.275,0.346,4.03,4.275,4.52
+negative,n_syllables,2,2,0,2,2,2
+negative,bigram_freq,2,0.046,0.008,0.04,0.046,0.051
+negative,valence,2,-0.75,0.212,-0.9,-0.75,-0.6
+positive,length,2,6,0,6,6,6
+positive,frequency,2,5.17,0.071,5.12,5.17,5.22
+positive,n_syllables,2,1.5,0.707,1,1.5,2
+positive,bigram_freq,2,0.037,0.004,0.034,0.037,0.04
+positive,valence,2,0.75,0.212,0.6,0.75,0.9

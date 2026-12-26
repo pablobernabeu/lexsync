@@ -19,7 +19,7 @@
     },
     {
       "file": "output/experiments/es_gender_repro_spanish_psychopy.py",
-      "sha256": "0a1efa3663dd773fe648aba198a0b3528b72c0750ec106496f3c3ec2e8cbc965"
+      "sha256": "6c3b8b82424376dc3cbbc7a9c1eaf5b3dfa3b39709e95c1b3a3cc29144b15492"
     },
     {
       "file": "output/experiments/es_gender_repro_spanish.osexp",
@@ -27,7 +27,7 @@
     },
     {
       "file": "output/experiments/es_gender_repro_spanish.html",
-      "sha256": "f7399731c9ec345c4c6cb853ced13a4e991ea7ab537a46d2c93e1a7e49822db5"
+      "sha256": "eed85c0b1acbd40e878b70520f63b9cd8247fda3c1955d61be8082c172ea5b66"
     },
     {
       "file": "output/experiments/es_gender_repro_spanish_psychopy.csv",
@@ -126,7 +126,7 @@
     "stimuli_file": "output/stimuli/es_gender_repro_spanish_stimuli_py.csv",
     "stimuli_sha256": "ffd50635e93d6e6cd5904efbf53bdada3b05170674ad1d938342df315e21d3a4"
   },
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "materials_source": {
     "path": "corpora/derived/es_gender.csv",
     "provenance": "wordfreq (Speer, 2022), data CC BY-SA 4.0; full corpus licence and citation at https://github.com/pablobernabeu/lexsync/blob/main/corpora/ATTRIBUTION.md",

@@ -1119,6 +1119,23 @@ test_that("reference_words_recomputes_n_and_old20_and_is_recorded", {
                     read_log(res), fixed = TRUE))
 })
 
+test_that("reference_words_are_compared_whatever_their_case", {
+  # A capitalised list, as of German nouns, made each word its own neighbour at one edit.
+  # A word that the list holds in two forms counts once, in the bigram frequency too.
+  lines <- corpus_lines(name = "guard_test")
+  lines[startsWith(lines, "match_on")] <- "match_on: [length, bigram_freq]"
+  stimuli <- lapply(list(c("house", "mouse", "tiger"),
+                         c("House", " MOUSE ", "Tiger", "house")), function(words) {
+    out <- tmp_out()
+    design <- write_design(out, lines)
+    res <- run_pipeline(design, extdata("schema.yaml"), outdir = out,
+                        reference_words = words, verbose = FALSE)
+    read_csv_utf8(res$stimuli)
+  })
+  expect_true("bigram_freq" %in% names(stimuli[[1]]))
+  expect_identical(stimuli[[2]], stimuli[[1]])
+})
+
 test_that("reference_words_recomputes_bigram_freq_when_the_design_uses_it", {
   out <- tmp_out()
   lines <- corpus_lines(name = "guard_test")
@@ -1562,6 +1579,105 @@ test_that("a generated design reports the dimensions it does not control", {
   expect_true(all(words$edit_distance == 0))
   expect_identical(pseudo$base, words$target)
   expect_true(all(pseudo$edit_distance >= 1 & pseudo$edit_distance <= 2))
+})
+
+test_that("the datasheet records the defaults a run fell back on", {
+  # With no value for the seed or the number of sets, the run used 1 and 2, and the
+  # datasheet recorded neither. The Methods text then ended after the control of the
+  # matched dimensions. test_run_pipeline.py asserts the same.
+  out <- tmp_out()
+  schema <- readLines(extdata("schema.yaml"), encoding = "UTF-8")
+  writeLines(sub("^seed:.*", "seed:", schema), file.path(out, "schema.yaml"), useBytes = TRUE)
+  design <- write_design(out, c(
+    "name: guard_test",
+    "language: english",
+    paste0("lexicon: ", as_yaml_path(extdata("en_example.csv"))),
+    "n_per_condition: 2",
+    "pool_filters: {length: [3, 7], frequency: [3.8, 7]}",
+    "conditions:",
+    "  - {name: high, define_by: {frequency: [5.0, 7.0]}}",
+    "  - {name: low, define_by: {frequency: [3.8, 4.4]}}",
+    "match_on: [length]",
+    "resample: {n_sets: }"
+  ))
+  run_quiet(design, file.path(out, "schema.yaml"), outdir = out)
+  report <- function(f) file.path(out, "reports", paste0("guard_test_english_", f))
+  record <- jsonlite::fromJSON(report("datasheet_R.json"))
+  expect_equal(record$reproducibility$seed, 1)
+  expect_equal(record$resampling$n_sets, 2)
+  text <- paste(readLines(report("datasheet_R.md"), encoding = "UTF-8"), collapse = "\n")
+  expect_match(text, "2 disjoint matched item sets were drawn", fixed = TRUE)
+  expect_match(text, "and the seed (1) fixes the trial order.", fixed = TRUE)
+  expect_true("- seed: 1" %in% readLines(report("run_log_R.md"), encoding = "UTF-8"))
+})
+
+test_that("resample: false draws no resampled sets", {
+  # R stopped on it with 'subscript out of bounds', and Python read `false` as a block.
+  # test_run_pipeline.py asserts the same.
+  runs <- lapply(c("x_note: none", "resample: false", "resample: 0", "resample: ''"), function(line) {
+    out <- tmp_out()
+    design <- write_design(out, c(
+      "name: guard_test",
+      "language: english",
+      paste0("lexicon: ", as_yaml_path(extdata("en_example.csv"))),
+      "n_per_condition: 2",
+      "pool_filters: {length: [3, 7], frequency: [3.8, 7]}",
+      "conditions:",
+      "  - {name: high, define_by: {frequency: [5.0, 7.0]}}",
+      "  - {name: low, define_by: {frequency: [3.8, 4.4]}}",
+      "match_on: [length]",
+      line
+    ))
+    res <- run_quiet(design, extdata("schema.yaml"), outdir = out)
+    record <- jsonlite::fromJSON(file.path(out, "reports", "guard_test_english_datasheet_R.json"))
+    list(stimuli = readLines(res$stimuli, encoding = "UTF-8"), resampling = record$resampling)
+  })
+  for (run in runs) expect_identical(run, runs[[1]])
+  expect_null(runs[[1]]$resampling)
+  expect_false(grepl("replicate", runs[[1]]$stimuli[1]))
+})
+
+# A small item table whose correct keys stand in `key`, with feedback.
+feedback_run <- function(out, answer) {
+  writeLines(c("item,condition,target,key", "1,a,house,f", "2,b,tree,j"),
+             file.path(out, "items.csv"))
+  run_quiet(write_design(out, c(
+    "name: guard_test",
+    "language: english",
+    "paradigm: lexical_decision",
+    paste0("items: {source: table, path: ", as_yaml_path(file.path(out, "items.csv")), "}"),
+    "events:",
+    "  - {type: text, content: '{target}', duration_ms: 500}",
+    "  - {type: question, content: '{target}', keys: [f, j]}",
+    sprintf("  - {type: feedback, answer: %s}", answer)
+  )), extdata("schema.yaml"), outdir = out)
+}
+
+test_that("feedback from a column the trials lack is refused before a file is written", {
+  out <- tmp_out()
+  expect_error(feedback_run(out, "kye"),
+               paste("lexsync: event 3 is a feedback event that reads its answer from 'kye',",
+                     "a column the trials do not have."), fixed = TRUE)
+  expect_false(dir.exists(file.path(out, "stimuli")))
+})
+
+test_that("the run log counts the trials whose feedback has no answer", {
+  out <- tmp_out()
+  log <- function() {
+    paste(readLines(file.path(out, "reports", "guard_test_english_run_log_R.md"),
+                    encoding = "UTF-8"), collapse = "\n")
+  }
+  feedback_run(out, "")
+  expect_match(log(), paste("lexsync: event 3 is a feedback event, and 2 of its trial(s) have",
+                            "no answer in 'answer', so it calls any key pressed there",
+                            "incorrect."), fixed = TRUE)
+  feedback_run(out, "key")
+  expect_no_match(log(), "feedback event", fixed = TRUE)
+  for (name in c("guard_test_english_psychopy.csv", "guard_test_english_opensesame_text.csv")) {
+    tab <- read_csv_utf8(file.path(out, "experiments", name))
+    expect_identical(names(tab)[ncol(tab)], "key", info = name)
+    expect_setequal(tab$key, c("f", "j"))
+  }
 })
 
 golden <- function(name) read_csv_utf8(repo_path("output", "reports", name))

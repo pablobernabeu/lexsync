@@ -1,8 +1,8 @@
 # lexsync run log: en_andrews_repro
 
 - Engine: R 4.6.1
-- Started: 2026-11-02 21:28:26.612377
-- Finished: 2026-11-02 21:28:28.258533
+- Started: 2026-12-24 19:33:40.579742
+- Finished: 2026-12-24 19:33:49.842784
 
 ## Run metadata
 
@@ -16,101 +16,101 @@
 
 ## Steps
 
-- **2026-11-02 21:28:26.61324**: loading lexicon 'corpora/derived/en_v2.csv'
-- **2026-11-02 21:28:27.568856**: lexicon loaded: 30000 words
+- **2026-12-24 19:33:40.613321**: loading lexicon 'corpora/derived/en_v2.csv'
+- **2026-12-24 19:33:44.682477**: lexicon loaded: 30000 words
     - words: 30000
-- **2026-11-02 21:28:27.576363**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
+- **2026-12-24 19:33:44.726743**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
     - exclude_words: config/exclude_en_demo.txt
     - sha256: cac9f88fb86fa6d0e6dbabc287c9ebb782100d071eeded13eb812584b9d41e9f
     - n_removed: 53
-- **2026-11-02 21:28:27.581098**: pool after filters: 5184 words
+- **2026-12-24 19:33:44.792126**: pool after filters: 5184 words
     - pool: 5184
-- **2026-11-02 21:28:27.633864**: matched 72 items across 4 conditions
+- **2026-12-24 19:33:45.252809**: matched 72 items across 4 conditions
     - conditions: HF_largeN, HF_smallN, LF_largeN, LF_smallN
-- **2026-11-02 21:28:27.808235**: equivalence HF_smallN vs HF_largeN on 'length': d = 0.18 [-0.38, 0.75], TOST p = 0.173 (not shown equivalent)
-- **2026-11-02 21:28:27.808577**: equivalence HF_smallN vs HF_largeN on 'frequency': d = -0.45 [-1.02, 0.12], TOST p = 0.442 (not shown equivalent)
-- **2026-11-02 21:28:27.80892**: equivalence HF_smallN vs HF_largeN on 'n_density': d = 3.20 [2.35, 4.05], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.809214**: equivalence HF_smallN vs HF_largeN on 'old20': d = -2.50 [-3.25, -1.75], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.809498**: equivalence HF_smallN vs HF_largeN on 'n_syllables': d = -0.38 [-0.95, 0.19], TOST p = 0.362 (not shown equivalent)
-- **2026-11-02 21:28:27.809779**: equivalence HF_smallN vs HF_largeN on 'bigram_freq': d = 0.51 [-0.06, 1.08], TOST p = 0.511 (not shown equivalent)
-- **2026-11-02 21:28:27.810057**: equivalence LF_largeN vs HF_largeN on 'length': d = 0.18 [-0.38, 0.75], TOST p = 0.173 (not shown equivalent)
-- **2026-11-02 21:28:27.810334**: equivalence LF_largeN vs HF_largeN on 'frequency': d = 4.63 [3.55, 5.71], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.810608**: equivalence LF_largeN vs HF_largeN on 'n_density': d = 0.46 [-0.12, 1.03], TOST p = 0.448 (not shown equivalent)
-- **2026-11-02 21:28:27.810938**: equivalence LF_largeN vs HF_largeN on 'old20': d = -0.71 [-1.29, -0.13], TOST p = 0.734 (not shown equivalent)
-- **2026-11-02 21:28:27.811217**: equivalence LF_largeN vs HF_largeN on 'n_syllables': d = 0.35 [-0.22, 0.92], TOST p = 0.327 (not shown equivalent)
-- **2026-11-02 21:28:27.811492**: equivalence LF_largeN vs HF_largeN on 'bigram_freq': d = -0.02 [-0.58, 0.54], TOST p = 0.080 (not shown equivalent)
-- **2026-11-02 21:28:27.811773**: equivalence LF_smallN vs HF_largeN on 'length': d = 0.18 [-0.38, 0.75], TOST p = 0.173 (not shown equivalent)
-- **2026-11-02 21:28:27.812056**: equivalence LF_smallN vs HF_largeN on 'frequency': d = 4.54 [3.48, 5.61], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.812454**: equivalence LF_smallN vs HF_largeN on 'n_density': d = 3.05 [2.22, 3.88], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.812829**: equivalence LF_smallN vs HF_largeN on 'old20': d = -3.46 [-4.35, -2.57], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.813121**: equivalence LF_smallN vs HF_largeN on 'n_syllables': d = 0.28 [-0.29, 0.84], TOST p = 0.255 (not shown equivalent)
-- **2026-11-02 21:28:27.813452**: equivalence LF_smallN vs HF_largeN on 'bigram_freq': d = 0.71 [0.13, 1.29], TOST p = 0.733 (not shown equivalent)
-- **2026-11-02 21:28:27.813744**: equivalence LF_largeN vs HF_smallN on 'length': d = 0.00 [-0.56, 0.56], TOST p = 0.071 (not shown equivalent)
-- **2026-11-02 21:28:27.814019**: equivalence LF_largeN vs HF_smallN on 'frequency': d = 4.81 [3.70, 5.92], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.814291**: equivalence LF_largeN vs HF_smallN on 'n_density': d = -3.26 [-4.12, -2.40], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.814562**: equivalence LF_largeN vs HF_smallN on 'old20': d = 1.92 [1.24, 2.61], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.814832**: equivalence LF_largeN vs HF_smallN on 'n_syllables': d = 0.73 [0.15, 1.31], TOST p = 0.751 (not shown equivalent)
-- **2026-11-02 21:28:27.815099**: equivalence LF_largeN vs HF_smallN on 'bigram_freq': d = -0.42 [-0.99, 0.15], TOST p = 0.409 (not shown equivalent)
-- **2026-11-02 21:28:27.815399**: equivalence LF_smallN vs HF_smallN on 'length': d = 0.00 [-0.56, 0.56], TOST p = 0.071 (not shown equivalent)
-- **2026-11-02 21:28:27.815672**: equivalence LF_smallN vs HF_smallN on 'frequency': d = 4.73 [3.63, 5.83], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.81594**: equivalence LF_smallN vs HF_smallN on 'n_density': d = -0.42 [-0.99, 0.15], TOST p = 0.409 (not shown equivalent)
-- **2026-11-02 21:28:27.816206**: equivalence LF_smallN vs HF_smallN on 'old20': d = -0.19 [-0.76, 0.37], TOST p = 0.180 (not shown equivalent)
-- **2026-11-02 21:28:27.816473**: equivalence LF_smallN vs HF_smallN on 'n_syllables': d = 0.61 [0.04, 1.19], TOST p = 0.633 (not shown equivalent)
-- **2026-11-02 21:28:27.816739**: equivalence LF_smallN vs HF_smallN on 'bigram_freq': d = 0.16 [-0.41, 0.72], TOST p = 0.155 (not shown equivalent)
-- **2026-11-02 21:28:27.81701**: equivalence LF_smallN vs LF_largeN on 'length': d = 0.00 [-0.56, 0.56], TOST p = 0.071 (not shown equivalent)
-- **2026-11-02 21:28:27.817316**: equivalence LF_smallN vs LF_largeN on 'frequency': d = 0.07 [-0.50, 0.63], TOST p = 0.101 (not shown equivalent)
-- **2026-11-02 21:28:27.817587**: equivalence LF_smallN vs LF_largeN on 'n_density': d = 3.08 [2.25, 3.92], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.817855**: equivalence LF_smallN vs LF_largeN on 'old20': d = -2.70 [-3.48, -1.92], TOST p = 1.000 (not shown equivalent)
-- **2026-11-02 21:28:27.818118**: equivalence LF_smallN vs LF_largeN on 'n_syllables': d = 0.00 [-0.56, 0.56], TOST p = 0.071 (not shown equivalent)
-- **2026-11-02 21:28:27.818386**: equivalence LF_smallN vs LF_largeN on 'bigram_freq': d = 0.57 [-0.01, 1.14], TOST p = 0.579 (not shown equivalent)
-- **2026-11-02 21:28:27.836634**: block 'main': 72 trial(s) per list
+- **2026-12-24 19:33:45.931236**: equivalence HF_smallN vs HF_largeN on 'length': d = 0.18 [-0.38, 0.75], TOST p = 0.173 (not shown equivalent)
+- **2026-12-24 19:33:45.933201**: equivalence HF_smallN vs HF_largeN on 'frequency': d = -0.45 [-1.02, 0.12], TOST p = 0.442 (not shown equivalent)
+- **2026-12-24 19:33:45.93525**: equivalence HF_smallN vs HF_largeN on 'n_density': d = 3.20 [2.35, 4.05], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.937482**: equivalence HF_smallN vs HF_largeN on 'old20': d = -2.50 [-3.25, -1.75], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.939356**: equivalence HF_smallN vs HF_largeN on 'n_syllables': d = -0.38 [-0.95, 0.19], TOST p = 0.362 (not shown equivalent)
+- **2026-12-24 19:33:45.941141**: equivalence HF_smallN vs HF_largeN on 'bigram_freq': d = 0.51 [-0.06, 1.08], TOST p = 0.511 (not shown equivalent)
+- **2026-12-24 19:33:45.942899**: equivalence LF_largeN vs HF_largeN on 'length': d = 0.18 [-0.38, 0.75], TOST p = 0.173 (not shown equivalent)
+- **2026-12-24 19:33:45.944643**: equivalence LF_largeN vs HF_largeN on 'frequency': d = 4.63 [3.55, 5.71], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.94636**: equivalence LF_largeN vs HF_largeN on 'n_density': d = 0.46 [-0.12, 1.03], TOST p = 0.448 (not shown equivalent)
+- **2026-12-24 19:33:45.948022**: equivalence LF_largeN vs HF_largeN on 'old20': d = -0.71 [-1.29, -0.13], TOST p = 0.734 (not shown equivalent)
+- **2026-12-24 19:33:45.949825**: equivalence LF_largeN vs HF_largeN on 'n_syllables': d = 0.35 [-0.22, 0.92], TOST p = 0.327 (not shown equivalent)
+- **2026-12-24 19:33:45.951702**: equivalence LF_largeN vs HF_largeN on 'bigram_freq': d = -0.02 [-0.58, 0.54], TOST p = 0.080 (not shown equivalent)
+- **2026-12-24 19:33:45.953463**: equivalence LF_smallN vs HF_largeN on 'length': d = 0.18 [-0.38, 0.75], TOST p = 0.173 (not shown equivalent)
+- **2026-12-24 19:33:45.955168**: equivalence LF_smallN vs HF_largeN on 'frequency': d = 4.54 [3.48, 5.61], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.956966**: equivalence LF_smallN vs HF_largeN on 'n_density': d = 3.05 [2.22, 3.88], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.958724**: equivalence LF_smallN vs HF_largeN on 'old20': d = -3.46 [-4.35, -2.57], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.96103**: equivalence LF_smallN vs HF_largeN on 'n_syllables': d = 0.28 [-0.29, 0.84], TOST p = 0.255 (not shown equivalent)
+- **2026-12-24 19:33:45.962263**: equivalence LF_smallN vs HF_largeN on 'bigram_freq': d = 0.71 [0.13, 1.29], TOST p = 0.733 (not shown equivalent)
+- **2026-12-24 19:33:45.963724**: equivalence LF_largeN vs HF_smallN on 'length': d = 0.00 [-0.56, 0.56], TOST p = 0.071 (not shown equivalent)
+- **2026-12-24 19:33:45.96477**: equivalence LF_largeN vs HF_smallN on 'frequency': d = 4.81 [3.70, 5.92], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.966419**: equivalence LF_largeN vs HF_smallN on 'n_density': d = -3.26 [-4.12, -2.40], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.968416**: equivalence LF_largeN vs HF_smallN on 'old20': d = 1.92 [1.24, 2.61], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.970735**: equivalence LF_largeN vs HF_smallN on 'n_syllables': d = 0.73 [0.15, 1.31], TOST p = 0.751 (not shown equivalent)
+- **2026-12-24 19:33:45.972334**: equivalence LF_largeN vs HF_smallN on 'bigram_freq': d = -0.42 [-0.99, 0.15], TOST p = 0.409 (not shown equivalent)
+- **2026-12-24 19:33:45.973574**: equivalence LF_smallN vs HF_smallN on 'length': d = 0.00 [-0.56, 0.56], TOST p = 0.071 (not shown equivalent)
+- **2026-12-24 19:33:45.974741**: equivalence LF_smallN vs HF_smallN on 'frequency': d = 4.73 [3.63, 5.83], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.97676**: equivalence LF_smallN vs HF_smallN on 'n_density': d = -0.42 [-0.99, 0.15], TOST p = 0.409 (not shown equivalent)
+- **2026-12-24 19:33:45.978324**: equivalence LF_smallN vs HF_smallN on 'old20': d = -0.19 [-0.76, 0.37], TOST p = 0.180 (not shown equivalent)
+- **2026-12-24 19:33:45.979641**: equivalence LF_smallN vs HF_smallN on 'n_syllables': d = 0.61 [0.04, 1.19], TOST p = 0.633 (not shown equivalent)
+- **2026-12-24 19:33:45.980923**: equivalence LF_smallN vs HF_smallN on 'bigram_freq': d = 0.16 [-0.41, 0.72], TOST p = 0.155 (not shown equivalent)
+- **2026-12-24 19:33:45.982181**: equivalence LF_smallN vs LF_largeN on 'length': d = 0.00 [-0.56, 0.56], TOST p = 0.071 (not shown equivalent)
+- **2026-12-24 19:33:45.983829**: equivalence LF_smallN vs LF_largeN on 'frequency': d = 0.07 [-0.50, 0.63], TOST p = 0.101 (not shown equivalent)
+- **2026-12-24 19:33:45.985094**: equivalence LF_smallN vs LF_largeN on 'n_density': d = 3.08 [2.25, 3.92], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.986314**: equivalence LF_smallN vs LF_largeN on 'old20': d = -2.70 [-3.48, -1.92], TOST p = 1.000 (not shown equivalent)
+- **2026-12-24 19:33:45.987531**: equivalence LF_smallN vs LF_largeN on 'n_syllables': d = 0.00 [-0.56, 0.56], TOST p = 0.071 (not shown equivalent)
+- **2026-12-24 19:33:45.988669**: equivalence LF_smallN vs LF_largeN on 'bigram_freq': d = 0.57 [-0.01, 1.14], TOST p = 0.579 (not shown equivalent)
+- **2026-12-24 19:33:46.694998**: block 'main': 72 trial(s) per list
     - block: main
     - n_per_list: 72
-- **2026-11-02 21:28:27.83682**: block 'filler': 72 trial(s) per list, interleaved with the main trials by the seeded order
+- **2026-12-24 19:33:46.696823**: block 'filler': 72 trial(s) per list, interleaved with the main trials by the seeded order
     - block: filler
     - n_per_list: 72
-- **2026-11-02 21:28:27.836997**: presented 144 trial(s); 72 analysed
-- **2026-11-02 21:28:27.857854**: wrote 'en_andrews_repro_english_stimuli_R.csv'
+- **2026-12-24 19:33:46.698993**: presented 144 trial(s); 72 analysed
+- **2026-12-24 19:33:47.086201**: wrote 'en_andrews_repro_english_stimuli_R.csv'
     - path: output/stimuli/en_andrews_repro_english_stimuli_R.csv
     - rows: 72
     - md5: f113e6561ced6fc7a11bc9c9362fa7af
-- **2026-11-02 21:28:27.8647**: wrote 'en_andrews_repro_english_descriptives_R.csv'
+- **2026-12-24 19:33:47.127145**: wrote 'en_andrews_repro_english_descriptives_R.csv'
     - path: output/reports/en_andrews_repro_english_descriptives_R.csv
     - rows: 24
     - md5: f1e93d0fdfd978adba33172095d5874c
-- **2026-11-02 21:28:27.873852**: wrote 'en_andrews_repro_english_comparisons_R.csv'
+- **2026-12-24 19:33:47.146656**: wrote 'en_andrews_repro_english_comparisons_R.csv'
     - path: output/reports/en_andrews_repro_english_comparisons_R.csv
     - rows: 36
     - md5: 028c95f25843ddedf975c859bf490602
-- **2026-11-02 21:28:28.139347**: wrote 'en_andrews_repro_english_psychopy.py'
+- **2026-12-24 19:33:48.071843**: wrote 'en_andrews_repro_english_psychopy.py'
     - path: output/experiments/en_andrews_repro_english_psychopy.py
     - rows: NA
-    - md5: 77674bc835005f09bcc1d6547547493d
-- **2026-11-02 21:28:28.139738**: wrote 'en_andrews_repro_english.osexp'
+    - md5: dfb7be7bfd7ded7b7b84b4c20f0c53f0
+- **2026-12-24 19:33:48.073705**: wrote 'en_andrews_repro_english.osexp'
     - path: output/experiments/en_andrews_repro_english.osexp
     - rows: NA
     - md5: 36046311498d3b5c31fe4a00f4c5d91a
-- **2026-11-02 21:28:28.140102**: wrote 'en_andrews_repro_english.html'
+- **2026-12-24 19:33:48.075948**: wrote 'en_andrews_repro_english.html'
     - path: output/experiments/en_andrews_repro_english.html
     - rows: NA
-    - md5: 8694b85d92f168edcbc6303e8dabf925
-- **2026-11-02 21:28:28.140501**: wrote 'en_andrews_repro_english_psychopy.csv'
+    - md5: 779ddbae0ac87103d2fb82207ba83c9b
+- **2026-12-24 19:33:48.11129**: wrote 'en_andrews_repro_english_psychopy.csv'
     - path: output/experiments/en_andrews_repro_english_psychopy.csv
     - rows: NA
     - md5: 8e028efd70ca7e0d15948394e21d7009
-- **2026-11-02 21:28:28.140802**: wrote 'en_andrews_repro_english_opensesame.csv'
+- **2026-12-24 19:33:48.113973**: wrote 'en_andrews_repro_english_opensesame.csv'
     - path: output/experiments/en_andrews_repro_english_opensesame.csv
     - rows: NA
     - md5: b4eb2f8af1738b0deb96627e1ba02210
-- **2026-11-02 21:28:28.141087**: wrote 'en_andrews_repro_english_opensesame_text.csv'
+- **2026-12-24 19:33:48.116323**: wrote 'en_andrews_repro_english_opensesame_text.csv'
     - path: output/experiments/en_andrews_repro_english_opensesame_text.csv
     - rows: NA
     - md5: 50764632accec49ef74bde59101bf4bf
-- **2026-11-02 21:28:28.257518**: wrote 'en_andrews_repro_english_datasheet_R.json'
+- **2026-12-24 19:33:49.798546**: wrote 'en_andrews_repro_english_datasheet_R.json'
     - path: output/reports/en_andrews_repro_english_datasheet_R.json
     - rows: NA
-    - md5: 8f141295110f3659b6a6313a7a24d368
-- **2026-11-02 21:28:28.257887**: wrote 'en_andrews_repro_english_datasheet_R.md'
+    - md5: 7dede0e701d2122c1dc498c161515188
+- **2026-12-24 19:33:49.800068**: wrote 'en_andrews_repro_english_datasheet_R.md'
     - path: output/reports/en_andrews_repro_english_datasheet_R.md
     - rows: NA
-    - md5: 4de32579aa9b878ac94a5d93e3ba1d69
+    - md5: 9683c00a6e80fa382a7045b2bc02b876

@@ -1,0 +1,2 @@
+outcome: refusal
+refusal: "lexsync: row 6 of 'lexicon.csv', counting the header, has a quotation mark that is never closed."

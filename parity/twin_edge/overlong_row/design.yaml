@@ -1,0 +1,14 @@
+# Twin-edge case: an item table with an unquoted comma in one sentence, which gives the
+# row six cells under a header of five. The R engine put the rest of the sentence into
+# the next column and generated the experiment from the shifted row, with no more than a
+# warning that named neither the file nor the row. The Python engine refused the file.
+# Both engines now refuse it with one message.
+# The sentences are written for this fixture.
+name: twin_edge_overlong_row
+language: english
+paradigm: self_paced_reading
+items:
+  source: table
+  path: items.csv
+counterbalance:
+  lists: 2

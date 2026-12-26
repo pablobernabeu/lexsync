@@ -1,0 +1,5 @@
+# All six words have their rating, and each condition two of its three candidates.
+outcome: artefacts
+compare: [stimuli, descriptives, comparisons]
+datasheet:
+  materials_source.norms.0.columns.0.n_matched: 6

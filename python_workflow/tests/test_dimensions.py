@@ -3,7 +3,13 @@ import pandas as pd
 import pytest
 from conftest import _pkg_data
 
-from lexsync.querying import add_bigram_frequency, count_syllables, load_lexicon, merge_norms
+from lexsync.querying import (
+    add_bigram_frequency,
+    add_neighbourhood,
+    count_syllables,
+    load_lexicon,
+    merge_norms,
+)
 
 
 def test_count_syllables_counts_vowel_runs():
@@ -89,6 +95,25 @@ def test_bigram_frequency_is_deterministic_and_a_probability():
     assert a.loc[a["word"] == "the", "bigram_freq"].iloc[0] > 0
 
 
+# Pins the same contract as "a missing word has no bigrams and no neighbours" in
+# test-dimensions.R. str() made a missing word the text 'nan', which counted among the
+# reference words and had bigrams and, under pandas 2, neighbours of its own.
+def test_a_missing_word_has_no_bigrams_and_no_neighbours():
+    def cells(column):
+        return [None if v != v else v for v in column]
+
+    df = pd.DataFrame({"word": ["ab", None, "a", "ac"]})
+    assert cells(add_bigram_frequency(df[:2])["bigram_freq"]) == [1.0, None]
+    out = add_bigram_frequency(df, reference=["ab", float("nan"), "ab", "bc"])
+    assert cells(out["bigram_freq"]) == [0.666666667, None, 0.0, 0.0]
+    for reference in (None, ["ab", "ac", "a"], ["ab", None, "ac", "a"]):
+        out = add_neighbourhood(df, reference=reference)
+        assert cells(out["n_density"]) == [1, None, 0, 1]
+        assert cells(out["old20"]) == [1.0, None, 1.0, 1.0]
+    # The count stays an integer column when no word is missing.
+    assert add_neighbourhood(df[2:])["n_density"].dtype.kind == "i"
+
+
 def test_merge_norms_joins_and_marks_missing():
     lex = pd.DataFrame({"word": ["cat", "dog", "xyz"]})
     norms = pd.DataFrame({"word": ["Cat", "dog"], "concreteness": [4.9, 4.8]})
@@ -155,6 +180,57 @@ def test_merge_norms_rejects_an_absent_column_or_key():
         merge_norms(pd.DataFrame({"w": ["cat"]}), norms)
     with pytest.raises(ValueError, match="'word' on the norm table"):
         merge_norms(lex, pd.DataFrame({"w": ["cat"], "conc": [1.0]}))
+
+
+# Pins the same contract as "merge_norms joins a numeric key of either type" in
+# test-dimensions.R. One empty key made the column float, so its keys were '1.0' and
+# '2.0' here, and no word of a lexicon with the keys 1 and 2 had a norm.
+def test_merge_norms_joins_a_numeric_key_of_either_type(tmp_path):
+    path = tmp_path / "norms.csv"
+    path.write_text("lemma_id,aoa\n1,3.1\n2,4.2\n,5.0\n100000,2.5\n0.5,6.1\n",
+                    encoding="utf-8")
+
+    def joined(ids):
+        out = merge_norms(pd.DataFrame({"lemma_id": ids}), str(path), on="lemma_id")
+        return [None if v != v else v for v in out["aoa"]]
+
+    assert joined([1, 2, 100000]) == [3.1, 4.2, 2.5]
+    assert joined([1.0, 100000.0, 0.5, None]) == [3.1, 2.5, 6.1, None]
+    assert joined(["1", "100000", "0.5"]) == [3.1, 2.5, 6.1]
+    # Identifiers of 17 digits beside an empty one, which makes the column float and
+    # rounds them.
+    path.write_text("lemma_id,aoa\n20261224123456789,3.1\n20261224123456785,4.2\n,5\n",
+                    encoding="utf-8")
+    assert joined([20261224123456789, 20261224123456785]) == [3.1, 4.2]
+    assert joined(["20261224123456785", "x"]) == [4.2, None]
+
+
+# Pins the same contract as "merge_norms joins a key however it is written" in
+# test-dimensions.R.
+def test_merge_norms_joins_a_key_however_it_is_written():
+    def joined(ids, keys):
+        out = merge_norms(pd.DataFrame({"id": ids}),
+                          pd.DataFrame({"id": keys, "v": range(1, len(keys) + 1)}), on="id")
+        return [None if v != v else v for v in out["v"]]
+
+    assert joined([0.1 + 0.2], [0.5, 0.3]) == [2]
+    # A key that is text in one table and a number in the other joins on its value.
+    texts = ["x", "1e-05", "1e+05", "2.0", None]
+    numbers = [1e-5, 100000, 2, 7, None]
+    assert joined(numbers, texts) == [2, 3, 4, None, None]
+    assert joined(texts, numbers) == [None, 1, 2, 3, None]
+    # The text that stands as the number does is taken first.
+    assert joined([1, 2], ["01", "1", "02", "x"]) == [2, 3]
+    # Two texts join only when they are the same text.
+    assert joined(["1", "x"], ["01", "x"]) == [None, 2]
+    # Two columns of whole numbers are compared exactly, past 2^53 too.
+    ids = [20261224123456789, 20261224123456788]
+    assert joined(ids, ids[::-1]) == [2, 1]
+    # So are one such column and text, where a neighbour took the norm.
+    assert joined([str(i) for i in ids] + ["x"], ids[:1]) == [1, None, None]
+    assert joined(ids, [str(ids[1]), "x"]) == [None, 1]
+    # A float holds the nearest double only, which both of them have.
+    assert joined(ids, [float(ids[0]), 0.5]) == [1, 1]
 
 
 def test_merge_norms_keeps_the_first_of_a_duplicated_norm_key():

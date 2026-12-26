@@ -51,11 +51,17 @@ abbreviations pass the screen. [Choosing and screening a lexicon](#choosing-and-
 below says what such forms do to a selection and how to screen them out.
 
 `build_pool` narrows that lexicon to the candidates a design will consider. A two-element numeric
-range is read as an inclusive `[min, max]` band, and anything else, `[true, false]` included, is
-read as a set of allowed values. A set of numbers is compared with a numeric column as numbers.
-Any other set is compared as text, the cells and the values written as the R engine writes them,
-so `true` matches TRUE in a logical column and never 1 in a 0/1 column. Rows missing a value in a
-filtered column are dropped.
+range is read as an inclusive `[min, max]` band, and a range on a column that holds text is an error.
+Anything else, `[true, false]` included, is read as a set of allowed values. Two numbers written as
+text, `['100000', '300000']`, permit those two and not the range between them. `true` matches TRUE
+in a logical column and never 1 in a 0/1 column. Rows missing a value in a filtered column are
+dropped.
+
+A set is compared as text. A whole number is written in full and any other number to 15 significant
+digits, neither with an exponent, so a cell computed as `0.1 + 0.2` matches 0.3. Text that writes a
+number counts as that number beside a number, so `'1e-05'` and `'0.00001'` permit the same cells of
+a numeric column. Two texts match only when they are the same. A norms join compares numbers
+in the same way, and texts once they are trimmed and lower-cased.
 
 `build_pool` silently skips a filter naming a column the lexicon does not have. A design's filters
 are therefore checked first. `run_pipeline` raises an error on a `pool_filters` key that names
@@ -687,8 +693,9 @@ print(stimuli["word"].nunique(), len(stimuli))
 Each replicate is matched in its own right, drawn from the pool with every earlier replicate's items
 removed, and marked with a `replicate` column. No word is reused, which the equal counts above
 confirm. In a design file, this is `resample: {n_sets: 3}`, and the counterbalancer then treats
-each replicate as an independent set and numbers trial order within it. Resampling is deterministic
-because the matcher is deterministic and the set of used items evolves identically in both engines.
+each replicate as an independent set and numbers trial order within it. `resample: false` draws no
+such sets, as leaving the key out does. Resampling is deterministic because the matcher is
+deterministic and the set of used items evolves identically in both engines.
 
 Expect this to exhaust a small pool. Three sets of 20 per condition need 120 distinct words that all
 satisfy their bands, and `resample_stimuli` may raise an error on the third set from a pool that

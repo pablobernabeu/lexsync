@@ -555,8 +555,9 @@ changes which items a participant sees, so the researcher has to choose it in th
 design. A package upgrade must never make that change for a study that is already
 running. It is rejected on a Latin-square design, where every item already appears
 in every list and the lists are balanced on the items by construction.
-`balance_lists()` runs the search alone if you want the assignment without applying
-it, and `design_en_balanced_lists.yaml` is the worked example.
+With `resample`, each replicate is balanced on its own, and the imbalance reported is
+the sum over the replicates. `balance_lists()` runs the search alone if you want the
+assignment without applying it, and `design_en_balanced_lists.yaml` is the worked example.
 
 Each dimension is counted in a unit of its own before the totals are compared. By
 default, the unit is the dimension's mean, which suits ratio scales only. A
@@ -567,7 +568,8 @@ Rewriting it as Zipf - 3 would move 22 of the 40 item sets to another list.
 `counterbalance.scale: mad` counts each dimension's deviations from its mean in
 units of its mean absolute deviation. The values are rounded to hundredths first,
 so adding a constant that is a whole number of hundredths leaves the lists as they
-were. The default stays `mean` so that a study already running keeps its lists,
+were. When the mean absolute deviation is below one hundredth, as for a bigram
+frequency, the rounding is finer. The default stays `mean` so that a study already running keeps its lists,
 and under `mad` the datasheet and the Methods text name the scale.
 
 ## Practice, fillers and feedback
@@ -626,6 +628,13 @@ displays `correct`, `incorrect` or `no_response` for `duration_ms`.
   duration_ms: 600
   blocks: [practice]
 ```
+
+The column named by `answer` travels with the trials into all three experiments. A
+design may name a column of its own, which the practice table alone may hold, and a
+column that no trial has is rejected. Such a column holds the design's names for the
+keys, `left` where the browser says `arrowleft`, and the jsPsych page translates them
+as it compares them. On a trial with no answer there, every key is called incorrect,
+and the run log counts such trials.
 
 `blocks:` restricts an event to the named blocks. Its main use is to limit feedback
 to practice, where it confirms the mapping the instructions state. In the task

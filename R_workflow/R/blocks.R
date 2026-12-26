@@ -42,12 +42,27 @@
 # Bind two block frames that need not have the same columns. A filler table carries no
 # `frequency` or `old20`, and the main rows carry no filler-specific field; the union is
 # taken and the gaps left missing, which is honest -- a filler has no matched frequency
-# because it was never matched.
+# because it was never matched. Every row keeps the cells it had. rbind() gives a column
+# one type, which makes 1 and 0 of TRUE and FALSE beside numbers and 1e+05 of 100000
+# beside text, so a column whose types differ is bound as the text the CSV writer gives
+# its cells, unless one frame holds no value of it.
 #' @keywords internal
 .rbind_blocks <- function(a, b) {
   cols <- union(names(a), names(b))
   for (cl in setdiff(cols, names(a))) a[[cl]] <- NA
   for (cl in setdiff(cols, names(b))) b[[cl]] <- NA
+  type <- function(x) if (is.logical(x)) "logical" else if (is.numeric(x)) "number" else "text"
+  for (cl in cols) {
+    if (type(a[[cl]]) == type(b[[cl]])) next
+    if (all(is.na(a[[cl]]))) {
+      a[[cl]] <- NA
+    } else if (all(is.na(b[[cl]]))) {
+      b[[cl]] <- NA
+    } else {
+      a[[cl]] <- .csv_text(a[[cl]])
+      b[[cl]] <- .csv_text(b[[cl]])
+    }
+  }
   out <- rbind(a[, cols, drop = FALSE], b[, cols, drop = FALSE])
   rownames(out) <- NULL
   out

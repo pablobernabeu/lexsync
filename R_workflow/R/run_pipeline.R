@@ -140,8 +140,8 @@
 #'   lexicon's columns. The datasheet then records the list's size and checksum and
 #'   the columns it was applied to. A generate or table design does not use it, and
 #'   the run log says so. A list that is empty or holds a missing value is refused.
-#'   Its words are normalised to Unicode NFC before use, like every other text key
-#'   the pipeline reads.
+#'   Its words are trimmed, lower-cased and normalised to Unicode NFC before use, as a
+#'   lexicon's words are.
 #' @param verbose Whether to print progress.
 #' @return Invisibly, a named list. `stimuli` is the path of
 #'   `stimuli/<stem>_stimuli_R.csv` under `outdir`. `descriptives` and `comparisons`
@@ -210,9 +210,11 @@ run_pipeline <- function(design_path, schema_path = NULL,
   exclude <- .exclude_words(design)
   excluded <- if (is.null(exclude)) NULL else .read_exclude_words(exclude)
 
+  # The seed the counterbalancing falls back on, so the record states the one used.
+  seed <- schema[["seed"]] %||% 1L
   log <- new_run_log(design[["name"]], meta = list(
     design = design[["name"]], language = design[["language"]],
-    paradigm = paradigm, source = source, seed = schema[["seed"]] %||% NA,
+    paradigm = paradigm, source = source, seed = seed,
     mode = if (is_continuous) "continuous" else "conditions",
     schema_path = .posix_path(schema_path)
   ))
@@ -301,13 +303,14 @@ run_pipeline <- function(design_path, schema_path = NULL,
     list(lexicon = joined$lexicon, log = log)
   }
 
-  # A supplied reference list is a set of word keys like any other, so it is put in
-  # NFC too, before any derived dimension is computed against it. The datasheet's
-  # checksum below stays that of the list as supplied.
+  # A supplied reference list is a set of word keys like any other, so it is trimmed,
+  # lower-cased and put in NFC too, and a word given twice counts once, before any derived
+  # dimension is computed against it. The datasheet's checksum below stays that of the list
+  # as supplied.
   ref_supplied <- NULL
   if (!is.null(reference_words)) {
-    nf <- .nfc_count(reference_words)
-    ref_supplied <- nf$value
+    nf <- .nfc_count(.lower_invariant(.trim_invariant(reference_words)))
+    ref_supplied <- unique(nf$value)
     tally(nf)
   }
 
@@ -401,12 +404,13 @@ run_pipeline <- function(design_path, schema_path = NULL,
                                    nrow(stim), predictor), list(predictor = predictor))
       report <- match_report_continuous(stim, predictor, controls, schema)
     } else {
-      if (!is.null(design[["resample"]])) {
+      resample <- .resample_block(design)
+      if (!is.null(resample)) {
         # resample_stimuli records the first replicate's exclusions, which are the
         # whole pool's. A window relaxation inside a replicate reaches only the
         # console, via verbose.
         stim <- take_audit(resample_stimuli(pool, design, schema,
-                                            design[["resample"]][["n_sets"]] %||% 2L,
+                                            resample[["n_sets"]] %||% 2L,
                                             verbose = verbose))
         log <- log_step(log, sprintf("resampled %d disjoint matched sets (%d items total)",
                                      length(unique(stim$replicate)), nrow(stim)),
@@ -544,7 +548,7 @@ run_pipeline <- function(design_path, schema_path = NULL,
     balance <- bl$report
     log <- log_step(log, sprintf(
       "balanced %d item sets across %d lists on %s: cost %s -> %s in %d swap(s)",
-      length(list_of_set), design[["counterbalance"]][["lists"]] %||% 1L,
+      length(unlist(list_of_set)), design[["counterbalance"]][["lists"]] %||% 1L,
       paste(unlist(balance$dimensions), collapse = ", "),
       format(balance$cost_before, scientific = FALSE),
       format(balance$cost_after, scientific = FALSE), balance$n_swaps),
@@ -629,9 +633,13 @@ run_pipeline <- function(design_path, schema_path = NULL,
                                  limit$run_on, as.integer(limit$k), as.integer(longest)))
   }
   # The answers the experiments will carry, derived as export_experiments() derives them:
-  # checked here, so a mapping that leaves trials unscored is refused before anything is
-  # written, and a practice or filler answer it contradicts is noted.
-  for (note in .assign_answers(presented, design)$notes) log <- log_step(log, note)
+  # checked here, so a mapping that leaves trials unscored, or feedback that reads a
+  # column the trials lack, is refused before anything is written. A practice or filler
+  # answer the mapping contradicts is noted, and so is feedback without an answer.
+  answered <- .assign_answers(presented, design)
+  for (note in c(answered$notes, .feedback_notes(answered$stimuli, design))) {
+    log <- log_step(log, note)
+  }
 
   base <- design_stem(design)
   for (sub in c("stimuli", "reports", "experiments")) {
@@ -692,7 +700,7 @@ run_pipeline <- function(design_path, schema_path = NULL,
                  applied_to = as.list(derived))
   }
   ds <- build_datasheet(design, schema, report, stim, source_path, artifacts,
-                        schema[["seed"]], engine = "R", candidate_pool = candidate_pool,
+                        seed, engine = "R", candidate_pool = candidate_pool,
                         norms = norms, balance = balance, blocks = blocks,
                         design_path = design_path, schema_path = schema_path,
                         selection_audit = selection_audit,

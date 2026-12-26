@@ -79,6 +79,8 @@
   // The instructions each version shows on its welcome screen, in version order. A
   // response mapping rotated across lists names each list's keys.
   const INSTRUCTIONS = ["You will see a string of letters. Press the left arrow key if it is a real English word and the right arrow key if it is not. Respond as quickly and accurately as you can."];
+  // The keys a design and the browser name differently, by the design's name.
+  const KEY_NAMES = {"left":"arrowleft","right":"arrowright","up":"arrowup","down":"arrowdown","space":" ","return":"enter"};
 
   // A replicate or list value. A trial without the field is replicate 1, or list 1.
   function whole(value) {
@@ -186,6 +188,16 @@
     return text;
   }
 
+  // A trial's answer as the browser names the key. The cells of `answer` hold that name
+  // already, a space for the space bar among them. Another column that a feedback event
+  // reads holds the design's name for the key, since it may also be the text shown.
+  function answerKey(value) {
+    const text = String(value === undefined ? "" : value);
+    const key = text.trim();
+    if (key === "") return text;
+    return Object.prototype.hasOwnProperty.call(KEY_NAMES, key) ? KEY_NAMES[key] : key;
+  }
+
   const timeline = [];
 
   // Welcome and instructions, then a wait for the space bar. The instructions are data,
@@ -271,7 +283,8 @@
         // The item's `answer` column holds the KEY that is correct, so scoring is a
         // string comparison. jsPsych records the pressed key on the preceding response
         // trial, so the verdict is computed when this screen is built, from the data
-        // store rather than from a variable threaded through the loop.
+        // store rather than from a variable threaded through the loop. lexsync writes
+        // all three texts into the event, and an empty one shows nothing.
         timeline.push({
           type: jsPsychHtmlKeyboardResponse,
           choices: "NO_KEYS",
@@ -280,11 +293,10 @@
             const scored = jsPsych.data.get().filter({ lexsync_scored: trialUid })
               .last(1).values();
             const pressed = scored.length ? scored[0].response : null;
-            const want = String(trial[ev.answer] === undefined ? "" : trial[ev.answer]).trim();
             const text = (pressed === null || pressed === undefined)
-              ? (ev.no_response || "Too slow")
-              : (String(pressed).trim() === want ? (ev.correct || "Correct")
-                                                 : (ev.incorrect || "Incorrect"));
+              ? ev.no_response
+              : (String(pressed) === answerKey(trial[ev.answer])
+                 ? ev.correct : ev.incorrect);
             return stim(text);
           },
           data: Object.assign({}, trial, { lexsync_event: "feedback" })
@@ -321,7 +333,7 @@
           data: Object.assign({}, trial, { lexsync_event: "blank" })
         });
       } else if (ev.type === "region") {
-        const regions = String(trial[ev.field]).split(ev.sep || "|").filter(r => r !== "");
+        const regions = content(ev, trial).split(ev.sep || "|").filter(r => r !== "");
         const crit = parseInt(trial.critical_region || 0, 10);
         regions.forEach((region, i) => timeline.push({
           type: jsPsychHtmlKeyboardResponse,

@@ -1,24 +1,24 @@
-{"time":"2026-11-02 21:28:58.165443","message":"lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a factorial design mean, so the experiments only name the keys; give `instructions` that say what each key means.","data":null}
-{"time":"2026-11-02 21:28:58.165615","message":"loading lexicon 'corpora/derived/en_v2.csv'","data":null}
-{"time":"2026-11-02 21:28:59.038708","message":"lexicon loaded: 30000 words","data":{"words":30000}}
-{"time":"2026-11-02 21:28:59.043321","message":"exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)","data":{"exclude_words":"config/exclude_en_demo.txt","sha256":"cac9f88fb86fa6d0e6dbabc287c9ebb782100d071eeded13eb812584b9d41e9f","n_removed":53}}
-{"time":"2026-11-02 21:28:59.051212","message":"pool after filters: 8597 words","data":{"pool":8597}}
-{"time":"2026-11-02 21:28:59.051406","message":"computing bigram frequency (phonotactic-probability proxy)","data":null}
-{"time":"2026-11-02 21:28:59.6548","message":"matched 120 items across 2 conditions","data":{"conditions":"high_frequency, low_frequency"}}
-{"time":"2026-11-02 21:28:59.678086","message":"equivalence low_frequency vs high_frequency on 'length': d = 0.00 [-0.30, 0.30], TOST p = 0.004 (equivalent)","data":null}
-{"time":"2026-11-02 21:28:59.678452","message":"equivalence low_frequency vs high_frequency on 'frequency': d = 5.56 [4.89, 6.22], TOST p = 1.000 (not shown equivalent)","data":null}
-{"time":"2026-11-02 21:28:59.678771","message":"equivalence low_frequency vs high_frequency on 'n_density': d = -0.13 [-0.43, 0.17], TOST p = 0.022 (equivalent)","data":null}
-{"time":"2026-11-02 21:28:59.679079","message":"equivalence low_frequency vs high_frequency on 'old20': d = -0.07 [-0.37, 0.23], TOST p = 0.010 (equivalent)","data":null}
-{"time":"2026-11-02 21:28:59.679404","message":"equivalence low_frequency vs high_frequency on 'n_syllables': d = 0.02 [-0.28, 0.32], TOST p = 0.005 (equivalent)","data":null}
-{"time":"2026-11-02 21:28:59.679703","message":"equivalence low_frequency vs high_frequency on 'bigram_freq': d = 0.02 [-0.28, 0.33], TOST p = 0.005 (equivalent)","data":null}
-{"time":"2026-11-02 21:28:59.709953","message":"wrote 'en_richdim_english_stimuli_R.csv'","data":{"path":"output/stimuli/en_richdim_english_stimuli_R.csv","rows":120,"md5":"c91057197226d449b407d11cbad842ec"}}
-{"time":"2026-11-02 21:28:59.714569","message":"wrote 'en_richdim_english_descriptives_R.csv'","data":{"path":"output/reports/en_richdim_english_descriptives_R.csv","rows":12,"md5":"43550dcba20992170506aa9212065cf5"}}
-{"time":"2026-11-02 21:28:59.718004","message":"wrote 'en_richdim_english_comparisons_R.csv'","data":{"path":"output/reports/en_richdim_english_comparisons_R.csv","rows":6,"md5":"7f75c26160216125137214f43601aa2b"}}
-{"time":"2026-11-02 21:28:59.937448","message":"wrote 'en_richdim_english_psychopy.py'","data":{"path":"output/experiments/en_richdim_english_psychopy.py","rows":"NA","md5":"7150afe23de26521a78cd1c74fbac68d"}}
-{"time":"2026-11-02 21:28:59.937876","message":"wrote 'en_richdim_english.osexp'","data":{"path":"output/experiments/en_richdim_english.osexp","rows":"NA","md5":"113ca1a9575cbd027b18605f65577212"}}
-{"time":"2026-11-02 21:28:59.938218","message":"wrote 'en_richdim_english.html'","data":{"path":"output/experiments/en_richdim_english.html","rows":"NA","md5":"20d3519bcbd076e56447f3e0f352f20d"}}
-{"time":"2026-11-02 21:28:59.938596","message":"wrote 'en_richdim_english_psychopy.csv'","data":{"path":"output/experiments/en_richdim_english_psychopy.csv","rows":"NA","md5":"15c3ec229ea2f235ea71993ff5884d51"}}
-{"time":"2026-11-02 21:28:59.938897","message":"wrote 'en_richdim_english_opensesame.csv'","data":{"path":"output/experiments/en_richdim_english_opensesame.csv","rows":"NA","md5":"688d6883920616305069d8117f36a179"}}
-{"time":"2026-11-02 21:28:59.939194","message":"wrote 'en_richdim_english_opensesame_text.csv'","data":{"path":"output/experiments/en_richdim_english_opensesame_text.csv","rows":"NA","md5":"cb591bc0fa64c110771aa5242b43bc7b"}}
-{"time":"2026-11-02 21:29:00.045802","message":"wrote 'en_richdim_english_datasheet_R.json'","data":{"path":"output/reports/en_richdim_english_datasheet_R.json","rows":"NA","md5":"f231f176686c9c2de146f03a32876692"}}
-{"time":"2026-11-02 21:29:00.046166","message":"wrote 'en_richdim_english_datasheet_R.md'","data":{"path":"output/reports/en_richdim_english_datasheet_R.md","rows":"NA","md5":"fff0d5d230018b06f6de50ec50237955"}}
+{"time":"2026-12-24 19:34:47.355286","message":"lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a factorial design mean, so the experiments only name the keys; give `instructions` that say what each key means.","data":null}
+{"time":"2026-12-24 19:34:47.356057","message":"loading lexicon 'corpora/derived/en_v2.csv'","data":null}
+{"time":"2026-12-24 19:34:48.440675","message":"lexicon loaded: 30000 words","data":{"words":30000}}
+{"time":"2026-12-24 19:34:48.450966","message":"exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)","data":{"exclude_words":"config/exclude_en_demo.txt","sha256":"cac9f88fb86fa6d0e6dbabc287c9ebb782100d071eeded13eb812584b9d41e9f","n_removed":53}}
+{"time":"2026-12-24 19:34:48.509268","message":"pool after filters: 8597 words","data":{"pool":8597}}
+{"time":"2026-12-24 19:34:48.510435","message":"computing bigram frequency (phonotactic-probability proxy)","data":null}
+{"time":"2026-12-24 19:34:49.514044","message":"matched 120 items across 2 conditions","data":{"conditions":"high_frequency, low_frequency"}}
+{"time":"2026-12-24 19:34:49.553451","message":"equivalence low_frequency vs high_frequency on 'length': d = 0.00 [-0.30, 0.30], TOST p = 0.004 (equivalent)","data":null}
+{"time":"2026-12-24 19:34:49.554535","message":"equivalence low_frequency vs high_frequency on 'frequency': d = 5.56 [4.89, 6.22], TOST p = 1.000 (not shown equivalent)","data":null}
+{"time":"2026-12-24 19:34:49.555419","message":"equivalence low_frequency vs high_frequency on 'n_density': d = -0.13 [-0.43, 0.17], TOST p = 0.022 (equivalent)","data":null}
+{"time":"2026-12-24 19:34:49.556483","message":"equivalence low_frequency vs high_frequency on 'old20': d = -0.07 [-0.37, 0.23], TOST p = 0.010 (equivalent)","data":null}
+{"time":"2026-12-24 19:34:49.557599","message":"equivalence low_frequency vs high_frequency on 'n_syllables': d = 0.02 [-0.28, 0.32], TOST p = 0.005 (equivalent)","data":null}
+{"time":"2026-12-24 19:34:49.558521","message":"equivalence low_frequency vs high_frequency on 'bigram_freq': d = 0.02 [-0.28, 0.33], TOST p = 0.005 (equivalent)","data":null}
+{"time":"2026-12-24 19:34:49.596849","message":"wrote 'en_richdim_english_stimuli_R.csv'","data":{"path":"output/stimuli/en_richdim_english_stimuli_R.csv","rows":120,"md5":"c91057197226d449b407d11cbad842ec"}}
+{"time":"2026-12-24 19:34:49.6126","message":"wrote 'en_richdim_english_descriptives_R.csv'","data":{"path":"output/reports/en_richdim_english_descriptives_R.csv","rows":12,"md5":"43550dcba20992170506aa9212065cf5"}}
+{"time":"2026-12-24 19:34:49.625002","message":"wrote 'en_richdim_english_comparisons_R.csv'","data":{"path":"output/reports/en_richdim_english_comparisons_R.csv","rows":6,"md5":"7f75c26160216125137214f43601aa2b"}}
+{"time":"2026-12-24 19:34:49.722398","message":"wrote 'en_richdim_english_psychopy.py'","data":{"path":"output/experiments/en_richdim_english_psychopy.py","rows":"NA","md5":"9e072cd8ea62351426132216098524e9"}}
+{"time":"2026-12-24 19:34:49.724123","message":"wrote 'en_richdim_english.osexp'","data":{"path":"output/experiments/en_richdim_english.osexp","rows":"NA","md5":"113ca1a9575cbd027b18605f65577212"}}
+{"time":"2026-12-24 19:34:49.726377","message":"wrote 'en_richdim_english.html'","data":{"path":"output/experiments/en_richdim_english.html","rows":"NA","md5":"4e2acc9b23063fc05995706426e43858"}}
+{"time":"2026-12-24 19:34:49.751195","message":"wrote 'en_richdim_english_psychopy.csv'","data":{"path":"output/experiments/en_richdim_english_psychopy.csv","rows":"NA","md5":"15c3ec229ea2f235ea71993ff5884d51"}}
+{"time":"2026-12-24 19:34:49.752648","message":"wrote 'en_richdim_english_opensesame.csv'","data":{"path":"output/experiments/en_richdim_english_opensesame.csv","rows":"NA","md5":"688d6883920616305069d8117f36a179"}}
+{"time":"2026-12-24 19:34:49.753916","message":"wrote 'en_richdim_english_opensesame_text.csv'","data":{"path":"output/experiments/en_richdim_english_opensesame_text.csv","rows":"NA","md5":"cb591bc0fa64c110771aa5242b43bc7b"}}
+{"time":"2026-12-24 19:34:49.928929","message":"wrote 'en_richdim_english_datasheet_R.json'","data":{"path":"output/reports/en_richdim_english_datasheet_R.json","rows":"NA","md5":"773af95fe23c5e4e57b4ba865069ee24"}}
+{"time":"2026-12-24 19:34:49.932772","message":"wrote 'en_richdim_english_datasheet_R.md'","data":{"path":"output/reports/en_richdim_english_datasheet_R.md","rows":"NA","md5":"d596028998b2c01e53a07947c4a4dcbb"}}

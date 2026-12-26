@@ -419,6 +419,42 @@ test_that("build_pool keeps a degenerate range", {
   expect_identical(build_pool(df, list(frequency = c(2, 2)))$word, "b")
 })
 
+# The error for a text column where numbers are needed, the same in both engines.
+text_column <- function(name, held) {
+  sprintf(paste("lexsync: column '%s' is needed as numbers, but it holds the text '%s'.",
+                "Write every value as a plain number and leave a missing one empty."),
+          name, held)
+}
+
+# Pins the same contract as test_build_pool_refuses_a_range_on_a_text_column in the
+# Python engine's test_querying.py. One 'n/a' cell leaves a norm column text, and the
+# bounds were then compared as text here: [1, 5] kept a word rated 10.4 and [3, 11]
+# kept nothing, with no message.
+test_that("build_pool refuses a range on a text column", {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path), add = TRUE)
+  writeLines(c("word,aoa,rated,code,none", "cat,3.1,TRUE,,", "dog,4.2,FALSE,,",
+               "tax,10.4,TRUE,,", "law,9.8,,,", "oat,n/a,TRUE,,"), path)
+  lex <- merge_norms(data.frame(word = c("cat", "dog", "tax", "law", "oat")), path)
+  expect_error(build_pool(lex, list(aoa = c(1, 5))), text_column("aoa", "n/a"), fixed = TRUE)
+  expect_error(build_pool(lex, list(aoa = c(3, 11))), text_column("aoa", "n/a"), fixed = TRUE)
+  # The cell is named even where an earlier filter has already dropped its row.
+  expect_error(build_pool(lex, list(word = c("cat", "dog"), aoa = c(1, 5))),
+               text_column("aoa", "n/a"), fixed = TRUE)
+  # Numbers held as text are text too, and a factor is judged by its labels.
+  lex$code <- c("3", "4", "10", "9", NA)
+  expect_error(build_pool(lex, list(code = c(1, 5))), text_column("code", "3"), fixed = TRUE)
+  lex$code <- factor(lex$code)
+  expect_error(build_pool(lex, list(code = c(1, 5))), text_column("code", "3"), fixed = TRUE)
+  # A set of values is compared as text, a logical column counts as 0 and 1, and a
+  # column with no values at all is numeric and keeps no row.
+  expect_identical(build_pool(lex, list(aoa = c("3.1", "n/a")))$word, c("cat", "oat"))
+  expect_identical(build_pool(lex, list(rated = c(1, 5)))$word, c("cat", "tax", "oat"))
+  expect_identical(nrow(build_pool(lex, list(none = c(1, 5)))), 0L)
+  lex$none <- NA_character_
+  expect_identical(nrow(build_pool(lex, list(none = c(1, 5)))), 0L)
+})
+
 # The lexicon of the four tests below, which test_querying.py writes row for row. Four
 # words lack `animate` and one lacks `n_morph`, so the Python reader holds both columns
 # as floats. `is_noun` is logical, and `is_noun01` holds the same codes as 0 and 1.
@@ -448,7 +484,7 @@ test_that("a 0/1 norm with blanks filters categorically", {
   expect_identical(n_selected(lex, "{animate: 1}"), 16L)
   expect_identical(n_selected(lex, "{animate: 0}"), 20L)
   expect_identical(n_selected(lex, "{animate: [1]}"), 16L)
-  # A quoted code is text, compared with the cell as as.character() writes it: '1'.
+  # A quoted code is text, compared with the cell's text, which is '1'.
   expect_identical(n_selected(lex, "{animate: '1'}"), 16L)
 })
 
@@ -458,8 +494,86 @@ test_that("a float column filters on whole values", {
   lex <- coded_lexicon()
   expect_identical(n_selected(lex, "{n_morph: [1, 2, 3]}"), 39L)
   expect_identical(n_selected(lex, "{n_morph: [1.0, 2.0, 3.0]}"), 39L)
-  # Beside text, a number is text too, written as as.character() writes it.
+  # Beside text, a number is text too, written without a decimal point.
   expect_identical(n_selected(lex, "{n_morph: [1, a]}"), 13L)
+})
+
+# Pins the same contract as test_a_set_filter_finds_a_round_number in the Python engine's
+# test_querying.py. The cell 100000 was compared as as.character() writes it, '1e+05',
+# so a filter that permitted 100000 kept no row, without a word.
+test_that("a set filter finds a round number", {
+  path <- tempfile(fileext = ".csv")
+  on.exit(unlink(path), add = TRUE)
+  writeLines(c("word,size", "aa,100000", "bb,300000", "cc,7", "dd,0.00001", "ee,0.5", "ff,"), path)
+  lex <- as.data.frame(read_csv_utf8(path))
+  kept <- function(text) build_pool(lex, yaml::yaml.load(text))$word
+  expect_identical(kept("{size: [100000]}"), "aa")
+  expect_identical(kept("{size: 100000}"), "aa")
+  expect_identical(kept("{size: [100000, 300000, 7]}"), c("aa", "bb", "cc"))
+  # Two numbers are a range, so a set of two is written as text, as the file has them.
+  expect_identical(kept("{size: ['100000', '300000']}"), c("aa", "bb"))
+  expect_identical(kept("{size: ['0.00001', '0.5']}"), c("dd", "ee"))
+  expect_identical(kept("{size: [100000, x]}"), "aa")
+  expect_identical(kept("{size: [0.00001, 0.5, x]}"), c("dd", "ee"))
+  # A column of whole numbers that R holds as integers.
+  lex$size <- as.integer(lex$size)
+  expect_identical(kept("{size: ['100000', '300000']}"), c("aa", "bb"))
+})
+
+# Pins the same texts as test_a_number_is_compared_by_one_text in the Python engine's
+# test_querying.py. The 13th and 14th numbers lie halfway between two decimals of 15
+# digits, and the last is the smallest double. Those that R's own parser may miss are read
+# by .parse_decimal() or built by exact arithmetic.
+test_that("a number is compared by one text", {
+  numbers <- c(100000, 1e-5, 0.1 + 0.2, 1 / 3, 3 - 2^-51, -0.5, -0, 2^53,
+               .parse_decimal("20261224123456789"), .parse_decimal("1e23"), 1e15,
+               123456789012345 + 0.6, 100000000000000 + 0.5, 100000000000001 + 0.5,
+               1234567890123456 + 0.5, Inf, .parse_decimal("0.1234567890123455"), 2^-1074)
+  texts <- c("100000", "0.00001", "0.3", "0.333333333333333", "3", "-0.5", "0",
+             "9007199254740992", "20261224123456788", "100000000000000000000000",
+             "1000000000000000", "123456789012346", "100000000000000", "100000000000002",
+             "1234567890123460", "Inf", "0.123456789012345",
+             paste0("0.", strrep("0", 323), "494065645841247"))
+  expect_identical(.plain_text(numbers), texts)
+  expect_identical(.number_text(numbers), texts)
+  # A text that writes a number has that number's text, and any other text has none.
+  expect_identical(.number_text(c("1e+05", "1E-5", "+0.30", ".5", "3.", "01", "-0",
+                                  "20261224123456789", "x", "1,000", "1\n", "Inf", "", NA)),
+                   c("100000", "0.00001", "0.3", "0.5", "3", "1", "0", "20261224123456788",
+                     rep(NA, 6)))
+  expect_identical(.number_text(list(1L, "1e1", TRUE, "x")), c("1", "10", NA, NA))
+})
+
+# Pins the same contract as test_a_set_filter_matches_a_number_however_it_is_written in
+# the Python engine's test_querying.py.
+test_that("a set filter matches a number however it is written", {
+  # A computed decimal matches the decimal it is meant to be.
+  d <- data.frame(word = c("aa", "bb", "cc"), step = c(0.1, 0.1 + 0.2, 0.7 - 0.1))
+  expect_identical(build_pool(d, list(step = c(0.3, 0.6, 0.7)))$word, c("bb", "cc"))
+  expect_identical(build_pool(d, list(step = 0.3))$word, "bb")
+  expect_identical(build_pool(d, list(step = "0.3"))$word, "bb")
+  expect_identical(build_pool(d, list(step = c("0.30000000000000004", "x")))$word, "bb")
+  # A number given as text, in any form, against numbers.
+  d <- data.frame(word = c("aa", "bb", "cc"), size = c(100000, 300000, 1e-5))
+  for (set in list(c("1e+05", "x"), c("1e5", "x"), c("100000.0", "x"), list(1e5, "x"))) {
+    expect_identical(build_pool(d, list(size = set))$word, "aa")
+  }
+  for (set in list(c("1e-05", "x"), c("0.00001", "x"), "1E-5", 1e-5)) {
+    expect_identical(build_pool(d, list(size = set))$word, "cc")
+  }
+  # A number against text, as one cell such as 'n/a' leaves a column. Text against text
+  # is compared as it stands.
+  d <- data.frame(word = c("aa", "bb", "cc", "dd", "ee"),
+                  size = c("1e+05", "100000", "1e-05", "n/a", NA))
+  expect_identical(build_pool(d, list(size = 100000L))$word, c("aa", "bb"))
+  expect_identical(build_pool(d, list(size = 1e-5))$word, "cc")
+  expect_identical(build_pool(d, list(size = list(1e-5, "n/a", NA)))$word, c("cc", "dd"))
+  expect_identical(build_pool(d, list(size = "100000"))$word, "bb")
+  expect_identical(build_pool(d, list(size = NA))$word, character(0))
+  # Two whole numbers that agree to 15 digits are two numbers.
+  d <- data.frame(word = c("aa", "bb"), id = c(20261224123456789, 20261224123456785))
+  expect_identical(build_pool(d, list(id = 20261224123456789))$word, "aa")
+  expect_identical(build_pool(d, list(id = "20261224123456785"))$word, "bb")
 })
 
 # Pins the same contract as test_a_boolean_filter_on_a_logical_column in the Python

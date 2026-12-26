@@ -15,8 +15,9 @@ counterbalance(stimuli, design, schema, list_of_set = NULL)
 
 \item{schema}{The parsed global schema, which provides the seed.}
 
-\item{list_of_set}{Optional named integer vector mapping each \code{set} to a list,
-from \code{\link[=balance_lists]{balance_lists()}}. The pipeline supplies it when
+\item{list_of_set}{Optional named integer vector mapping each \code{set} to a list, or
+for resampled stimuli a list of such vectors named by replicate, from
+\code{\link[=balance_lists]{balance_lists()}}. The pipeline supplies it when
 \code{counterbalance.optimise} is on. When it is \code{NULL}, the factorial recipe deals
 sets to lists by rank, the first set to list 1, the second to list 2 and so on,
 cycling.}

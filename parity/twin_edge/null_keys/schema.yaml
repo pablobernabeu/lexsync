@@ -1,0 +1,13 @@
+# A schema whose seed, equivalence bound, port address and refresh rate are left empty.
+# Every block it leaves out takes its default.
+seed:
+lexicon_schema:
+  required: [word, freq_zipf]
+  optional: [pos]
+equivalence:
+  bound_d:
+  alpha:
+triggers:
+  parallel_address:
+presentation:
+  assumed_refresh_hz:

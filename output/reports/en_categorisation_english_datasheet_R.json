@@ -1,5 +1,5 @@
 {
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "design": {
     "name": "en_categorisation",
     "language": "english",
@@ -103,6 +103,7 @@
         "n": 16
       }
     ],
+    "n_items": 16,
     "stimuli_file": "output/stimuli/en_categorisation_english_stimuli_R.csv",
     "stimuli_sha256": "04f7fb7aa8775405d5ef6e502b7dae57cca3c3acefdeb89300e03f1e24376f53"
   },
@@ -131,7 +132,7 @@
     },
     {
       "file": "output/experiments/en_categorisation_english_psychopy.py",
-      "sha256": "12b268c7bb0b1f213c37cebfae8927440d0d25a7cd53b23214862e3079c82a89"
+      "sha256": "6aaf8ee09dbc72841bf519cc1c3627fd4b576c854a8fadf255e5eed43db20e3c"
     },
     {
       "file": "output/experiments/en_categorisation_english_list1.osexp",
@@ -143,7 +144,7 @@
     },
     {
       "file": "output/experiments/en_categorisation_english.html",
-      "sha256": "a4f6772d5f9c1e3dfc215e9b3fa94c03b5d2a3b2f1b0879fe38033e2f4b6a14e"
+      "sha256": "407748d2b1262e3ade7664eed105fd4fccde9b553d9a05f95bd602060be86cd4"
     },
     {
       "file": "output/experiments/en_categorisation_english_psychopy.csv",

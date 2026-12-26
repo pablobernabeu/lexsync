@@ -76,7 +76,12 @@
 #   counterbalancing$optimise$scale  the scale the balance optimiser quantised on,
 #                               present only when it is not the default, mean (whose
 #                               cost_unit names it)
-DATASHEET_VERSION <- "1.2"
+#
+# 1.3 counts an item once in items$n_per_condition_realised, however many lists show it,
+# where 1.2 counted its trials, and adds one field.
+#   items$n_items               the distinct items of an item table that the stimuli hold,
+#                               present only for a design whose items come from one
+DATASHEET_VERSION <- "1.3"
 
 # Datasheet labels for the pseudoword generators in generation.R, keyed by the
 # items.generation.method token. Kept character-for-character identical to
@@ -304,7 +309,7 @@ DATASHEET_VERSION <- "1.2"
     if (length(a) != 2L) { a <- sort(a); b <- sort(b) }
     return(isTRUE(all(a == b)))
   }
-  identical(sort(as.character(a), method = "radix"), sort(as.character(b), method = "radix"))
+  identical(sort(.plain_text(a), method = "radix"), sort(.plain_text(b), method = "radix"))
 }
 
 # The role of a realised-control row, as a function of (condition, reference,
@@ -456,20 +461,24 @@ DATASHEET_VERSION <- "1.2"
 }
 
 # The items each condition holds in the stimuli, as (condition, n) records in the order
-# of items$conditions. Resampled stimuli are counted per replicate, as (replicate,
-# condition, n), replicates in ascending order, since each replicate is a set of its own.
-# A pair design holds one row per pair in each condition, so it counts pairs. Mirrors
-# _realised_counts in datasheet.py.
+# of items$conditions. An item is a set, counted once however many lists show it in the
+# condition, as a Latin square of more lists than conditions does. Resampled stimuli are
+# counted per replicate, as (replicate, condition, n), replicates in ascending order,
+# since each replicate is a set of its own. A pair design's sets are its pairs, so it
+# counts pairs. Mirrors _realised_counts in datasheet.py.
 .realised_counts <- function(stimuli, conditions) {
   labels <- as.character(stimuli[["condition"]])
+  sets <- stimuli[["set"]] %||% seq_len(nrow(stimuli))
   if (!"replicate" %in% names(stimuli)) {
-    return(lapply(conditions, function(cn) list(condition = cn, n = sum(labels == cn))))
+    return(lapply(conditions, function(cn) {
+      list(condition = cn, n = length(unique(sets[labels == cn])))
+    }))
   }
   out <- list()
   reps <- stimuli[["replicate"]]
   for (rep in sort(unique(reps))) {
     for (cn in conditions) {
-      n <- sum(reps == rep & labels == cn, na.rm = TRUE)
+      n <- length(unique(sets[which(reps == rep & labels == cn)]))
       if (n > 0L) {
         out[[length(out) + 1L]] <- list(replicate = as.integer(rep), condition = cn, n = n)
       }
@@ -692,9 +701,12 @@ DATASHEET_VERSION <- "1.2"
 #'   selector's default when the design gives none. `items$n_per_condition_realised`
 #'   counts the items each condition holds in `stimuli`, per replicate for resampled
 #'   sets, so a selection that fell short of the request under `shortfall: allow`
-#'   shows it. The
-#'   suggested analysis keys its by-item slope on the recipe that ran and adds a matched
-#'   design's matched dimensions that vary among its items as covariates.
+#'   shows it. An item is a `set`, counted once however many lists show it. For a design
+#'   whose items come from a table, `items$n_items` is the number of distinct items of the
+#'   table that the stimuli hold, fewer than the table's own when the design selects
+#'   pairs from it. The suggested analysis keys its by-item slope on the recipe
+#'   that ran and adds a matched design's matched dimensions that vary among its items as
+#'   covariates.
 #' @references Forster, K. I. (2000). The potential for experimenter bias effects in word
 #'   recognition experiments. *Memory & Cognition, 28*(7), 1109-1115.
 #'   \doi{10.3758/BF03211812}
@@ -953,6 +965,8 @@ build_datasheet <- function(design, schema, report, stimuli, source_path, artifa
     reproducibility$schema_sha256 <- sha256_file(schema_path)
   }
 
+  resample <- .resample_block(design)
+
   list(
     lexsync_datasheet_version = DATASHEET_VERSION,
     design = list(name = design[["name"]], language = design[["language"]],
@@ -971,13 +985,15 @@ build_datasheet <- function(design, schema, report, stimuli, source_path, artifa
     realised_control = realised,
     counterbalancing = counterbalancing,
     presentation = presentation,
-    resampling = if (!is.null(design[["resample"]]))
-      list(n_sets = design[["resample"]][["n_sets"]], disjoint = TRUE) else NULL,
-    items = list(n_total = nrow(stimuli), n_conditions = length(conditions),
-                 conditions = as.list(conditions),
-                 n_per_condition_realised = .realised_counts(stimuli, conditions),
-                 stimuli_file = .posix_path(artifacts$stimuli),
-                 stimuli_sha256 = sha256_file(artifacts$stimuli)),
+    resampling = if (!is.null(resample))
+      list(n_sets = resample[["n_sets"]] %||% 2L, disjoint = TRUE) else NULL,
+    items = c(list(n_total = nrow(stimuli), n_conditions = length(conditions),
+                   conditions = as.list(conditions),
+                   n_per_condition_realised = .realised_counts(stimuli, conditions)),
+              if (identical(source, "table") && "set" %in% names(stimuli))
+                list(n_items = length(unique(stimuli[["set"]]))),
+              list(stimuli_file = .posix_path(artifacts$stimuli),
+                   stimuli_sha256 = sha256_file(artifacts$stimuli))),
     reproducibility = reproducibility,
     artifacts = lapply(Filter(Negate(is.null), .artifact_paths(artifacts)),
                        function(p) list(file = .posix_path(p), sha256 = sha256_file(p)))
@@ -1464,7 +1480,7 @@ methods_paragraph <- function(ds) {
                   .versions_note(ds), .trial_order_note(ds), .response_note(ds),
                   .mapping_note(ds), " The selection is deterministic ",
                   "and reproducible (lexsync ", ds[["reproducibility"]][["versions"]][["lexsync"]],
-                  "), and the seed (", ds[["reproducibility"]][["seed"]],
+                  "), and the seed (", .plain_text(ds[["reproducibility"]][["seed"]]),
                   ") fixes the trial order."))
   }
   items <- if (one) "item" else "items"
@@ -1489,9 +1505,12 @@ methods_paragraph <- function(ds) {
                    " (generated by ", sel[["method"]], ") were assembled for a ",
                    "lexical-decision contrast", .known_forms_note(ds))
   } else {
-    # An item table selects nothing, so it has the items it holds and no request. A
-    # record written before the realised counts existed divides its rows.
-    if (!length(ds[["items"]][["n_per_condition_realised"]])) {
+    # An item table selects nothing, so it has the items the stimuli hold and no request. A
+    # record without their number gives those each condition holds, and one written
+    # before the realised counts existed divides its rows.
+    if (!is.null(ds[["items"]][["n_items"]])) {
+      lo <- hi <- ds[["items"]][["n_items"]]
+    } else if (!length(ds[["items"]][["n_per_condition_realised"]])) {
       lo <- hi <- ds[["items"]][["n_total"]] %/% max(1L, ds[["items"]][["n_conditions"]])
     }
     lead <- sprintf("%s %s drawn from an item table for a %s design (%s)",
@@ -1509,7 +1528,7 @@ methods_paragraph <- function(ds) {
                          "reproducible (lexsync %s), and the seed (%s) fixes the trial order."),
                   cb$lists, recipe_label, .versions_note(ds), .trial_order_note(ds),
                   .response_note(ds), .mapping_note(ds), ds$reproducibility$versions$lexsync,
-                  ds$reproducibility$seed)
+                  .plain_text(ds$reproducibility$seed))
   bal <- ds$counterbalancing$optimise
   bal_note <- if (is.null(bal)) "" else sprintf(
     paste0(". Item sets were assigned to lists so as to equate the lists on %s rather ",
@@ -1664,7 +1683,8 @@ render_datasheet_md <- function(ds) {
     else NULL,
     sprintf("- **Items:** %s rows across %s conditions (%s)", ds$items$n_total,
             ds$items$n_conditions, paste(unlist(ds$items$conditions), collapse = ", ")),
-    sprintf("- **Seed:** %s  |  **Versions:** %s", ds$reproducibility$seed, versions), "")
+    sprintf("- **Seed:** %s  |  **Versions:** %s", .plain_text(ds$reproducibility$seed),
+            versions), "")
   # Norm tables, with their checksums and coverage. A dimension covering only part of
   # the lexicon matters to a reader: an uncovered row carries NA, so a pool filter or a
   # condition's define_by on the dimension drops it, and when the dimension is matched

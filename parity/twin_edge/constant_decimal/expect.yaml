@@ -1,0 +1,4 @@
+# Both engines leave the variance ratio of `rating` empty, since its reference condition
+# does not vary, and give the finite d of the constant against the varied condition.
+outcome: artefacts
+compare: [stimuli, descriptives, comparisons]

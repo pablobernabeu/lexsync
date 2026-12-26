@@ -1,8 +1,8 @@
 # lexsync run log: en_freqcontinuous
 
 - Engine: R 4.6.1
-- Started: 2026-11-02 21:28:29.994049
-- Finished: 2026-11-02 21:28:31.064833
+- Started: 2026-12-24 19:33:53.250949
+- Finished: 2026-12-24 19:33:55.569712
 
 ## Run metadata
 
@@ -16,62 +16,62 @@
 
 ## Steps
 
-- **2026-11-02 21:28:29.994863**: lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a factorial design mean, so the experiments only name the keys; give `instructions` that say what each key means.
-- **2026-11-02 21:28:29.99501**: loading lexicon 'corpora/derived/en_v2.csv'
-- **2026-11-02 21:28:30.755065**: lexicon loaded: 30000 words
+- **2026-12-24 19:33:53.25306**: lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a factorial design mean, so the experiments only name the keys; give `instructions` that say what each key means.
+- **2026-12-24 19:33:53.254088**: loading lexicon 'corpora/derived/en_v2.csv'
+- **2026-12-24 19:33:54.679801**: lexicon loaded: 30000 words
     - words: 30000
-- **2026-11-02 21:28:30.759947**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
+- **2026-12-24 19:33:54.706937**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
     - exclude_words: config/exclude_en_demo.txt
     - sha256: cac9f88fb86fa6d0e6dbabc287c9ebb782100d071eeded13eb812584b9d41e9f
     - n_removed: 53
-- **2026-11-02 21:28:30.766197**: pool after filters: 6308 words
+- **2026-12-24 19:33:54.728426**: pool after filters: 6308 words
     - pool: 6308
-- **2026-11-02 21:28:30.806367**: selected 80 items spanning 'frequency' (continuous design)
+- **2026-12-24 19:33:54.995339**: selected 80 items spanning 'frequency' (continuous design)
     - predictor: frequency
-- **2026-11-02 21:28:30.814813**: continuous: 'length' correlation with the predictor r = -0.226
-- **2026-11-02 21:28:30.815149**: continuous: 'n_density' correlation with the predictor r = 0.301
-- **2026-11-02 21:28:30.81543**: continuous: 'old20' correlation with the predictor r = -0.295
-- **2026-11-02 21:28:30.837098**: wrote 'en_freqcontinuous_english_stimuli_R.csv'
+- **2026-12-24 19:33:55.07574**: continuous: 'length' correlation with the predictor r = -0.226
+- **2026-12-24 19:33:55.077242**: continuous: 'n_density' correlation with the predictor r = 0.301
+- **2026-12-24 19:33:55.078748**: continuous: 'old20' correlation with the predictor r = -0.295
+- **2026-12-24 19:33:55.125868**: wrote 'en_freqcontinuous_english_stimuli_R.csv'
     - path: output/stimuli/en_freqcontinuous_english_stimuli_R.csv
     - rows: 80
     - md5: ef4feebea410e6a1b40610574f3731a9
-- **2026-11-02 21:28:30.839919**: wrote 'en_freqcontinuous_english_descriptives_R.csv'
+- **2026-12-24 19:33:55.155869**: wrote 'en_freqcontinuous_english_descriptives_R.csv'
     - path: output/reports/en_freqcontinuous_english_descriptives_R.csv
     - rows: 4
     - md5: 8deba049a56522b5428aa66b8a529ab4
-- **2026-11-02 21:28:30.842699**: wrote 'en_freqcontinuous_english_comparisons_R.csv'
+- **2026-12-24 19:33:55.178736**: wrote 'en_freqcontinuous_english_comparisons_R.csv'
     - path: output/reports/en_freqcontinuous_english_comparisons_R.csv
     - rows: 4
     - md5: 6de5d8a105d57d2a0f13418a86c4d4b4
-- **2026-11-02 21:28:30.997504**: wrote 'en_freqcontinuous_english_psychopy.py'
+- **2026-12-24 19:33:55.300816**: wrote 'en_freqcontinuous_english_psychopy.py'
     - path: output/experiments/en_freqcontinuous_english_psychopy.py
     - rows: NA
-    - md5: 83efa70bfebb5c9a5f1d1ab197e4a5dd
-- **2026-11-02 21:28:30.997906**: wrote 'en_freqcontinuous_english.osexp'
+    - md5: 08f728bc309b8353642b78d950e426c4
+- **2026-12-24 19:33:55.304018**: wrote 'en_freqcontinuous_english.osexp'
     - path: output/experiments/en_freqcontinuous_english.osexp
     - rows: NA
     - md5: cb2a75b1c214c4fb75a33e0c64814009
-- **2026-11-02 21:28:30.998213**: wrote 'en_freqcontinuous_english.html'
+- **2026-12-24 19:33:55.306532**: wrote 'en_freqcontinuous_english.html'
     - path: output/experiments/en_freqcontinuous_english.html
     - rows: NA
-    - md5: 85544cc30efe88e57243b7952e397961
-- **2026-11-02 21:28:30.998549**: wrote 'en_freqcontinuous_english_psychopy.csv'
+    - md5: bcb0f1de7c96a7b4f08f79ba4abff742
+- **2026-12-24 19:33:55.338774**: wrote 'en_freqcontinuous_english_psychopy.csv'
     - path: output/experiments/en_freqcontinuous_english_psychopy.csv
     - rows: NA
     - md5: bcdd546051f2673d0cf58a96721dca07
-- **2026-11-02 21:28:30.998827**: wrote 'en_freqcontinuous_english_opensesame.csv'
+- **2026-12-24 19:33:55.340501**: wrote 'en_freqcontinuous_english_opensesame.csv'
     - path: output/experiments/en_freqcontinuous_english_opensesame.csv
     - rows: NA
     - md5: 667f183c9bffc66dfd04f92645e07466
-- **2026-11-02 21:28:30.999101**: wrote 'en_freqcontinuous_english_opensesame_text.csv'
+- **2026-12-24 19:33:55.342395**: wrote 'en_freqcontinuous_english_opensesame_text.csv'
     - path: output/experiments/en_freqcontinuous_english_opensesame_text.csv
     - rows: NA
     - md5: 639f53f5320babf616c29c70cb1440ea
-- **2026-11-02 21:28:31.064001**: wrote 'en_freqcontinuous_english_datasheet_R.json'
+- **2026-12-24 19:33:55.554085**: wrote 'en_freqcontinuous_english_datasheet_R.json'
     - path: output/reports/en_freqcontinuous_english_datasheet_R.json
     - rows: NA
-    - md5: daea73a806098dec6406f7c153488a80
-- **2026-11-02 21:28:31.064336**: wrote 'en_freqcontinuous_english_datasheet_R.md'
+    - md5: 5c3c150778ca1ccaeb0c11a84922d5aa
+- **2026-12-24 19:33:55.555865**: wrote 'en_freqcontinuous_english_datasheet_R.md'
     - path: output/reports/en_freqcontinuous_english_datasheet_R.md
     - rows: NA
-    - md5: 5de409e30c319a0f27a4c71c070b95cb
+    - md5: 579a94993c27ea22fdf93b88a5add8c6

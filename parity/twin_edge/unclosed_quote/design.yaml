@@ -1,0 +1,18 @@
+# Twin-edge case: a lexicon in which one quoted cell is never closed. The R engine read
+# the rest of the file into that cell, so the words below it left the lexicon, with no
+# more than a warning that named neither the file nor the row. The Python engine refused
+# the file. Both engines now refuse it with one message.
+# The word forms are common English words. The Zipf frequencies are invented for this
+# fixture and describe no corpus.
+name: twin_edge_unclosed_quote
+language: english
+lexicon: lexicon.csv
+n_per_condition: 2
+conditions:
+  - name: noun
+    define_by:
+      pos: [noun]
+  - name: verb
+    define_by:
+      pos: [verb]
+match_on: [length]

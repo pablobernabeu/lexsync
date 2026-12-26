@@ -26,7 +26,7 @@ from helper_repo import repo_path
 from lexsync.counterbalancing import counterbalance
 from lexsync.io_utils import read_config
 from lexsync.paradigms import PARADIGMS, required_fields, resolve_events
-from lexsync.scripting import _json_r, export_experiments, render_events
+from lexsync.scripting import _json_r, _sized_masks, export_experiments, render_events
 
 # The registry as both engines serialise it: each paradigm by name, in byte order, with
 # its fields, its recipe and its events. test-masked-priming.R pins the same digest, so a
@@ -153,6 +153,14 @@ def test_a_mask_needs_the_fields_it_is_sized_from(schema, tmp_path):
             "lexsync: a mask takes its length from field 'cue', which the trials do not "
             "have.")):
         export_experiments(stim, design, schema, str(tmp_path))
+
+
+def test_a_mask_is_as_long_as_the_number_it_is_sized_from():
+    # A numeric field is shown as the CSV writes it. test-masked-priming.R pins the same
+    # masks.
+    mask = [{"type": "mask", "text": "#", "length_of": ["target"]}]
+    for values in ([100000.0, 12.0, None], [100000, 12], [0.5, 0.0539]):
+        assert _sized_masks(mask, pd.DataFrame({"target": values}))[0]["text"] == "######"
 
 
 # ---- The reproductions ---------------------------------------------------------------

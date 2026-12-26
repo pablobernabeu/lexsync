@@ -170,3 +170,13 @@ def test_normalise_lexicon_without_out_writes_nothing(tmp_path):
     assert list(lex.columns) == ["word", "freq_zipf", "freq_permillion"]
     assert lex["freq_zipf"].tolist() == [4.756, 3.497, 3.722]
     assert sorted(p.name for p in tmp_path.iterdir()) == ["Lexique383.tsv"]
+
+
+def test_normalise_lexicon_reads_an_empty_column_name_as_its_default(tmp_path):
+    # `word:` with nothing after it in the registry is null, which R reads as left out.
+    src = _write(tmp_path, "esp.csv", "word,freq,pos\ngato,50,noun\nperro,60,noun\n")
+    named = normalise_lexicon(src, columns={"freq_permillion": "freq"})
+    empty = normalise_lexicon(src, columns={"word": None, "pos": None,
+                                            "freq_permillion": "freq"})
+    assert empty.to_dict("list") == named.to_dict("list")
+    assert named["pos"].tolist() == ["noun", "noun"]

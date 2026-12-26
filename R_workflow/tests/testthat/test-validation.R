@@ -76,6 +76,22 @@ test_that("a zero pooled SD with unequal means is undefined, not zero", {
   expect_equal(cohens_d(x, x), 0)            # equal constants stay exactly zero
 })
 
+test_that("a constant decimal is a constant to every statistic", {
+  # The mean of three 0.1s missed 0.1 by one unit in the last place, so neither
+  # condition counted as constant: d came out as 1.29 for two equal constants and as
+  # -3.7e15 for two unequal ones, the variance ratio as 3.5e31, and two identical
+  # conditions were not equivalent. Pinned identically in test_validation.py.
+  a <- rep(0.1, 3); b <- rep(0.2, 3)
+  expect_identical(cohens_d(a, rep(0.1, 4)), 0)
+  expect_identical(cohens_d(a, b), NA_real_)
+  expect_identical(cohens_d_ci(a, rep(0.1, 4)), list(d = 0, ci_low = 0, ci_high = 0))
+  x <- rep(1.35, 12)
+  expect_identical(tost_equiv(x, x), list(p = 0, equivalent = TRUE))
+  expect_identical(tost_equiv(a, b), list(p = 1, equivalent = FALSE))
+  expect_identical(variance_ratio(c(0.1, 0.2, 0.3), a), NA_real_)
+  expect_identical(variance_ratio(b, a), 1)
+})
+
 test_that("match_report carries an undefined d as a missing cell", {
   # Serialised as an empty CSV cell and a null JSON value, exactly like the other
   # missing statistics, and identically in both engines.

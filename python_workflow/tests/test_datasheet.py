@@ -1,9 +1,16 @@
 """The materials datasheet and pre-registration template."""
 import json
 
+import numpy as np
 import pandas as pd
 
-from lexsync.datasheet import build_datasheet, methods_paragraph, render_datasheet_md, write_datasheet
+from lexsync.datasheet import (
+    _same_window,
+    build_datasheet,
+    methods_paragraph,
+    render_datasheet_md,
+    write_datasheet,
+)
 from lexsync.validation import match_report, match_report_continuous
 
 
@@ -36,12 +43,22 @@ def _gen_design(method=None):
             "items": items, "n_per_condition": 2, "counterbalance": {"lists": 1}}
 
 
+def test_two_windows_are_alike_whatever_holds_their_bounds():
+    # A NumPy integer is no Python int, and an array was taken as one value, so two
+    # equal windows were compared as text and the dimension was called manipulated.
+    for other in ([np.int64(5), np.int64(7)], np.array([5.0, 7.0]), pd.Series([5, 7]), (5, 7.0)):
+        assert _same_window([5, 7], other)
+        assert _same_window(other, [5.0, 7.0])
+        assert not _same_window(other, [5, 8])
+    assert _same_window(np.array([7, 5, 6]), [5, 6, 7])
+
+
 def test_datasheet_structure_and_realised_control(schema):
     stim = _stim()
     report = match_report(stim, ["length", "frequency", "n_density", "old20"], schema)
     ds = build_datasheet(_design(), schema, report, stim, "corpora/derived/en.csv",
                          {"stimuli": None, "experiments": {}}, 2026, engine="python")
-    assert ds["lexsync_datasheet_version"] == "1.2"
+    assert ds["lexsync_datasheet_version"] == "1.3"
     assert ds["design"]["name"] == "t"
     assert ds["reproducibility"]["seed"] == 2026
     assert "python" in ds["reproducibility"]["versions"]
@@ -89,6 +106,19 @@ def test_methods_paragraph_reads_naturally(schema):
     assert "deterministic and reproducible" in m
 
 
+def test_the_methods_paragraph_and_the_datasheet_write_a_large_seed_in_full(schema):
+    """The R engine holds a seed past 2147483647 as a double, which its paste() writes as
+    3e+09. Pinned identically in test-datasheet.R."""
+    stim = _stim()
+    report = match_report(stim, ["length", "frequency", "n_density", "old20"], schema)
+    continuous = dict(_design(), continuous={"predictor": "frequency", "controls": ["length"]})
+    for design in (_design(), continuous):
+        ds = build_datasheet(design, schema, report, stim, "x.csv",
+                             {"stimuli": None, "experiments": {}}, 3000000000)
+        assert "the seed (3000000000) fixes the trial order" in methods_paragraph(ds)
+        assert "- **Seed:** 3000000000  |" in render_datasheet_md(ds)
+
+
 def test_the_methods_paragraph_keeps_the_language_label_as_written(schema):
     """str.capitalize() also lower-cases everything after the first letter, so a design
     labelled 'British English' was described as drawn from 'the British english
@@ -110,7 +140,7 @@ def test_write_datasheet_emits_json_and_prereg(schema, tmp_path):
                          {"stimuli": None, "experiments": {}}, 2026)
     jp, mp = write_datasheet(ds, str(tmp_path / "d.json"), str(tmp_path / "d.md"))
     loaded = json.load(open(jp, encoding="utf-8"))
-    assert loaded["lexsync_datasheet_version"] == "1.2"
+    assert loaded["lexsync_datasheet_version"] == "1.3"
     md = open(mp, encoding="utf-8").read()
     assert "Pre-registration template" in md and "Materials (from the lexsync datasheet)" in md
 
@@ -197,6 +227,45 @@ def test_the_datasheet_records_the_realised_lists(schema):
     md = render_datasheet_md(ds)
     assert "## Counterbalanced lists" in md
     assert "| 2 | unrelated | 2 |" in md
+
+
+def test_the_methods_text_counts_the_items_of_a_table_once(schema):
+    """An item table's items are the sets it holds, whatever the lists show of each.
+
+    The text gave the stimuli rows per condition, which is the number of items only in a
+    Latin square with as many lists as conditions. Four lists of a two-condition square
+    show each item twice in each condition, and a lexical decision gives each item one
+    condition.
+    """
+    from lexsync.counterbalancing import counterbalance
+    files = {"stimuli": None, "experiments": {}}
+    four = _table_design(counterbalance={"lists": 4})
+    out = counterbalance(_priming_table(), four, schema)
+    ds = build_datasheet(four, schema, None, out, "items/p.csv", files, 2026)
+    assert ds["items"]["n_total"] == 16 and ds["items"]["n_items"] == 4
+    assert [r["n"] for r in ds["items"]["n_per_condition_realised"]] == [4, 4]
+    assert methods_paragraph(ds).startswith("4 items were drawn from an item table for a "
+                                            "priming design (English)")
+    words = pd.DataFrame({"item": range(1, 6), "set": range(1, 6),
+                          "condition": ["word", "pseudoword", "word", "pseudoword", "word"],
+                          "target": ["house", "blick", "table", "storp", "river"]})
+    lexdec = _table_design(paradigm="lexical_decision")
+    ds = build_datasheet(lexdec, schema, None, counterbalance(words, lexdec, schema),
+                         "items/p.csv", files, 2026)
+    assert ds["items"]["n_items"] == 5
+    assert sorted(r["n"] for r in ds["items"]["n_per_condition_realised"]) == [2, 3]
+    assert methods_paragraph(ds).startswith("5 items were drawn from an item table for a "
+                                            "lexical_decision design (English)")
+    one = _table_design()
+    ds = build_datasheet(one, schema, None, counterbalance(_priming_table(n_sets=1), one, schema),
+                         "items/p.csv", files, 2026)
+    assert methods_paragraph(ds).startswith("1 item was drawn from an item table")
+    # A matched selection dealt twice round the square has the items it selected.
+    corpus = dict(_design(), counterbalance={"recipe": "latin_square_target", "lists": 4})
+    ds = build_datasheet(corpus, schema, None, counterbalance(_stim(), corpus, schema),
+                         "x.csv", files, 2026)
+    assert "n_items" not in ds["items"]
+    assert methods_paragraph(ds).startswith("2 items per condition were selected")
 
 
 def test_build_datasheet_accepts_a_frame_without_list(schema):

@@ -59,6 +59,18 @@ def test_overlap_handles_non_ascii_and_the_degenerate_pair():
     assert list(out["pair.overlap"]) == [0.75, 0.0, 0.5]
 
 
+# Pins the same contract as "a pair with a missing member has no overlap" in
+# test-pairs.R. str() made the missing form the text 'nan', 3 edits from 'x'.
+def test_a_pair_with_a_missing_member_has_no_overlap():
+    df = pd.DataFrame({"prime": ["dog", None, "cat", None],
+                       "target": ["dig", "x", float("nan"), None]})
+    out = add_pair_overlap(df)
+    assert out["pair.lev"][0] == 1 and out["pair.lev"][1:].isna().all()
+    assert out["pair.overlap"][0] == 0.666666667 and out["pair.overlap"][1:].isna().all()
+    # The distance stays an integer column when no form is missing.
+    assert add_pair_overlap(df[:1])["pair.lev"].dtype.kind == "i"
+
+
 # Pins the same contract as "an NFD pair member resolves" in test-pairs.R. A member
 # written with a combining accent used to be reported absent from an NFC lexicon,
 # and its overlap with the NFC spelling of the same word was one edit, not none.

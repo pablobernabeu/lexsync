@@ -1,0 +1,13 @@
+group,dimension,n,mean,sd,min,median,max
+round,length,2,6,0,6,6,6
+round,frequency,2,4.085,0.049,4.05,4.085,4.12
+round,n_syllables,2,2,0,2,2,2
+round,bigram_freq,2,0.037,0.005,0.033,0.037,0.04
+round,aoa,2,4.65,0.636,4.2,4.65,5.1
+round,cohort,2,200000,141421.356,100000,200000,300000
+other,length,2,6,0,6,6,6
+other,frequency,2,4.13,0.255,3.95,4.13,4.31
+other,n_syllables,2,2,0,2,2,2
+other,bigram_freq,2,0.037,0.005,0.033,0.037,0.04
+other,aoa,2,4.85,0.636,4.4,4.85,5.3
+other,cohort,2,7.5,0.707,7,7.5,8

@@ -39,7 +39,7 @@ from .design import (
     _resolve_tolerance_k,
 )
 from .io_utils import _exact_mean, _exact_sd, _round_dp_vec
-from .querying import build_pool
+from .querying import _is_number, _require_number_cells, build_pool
 
 # Fixed order, as documented in schema.yaml; not sorted(), because the R mirror's
 # sort() on character vectors is locale-collated and the two error messages must agree.
@@ -466,10 +466,11 @@ def match_stimuli(pool: pd.DataFrame, design: dict, schema: dict, verbose: bool 
     default, widens an undersupplied tolerance window to the full condition subpool and
     records the relaxation in ``out.attrs["audit"]``, and ``"error"`` refuses instead.
 
-    ``match_on`` must name at least one dimension. The number of items per
-    condition is ``n_per_condition``, or else ``n_per_cell``, or else 20, and must be
-    a whole number of at least 1. A ``null`` tolerance in the design deletes the
-    schema's value for that dimension, which then takes k = 2.
+    ``match_on`` must name at least one dimension, and a dimension that holds text is
+    refused. The number of items per condition is ``n_per_condition``, or else
+    ``n_per_cell``, or else 20, and must be a whole number of at least 1. A ``null``
+    tolerance in the design deletes the schema's value for that dimension, which then
+    takes k = 2.
 
     A candidate missing any ``match_on`` dimension cannot be scored, so every
     method excludes it before selecting, and the number excluded per condition is
@@ -518,8 +519,9 @@ def match_stimuli(pool: pd.DataFrame, design: dict, schema: dict, verbose: bool 
     for d in match_on:
         if d not in pool.columns:
             raise ValueError(f"lexsync: dimension '{d}' is absent from the pool.")
+        _require_number_cells(pool[d], d)
         k = tol_k.get(d, 2)
-        if isinstance(k, (int, float)) and k < 0:
+        if _is_number(k) and k < 0:
             # A negative k inverts the window (upper bound below the lower), which
             # empties the candidate set and silently relaxes to the full pool,
             # which is never intended.
@@ -749,8 +751,8 @@ def select_continuous_stimuli(pool: pd.DataFrame, design: dict, schema: dict,
     honoured raises ``ValueError`` outright. ``continuous.controls`` must be non-empty
     and must not name the predictor, ``match_on`` must name exactly the same dimensions
     as ``continuous.controls``, every dimension named and the ``key`` column must be
-    present in the pool, no ``tolerance_k`` may be negative, and the pool must not be
-    empty.
+    present in the pool, no dimension may hold text, no ``tolerance_k`` may be negative,
+    and the pool must not be empty.
 
     A row missing the predictor or a control is excluded before the first pass, and
     the number excluded is recorded in ``attrs["audit"]["incomplete_dropped"]`` under
@@ -781,6 +783,7 @@ def select_continuous_stimuli(pool: pd.DataFrame, design: dict, schema: dict,
     for d in [predictor] + controls:
         if d not in pool.columns:
             raise ValueError(f"lexsync: dimension '{d}' is absent from the pool.")
+        _require_number_cells(pool[d], d)
     if key not in pool.columns:
         raise ValueError(
             "lexsync: the continuous tie-break column '%s' is absent from the pool." % key)
@@ -791,7 +794,7 @@ def select_continuous_stimuli(pool: pd.DataFrame, design: dict, schema: dict,
                              ("relax", "error"))
     for d in controls:
         k = tol_k.get(d, 2)
-        if isinstance(k, (int, float)) and k < 0:
+        if _is_number(k) and k < 0:
             raise ValueError(f"lexsync: tolerance_k for dimension '{d}' is negative; "
                              f"tolerances must be zero or positive.")
 

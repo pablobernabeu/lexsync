@@ -1,3 +1,103 @@
+# lexsync (development version)
+
+## Fixes
+
+* A range, a matched dimension or a continuous predictor on a column that holds
+  text, as one cell such as `n/a` makes a norm column, is refused with an error
+  that names the column and the cell. The numbers were compared as text, so
+  `aoa = c(1, 5)` kept a word rated 10.4, and a continuous design chose its items
+  in text order. `balance_lists()` refuses such a cell with the same error, where
+  it stopped with 'missing value where TRUE/FALSE needed'.
+* The statistics treat a condition whose values are all one decimal, such as
+  1.35, as constant, where rounding error in its mean could give it a variance of
+  about 1e-34. `tost_equiv()` then called two identical conditions not
+  equivalent, `cohens_d()` and `variance_ratio()` gave values such as 1.29 and
+  3.5e31, and `run_pipeline()` could stop while writing the comparisons.
+* A CSV row with more cells than the header, or with a quotation mark that is
+  never closed, is an error that names the file and the row. Such a file was read
+  with no more than a general warning. An unquoted comma moved the later cells of
+  its row one column along, so an experiment could present a target cut in two,
+  and an open quotation mark took the rest of the file into one cell.
+* Every decimal is written to a CSV file as the shortest text that reads back as
+  the same number, as the Python engine writes it. About 0.3% of decimals came
+  out with 17 digits, such as 0.053900000000000003 for 0.0539. A mask sized from
+  a numeric field now has as many marks as the number has characters in the CSV
+  file, where 100000 counted as the five characters of `1e+05`.
+* `build_pool()` compares the numbers of a set by the rule the Python engine
+  follows. A whole number is written in full and any other number to 15
+  significant digits, neither with an exponent, and beside a number, a text that
+  writes a number counts as that number. The cell 100000 was compared as `1e+05`,
+  so neither `100000` in a design file nor the text `"100000"` matched it. The
+  texts `"0.00001"` and `"0.50"` matched no number, and the number 1 did not match
+  the cells `1.0` and `01` of a text column. 1e15 matched 1e15 + 1, since both
+  were written `1e+15`.
+* `merge_norms()` compares its keys by the same rule. A key such as 100000 did not
+  join when one table held integers and the other decimals, which were compared as
+  `100000` and `1e+05`.
+* `add_bigram_frequency()` gives a missing word a missing value and leaves it out
+  of the reference, where it stopped with 'missing value where TRUE/FALSE needed'.
+  `add_neighbourhood()` gives such a word a missing `n_density`, not 0.
+* A whole number past 2147483647 in a design or schema, such as a seed that is a
+  date and a time, is read as a number. It was read as missing, and the run
+  stopped with an error about the items table.
+* The last row of a CSV file that has no line break after it is kept when it has
+  fewer cells than the header. It was dropped, with no message.
+* A practice or filler table leaves the main trials' cells in the stimuli file as
+  they are. A column of TRUE and FALSE came out as 1 and 0 when the table left it
+  blank or held numbers there, and 100000 as `1e+05` when it held text.
+* For an item table, the methods paragraph gives the number of distinct items
+  of the table that the stimuli hold. It gave the trials each condition has in
+  the stimuli table, so a lexical decision on 80 items reported 40, and 12
+  priming items in four lists were reported as 24. The datasheet records the
+  number as `items$n_items`, and `items$n_per_condition_realised` counts an item
+  once however many lists show it.
+* The datasheet's format number, `lexsync_datasheet_version`, is 1.3, because of
+  the two changes above to its `items` block. A datasheet of format 1.2 counts
+  trials in `items$n_per_condition_realised`.
+* When a schema gives no `seed`, or a design's `resample` block no `n_sets`, the
+  datasheet records the values the run used, 1 and 2. It recorded none, and the
+  Methods paragraph then stopped before the sentences on the lists and the trial
+  order.
+* `resample: false` in a design draws no resampled sets, where the run stopped with
+  'subscript out of bounds'. Any other value that is not a block, such as
+  `resample: true`, is refused with an error that says what the key takes.
+* Feedback that reads the correct key from a column of the design's own, as in
+  `answer: key`, scores the trial. lexsync left the column out of the
+  experiments' trials, so each target called every key incorrect. The column is
+  carried as text, so one table may code its keys as 1 and 2 and another name
+  them. Naming a column the trials do not have is an error. The run log counts
+  the trials whose feedback has no answer to compare the key with, which are
+  still called incorrect. The jsPsych page no longer calls the space bar
+  correct on such a trial.
+* A feedback text given as `''` shows nothing on the jsPsych page, as in
+  PsychoPy and OpenSesame. The page showed 'Correct', 'Incorrect' or 'Too slow'
+  in its place, so feedback meant only to report a timeout judged every key.
+* A `question` or `region_by_region` event whose `content` is literal text, such
+  as `content: 'Did it make sense?'`, shows that text on every trial in all three
+  experiments. lexsync dropped it, so the jsPsych page showed an empty
+  question, and the PsychoPy and OpenSesame scripts stopped at a field that does
+  not exist.
+
+## Changed results
+
+These change the lists or the items of a design that uses the feature named. Keep
+version 0.2.0 for a study that is already running.
+
+* With `resample`, `counterbalance.optimise` balances each replicate on its own.
+  It balanced the sum over the replicates, whose item sets share only their
+  numbers, so the lists of each could stay unequal while the report gave an
+  imbalance of 0. `balance_lists()` then returns one map for each replicate.
+* Under `counterbalance.scale: mad`, a dimension of small values, such as
+  `bigram_freq`, counts like any other. It was rounded to hundredths, which left
+  no difference between its values, and lists that differed twofold were
+  reported as equal. Dimensions whose mean absolute deviation, taken over the
+  values rounded to hundredths, is one hundredth or more keep their lists.
+* The words of a supplied `reference_words` list are trimmed and lower-cased, as
+  a lexicon's words are, and a word given twice counts once. In a capitalised
+  list, each word counted as its own neighbour at one edit, and the
+  neighbourhood sizes and OLD20 were wrong. A word given twice counted twice in
+  the bigram frequencies.
+
 # lexsync 0.2.0
 
 ## Upgrading from the previous release (0.1.1)

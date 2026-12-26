@@ -19,7 +19,15 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from .io_utils import _exact_sum, _fmt_g, _type_column, read_csv_utf8, sha256_file, write_csv_utf8
+from .io_utils import (
+    _exact_sum,
+    _fmt_g,
+    _or_default,
+    _type_column,
+    read_csv_utf8,
+    sha256_file,
+    write_csv_utf8,
+)
 from .querying import _check_zipf_range, _fold_words, _nfc, _require_numbers, _zipf_from_permillion
 
 
@@ -82,7 +90,7 @@ def list_corpora(registry_path: str | None = None) -> pd.DataFrame:
         lang = entry.get("language") or {}
         rows.append(dict(
             name=name, language=lang.get("name"), iso=lang.get("iso"),
-            status=entry.get("status"), connector=entry.get("connector", "openlexicon"),
+            status=entry.get("status"), connector=_or_default(entry.get("connector"), "openlexicon"),
             citation=entry.get("citation"),
         ))
     return pd.DataFrame(rows)
@@ -460,7 +468,7 @@ def fetch_corpus(name: str, registry_path: str | None = None, n_words: int = 100
         # LF explicitly: pandas otherwise follows os.linesep, and the cached
         # lexicon's bytes (and any checksum of them) must not depend on the OS.
         df.to_csv(dest, index=False, encoding="utf-8", lineterminator="\n")
-        print(f"lexsync: built '{name}' via wordfreq. Please cite: {wf.get('citation', '')}")
+        print(f"lexsync: built '{name}' via wordfreq. Please cite: {_or_default(wf.get('citation'), '')}")
         return dest
     entry = (reg.get("corpora") or {}).get(name)
     if not entry:
@@ -538,7 +546,8 @@ def fetch_corpus(name: str, registry_path: str | None = None, n_words: int = 100
         print(message)
         write_csv_utf8(lexicon, part)
     os.replace(part, dest)
-    print(f"lexsync: downloaded '{name}'. Please cite: {entry.get('citation', '(see registry)')}")
+    citation = _or_default(entry.get("citation"), "(see registry)")
+    print(f"lexsync: downloaded '{name}'. Please cite: {citation}")
     return dest
 
 
@@ -618,8 +627,8 @@ def _normalise(path, columns, entry, delimiter, label) -> tuple:
         raise ValueError(f"lexsync: '{label}' has no column named freq_zipf or "
                          f"freq_permillion, and the column map names neither; map one of "
                          f"them to the file's frequency column.")
-    word_col = cmap.get("word", "word")
-    pos_col = cmap.get("pos", "pos" if "pos" in names else None)
+    word_col = _or_default(cmap.get("word"), "word")
+    pos_col = _or_default(cmap.get("pos"), "pos" if "pos" in names else None)
     wanted = [("word", word_col), (freq_key, freq_col)]
     if pos_col is not None:
         wanted.append(("pos", pos_col))

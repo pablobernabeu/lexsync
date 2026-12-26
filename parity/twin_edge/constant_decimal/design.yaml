@@ -1,0 +1,22 @@
+# Twin-edge case: a reference condition of three words whose rating is 0.1 for each. The
+# sum of three 0.1s divided by 3 misses 0.1 by one unit in the last place, so the
+# condition had a variance of about 1e-34. The variance ratio then came to about 1e31,
+# which the R engine's CSV writer refused, so the run stopped, while the Python engine
+# wrote it. Both engines now see a constant, for which the ratio is undefined.
+# The word forms are common English words. The Zipf frequencies and the ratings are
+# invented for this fixture and describe no corpus or norm study.
+name: twin_edge_constant_decimal
+language: english
+lexicon: lexicon.csv
+description: 'Words rated 0.1 against words rated 0.2 to 0.4, matched on length.'
+n_per_condition: 3
+conditions:
+  - name: flat
+    define_by:
+      rating: [0.1, 0.1]
+  - name: varied
+    define_by:
+      rating: [0.2, 0.4]
+match_on: [length]
+counterbalance:
+  lists: 1

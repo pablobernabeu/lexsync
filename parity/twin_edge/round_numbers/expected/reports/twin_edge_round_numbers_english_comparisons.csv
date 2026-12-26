@@ -1,0 +1,7 @@
+condition,reference,dimension,cohens_d,d_ci_low,d_ci_high,var_ratio,tost_p,equivalent,mean_diff,role
+other,round,length,0,0,0,1,0,TRUE,0,controlled
+other,round,frequency,-0.245,-3.176,2.686,26.449,0.4114,FALSE,-0.045,uncontrolled
+other,round,n_syllables,0,0,0,1,0,TRUE,0,uncontrolled
+other,round,bigram_freq,0,-2.92,2.92,1,0.3333,FALSE,0,uncontrolled
+other,round,aoa,-0.314,-3.252,2.624,1,0.4349,FALSE,-0.2,controlled
+other,round,cohort,2,-1.576,5.576,0,0.8638,FALSE,199992.5,manipulated

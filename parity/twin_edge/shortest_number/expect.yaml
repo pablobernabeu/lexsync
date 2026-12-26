@@ -1,0 +1,4 @@
+# Both engines pass `ratio` and `quotient` through to the stimuli file as they stand,
+# with a value below 0.001 in scientific notation.
+outcome: artefacts
+compare: [stimuli, descriptives, comparisons]

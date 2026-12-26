@@ -1,5 +1,5 @@
 {
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "design": {
     "name": "en_ndensity",
     "language": "english",
@@ -254,7 +254,7 @@
     },
     {
       "file": "output/experiments/en_ndensity_english_psychopy.py",
-      "sha256": "6a0ecdc66d71ad708e0205bed1ee3f2774bab86acae9edcee18def4d9967688c"
+      "sha256": "17ae1fb99c08e2ff6fc973c594297040e2fd336e345a91339d370ed885e5babb"
     },
     {
       "file": "output/experiments/en_ndensity_english.osexp",
@@ -262,7 +262,7 @@
     },
     {
       "file": "output/experiments/en_ndensity_english.html",
-      "sha256": "ca7203a5be27eb1b6e368bfe87d77c26bf2beab07c7e47805bd8aa61d68d6f30"
+      "sha256": "1d851f874e88698c663076a9ccb1137552b38713ce6b320fb634bc2a1b561eb3"
     },
     {
       "file": "output/experiments/en_ndensity_english_psychopy.csv",

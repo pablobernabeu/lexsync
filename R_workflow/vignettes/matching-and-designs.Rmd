@@ -203,10 +203,19 @@ pool <- build_pool(lex, pool_filters)
 c(lexicon = nrow(lex), pool = nrow(pool))
 ```
 
-A numeric pair is read as an inclusive range. Any other vector is read as a set of
-permitted values, so `list(pos = c("noun", "verb"))` would keep nouns and verbs
-if the lexicon carried a `pos` column. Rows missing a value on a filtered column
-are always dropped.
+A numeric pair is read as an inclusive range, and a range on a column that holds
+text is an error. Any other vector is read as a set of permitted values, so
+`list(pos = c("noun", "verb"))` would keep nouns and verbs if the lexicon carried
+a `pos` column. Two numbers written as text, `c("100000", "300000")`, permit those
+two and not the range between them. Rows missing a value on a filtered column are
+always dropped.
+
+A set is compared as text. A whole number is written in full and any other number to
+15 significant digits, neither with an exponent, so a cell computed as `0.1 + 0.2`
+matches 0.3. Text that writes a number counts as that number beside a number, so
+`"1e-05"` and `"0.00001"` permit the same cells of a numeric column. Two texts match
+only when they are the same. A norms join compares numbers in the same way, and
+texts once they are trimmed and lower-cased.
 
 Called directly, `build_pool()` skips a filter naming a column the frame does
 not have, because it filters lexica, supplied pools and pair tables, which carry
@@ -1092,7 +1101,9 @@ length(intersect(
 Each replicate is matched independently against the pool with the earlier
 replicates' items removed, so the sets are disjoint by construction. Because
 later replicates draw from a depleted pool, match quality can degrade across
-replicates, and the report shows it if it does.
+replicates, and the report shows it if it does. In a design, this is
+`resample: {n_sets: 2}`, and `resample: false` draws no such sets, as leaving the
+key out does.
 
 ## References
 

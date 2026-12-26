@@ -1,0 +1,3 @@
+item,condition,target,concrete,rating
+1,word,table,TRUE,n/a
+2,pseudoword,plove,FALSE,3

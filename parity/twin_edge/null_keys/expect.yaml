@@ -1,0 +1,9 @@
+# Both engines run the design on its defaults and write the same bytes.
+outcome: artefacts
+compare: [stimuli, descriptives, comparisons, experiments]
+datasheet:
+  design.paradigm: factorial
+  design.source: corpus
+  equivalence.bound_d: 0.5
+  equivalence.alpha: 0.05
+  reproducibility.seed: 1

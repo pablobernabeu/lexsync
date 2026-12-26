@@ -35,8 +35,8 @@ when the lexicon carries it or the design refers to it, overriding the
 lexicon's columns. The datasheet then records the list's size and checksum and
 the columns it was applied to. A generate or table design does not use it, and
 the run log says so. A list that is empty or holds a missing value is refused.
-Its words are normalised to Unicode NFC before use, like every other text key
-the pipeline reads.}
+Its words are trimmed, lower-cased and normalised to Unicode NFC before use, as a
+lexicon's words are.}
 
 \item{verbose}{Whether to print progress.}
 }

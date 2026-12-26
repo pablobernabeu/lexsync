@@ -1,0 +1,2 @@
+outcome: refusal
+refusal: "lexsync: column 'aoa' is needed as numbers, but it holds the text 'n/a'. Write every value as a plain number and leave a missing one empty."

@@ -19,7 +19,7 @@
     },
     {
       "file": "output/experiments/en_supplied_pool_english_psychopy.py",
-      "sha256": "5fbf36819259bb98c1cf768d63076aed4b29f0b2f8c5267f7441f6675f349fe4"
+      "sha256": "46a0fa04bb3be19e8fc81db68b139732aca328906cc5c83d480fa01717ff2b6f"
     },
     {
       "file": "output/experiments/en_supplied_pool_english.osexp",
@@ -27,7 +27,7 @@
     },
     {
       "file": "output/experiments/en_supplied_pool_english.html",
-      "sha256": "7b1d3df001c28b9b0bceee9e6fdae25abdd47f91bd5c481bc35dbb6e43dd89fb"
+      "sha256": "daedc6eb7e560bf3e97350495c4a415ad40596019f7c862159bb1d7163659ada"
     },
     {
       "file": "output/experiments/en_supplied_pool_english_psychopy.csv",
@@ -126,7 +126,7 @@
     "stimuli_file": "output/stimuli/en_supplied_pool_english_stimuli_py.csv",
     "stimuli_sha256": "e8fdf3e32d5d5f8a35776cac98ebfbf44774470deb7f99a1c4a2314f223a9536"
   },
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "materials_source": {
     "dimensions_from": "corpora/derived/en_v2.csv",
     "dimensions_sha256": "46815cd56ac036cb841460a2ea6205ac374eddb6ca26275bb1a2fbafc7c5d626",

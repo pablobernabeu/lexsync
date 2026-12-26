@@ -199,7 +199,7 @@
 #' its byte-order tie-break under both rules.
 #'
 #' @param pool A lexicon or pool with every `match_on` dimension present (see
-#'   [add_neighbourhood()]).
+#'   [add_neighbourhood()]) and holding numbers. A dimension that holds text is refused.
 #' @param design A parsed design configuration (conditions, `match_on` and
 #'   `n_per_condition` or `n_per_cell`). `match_on` must name at least one
 #'   dimension. The number of items must be a whole number of at least 1 and is 20
@@ -235,6 +235,7 @@ match_stimuli <- function(pool, design, schema, verbose = FALSE) {
     if (!d %in% names(pool)) {
       stop(sprintf("lexsync: dimension '%s' is absent from the pool.", d), call. = FALSE)
     }
+    .require_number_cells(pool[[d]], d)
     k <- tol_k[[d]] %||% 2
     if (is.numeric(k) && k < 0) {
       # A negative k inverts the window (upper bound below the lower), which empties
@@ -728,7 +729,8 @@ match_optimal <- function(subpools, cond_names, match_on, center, scale_, n, cap
 #' honoured is refused outright. `continuous.controls` must be non-empty and must not
 #' name the predictor, `match_on` must name exactly the same dimensions as
 #' `continuous.controls`, every dimension named and the `key` column must be present
-#' in the pool, no `tolerance_k` may be negative, and the pool must not be empty.
+#' in the pool, no dimension may hold text, no `tolerance_k` may be negative, and the
+#' pool must not be empty.
 #'
 #' A row missing the predictor or a control is excluded before the first pass, and
 #' the number excluded is recorded in the `"audit"` attribute's `incomplete_dropped`
@@ -796,6 +798,7 @@ select_continuous_stimuli <- function(pool, design, schema, verbose = FALSE,
     if (!d %in% names(pool)) {
       stop(sprintf("lexsync: dimension '%s' is absent from the pool.", d), call. = FALSE)
     }
+    .require_number_cells(pool[[d]], d)
   }
   n <- .resolve_n(design, .N_DEFAULT_CONTINUOUS)
   tol_k <- .resolve_tolerance_k(design, schema)

@@ -556,6 +556,17 @@ test_that("resample_stimuli refuses a count that is not a positive whole number"
   }
   expect_length(validate_design(utils::modifyList(design, list(resample = list(n_sets = 2))),
                                 schema), 0L)
+  # The key takes a block, empty for the default number of sets, or false for none.
+  for (bad in list(TRUE, 3L, "yes", c(2L, 3L), list(list(n_sets = 2)))) {
+    design$resample <- bad
+    expect_error(validate_design(design, schema),
+                 "lexsync: `resample` must be a block such as `resample: {n_sets: 2}`, or false.",
+                 fixed = TRUE)
+  }
+  for (good in list(FALSE, 0L, "", list())) {
+    design$resample <- good
+    expect_length(validate_design(design, schema), 0L)
+  }
 })
 
 # ---- shortfall and tolerance policies, guards -------------------------------
@@ -689,6 +700,31 @@ test_that("a condition without define_by draws on the whole pool", {
   s <- match_stimuli(small_pool(), d, tiny_schema())
   expect_identical(s$word[s$condition == "any"], c("laa", "lad", "hac"))
   expect_identical(s$word[s$condition == "low"], c("lab", "lac", "lae"))
+})
+
+test_that("a dimension that holds text is refused by both selectors", {
+  # One cell such as 'n/a' leaves a column text. A continuous design then ordered the
+  # pool by the text of its predictor, so 10.4 came before 3.1, and selected the item
+  # rated 'n/a'. A matched design stopped with an error that named no column. Pinned
+  # identically in test_matching.py.
+  refused <- function(name) {
+    sprintf(paste("lexsync: column '%s' is needed as numbers, but it holds the text 'n/a'.",
+                  "Write every value as a plain number and leave a missing one empty."), name)
+  }
+  pool <- small_pool()
+  pool$concreteness <- as.character(pool$concreteness)
+  pool$concreteness[2] <- "n/a"
+  for (method in c("standardised_euclidean", "joint", "mahalanobis")) {
+    d <- small_design(3L, matching = list(method = method))
+    expect_error(match_stimuli(pool, d, tiny_schema()), refused("concreteness"), fixed = TRUE)
+  }
+  for (column in c("x", "length")) {
+    pool <- continuous_x_pool()
+    pool[[column]] <- as.character(pool[[column]])
+    pool[[column]][4] <- "n/a"
+    expect_error(select_continuous_stimuli(pool, continuous_x_design(), tiny_schema()),
+                 refused(column), fixed = TRUE)
+  }
 })
 
 test_that("duplicate condition names are an error", {

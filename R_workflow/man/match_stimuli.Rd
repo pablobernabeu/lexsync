@@ -8,7 +8,7 @@ match_stimuli(pool, design, schema, verbose = FALSE)
 }
 \arguments{
 \item{pool}{A lexicon or pool with every \code{match_on} dimension present (see
-\code{\link[=add_neighbourhood]{add_neighbourhood()}}).}
+\code{\link[=add_neighbourhood]{add_neighbourhood()}}) and holding numbers. A dimension that holds text is refused.}
 
 \item{design}{A parsed design configuration (conditions, \code{match_on} and
 \code{n_per_condition} or \code{n_per_cell}). \code{match_on} must name at least one

@@ -116,8 +116,9 @@ NODE = shutil.which("node")
 
 # Runs the page's own script in a JavaScript runtime, with stand-ins for the browser
 # and for jsPsych, and prints the timeline it built and the properties it set. Given a
-# third argument, the data store's scored row holds that key as its response, and a
-# stimulus built when its screen is shown, as a feedback screen's is, is built then.
+# third argument, the data store's scored row holds that key as its response, or none when
+# the argument is empty, and a stimulus built when its screen is shown, as a feedback
+# screen's is, is built then.
 _HARNESS = r"""
 const fs = require("fs");
 const vm = require("vm");
@@ -134,7 +135,8 @@ const sandbox = {
     data: {
       addProperties: (p) => { out.properties = p; },
       get: () => ({ filter: () => ({ last: () => ({
-                      values: () => (pressed === undefined ? [] : [{ response: pressed }]) }) }),
+                      values: () => (pressed === undefined ? []
+                                     : [{ response: pressed === "" ? null : pressed }]) }) }),
                     localSave: () => {} }),
     },
     run: (timeline) => { out.timeline = timeline; },
@@ -391,3 +393,80 @@ def test_feedback_scores_an_arrow_key_against_its_answer(schema, tmp_path):
         shown = [s for s, d in zip(run["stimuli"], run["data"], strict=True)
                  if d.get("lexsync_event") == "feedback"]
         assert shown == ['<span class="lexsync-stim">%s</span>' % verdict], pressed
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+@pytest.mark.parametrize("column", ["key", "condition", "target"])
+def test_feedback_scores_a_key_against_the_column_the_design_names(schema, tmp_path, column):
+    # The page left the column out of its trials. An arrow key has two names, and the
+    # feedback screen translates the design's into the browser's. The column keeps its
+    # cells, since it may also hold the word shown or the trial's condition.
+    design = {"name": "t", "language": "english",
+              "events": [
+                  {"type": "text", "content": "{target}", "duration_ms": 800},
+                  {"type": "response", "keys": ["left", "right", "space"]},
+                  {"type": "feedback", "answer": column, "duration_ms": 600}]}
+    for want in ("left", "space"):
+        row = {"target": "cat", "condition": "a", column: want}
+        stim = assign_triggers(pd.DataFrame({k: [v] for k, v in row.items()})
+                               .assign(set=1, trial=1))
+        path = export_jspsych(stim, design, schema, str(tmp_path))
+        pressed_as = {"left": "arrowleft", "space": " "}[want]
+        for pressed, verdict in ((pressed_as, "Correct"), ("arrowright", "Incorrect")):
+            run = _run_page(path, "", tmp_path, pressed)
+            shown = {d.get("lexsync_event"): s
+                     for s, d in zip(run["stimuli"], run["data"], strict=True)}
+            assert shown["feedback"] == '<span class="lexsync-stim">%s</span>' % verdict
+            assert shown["target"] == '<span class="lexsync-stim">%s</span>' % row["target"]
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_a_space_is_no_correct_answer_to_a_trial_without_one(schema, tmp_path):
+    # The browser records the space bar as a space, and the page compared it, trimmed,
+    # with the empty answer.
+    design = {"name": "t", "language": "english",
+              "events": [
+                  {"type": "text", "content": "{target}", "duration_ms": 800},
+                  {"type": "response", "keys": ["f", "space"]},
+                  {"type": "feedback", "duration_ms": 600}]}
+    stim = assign_triggers(pd.DataFrame({"target": ["cat"], "condition": ["a"], "set": [1],
+                                         "trial": [1]}))
+    run = _run_page(export_jspsych(stim, design, schema, str(tmp_path)), "", tmp_path, " ")
+    shown = [s for s, d in zip(run["stimuli"], run["data"], strict=True)
+             if d.get("lexsync_event") == "feedback"]
+    assert shown == ['<span class="lexsync-stim">Incorrect</span>']
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+@pytest.mark.parametrize("text", ["", " "])
+def test_an_empty_feedback_text_shows_nothing(schema, tmp_path, text):
+    # Feedback that only reports a timeout gives the two verdicts as '', and the page
+    # showed 'Incorrect' in their place. An empty no_response text shows nothing too.
+    stim = assign_triggers(pd.DataFrame({"target": ["cat"], "condition": ["a"], "set": [1],
+                                         "trial": [1], "answer": ["f"]}))
+    for texts, pressed in (({"correct": text, "incorrect": text}, "f"),
+                           ({"correct": text, "incorrect": text}, "j"),
+                           ({"no_response": text}, "")):
+        design = {"name": "t", "language": "english",
+                  "events": [
+                      {"type": "text", "content": "{target}", "duration_ms": 800},
+                      {"type": "response", "keys": ["f", "j"]},
+                      {"type": "feedback", "duration_ms": 600, **texts}]}
+        path = export_jspsych(stim, design, schema, str(tmp_path))
+        run = _run_page(path, "", tmp_path, pressed)
+        shown = [s for s, d in zip(run["stimuli"], run["data"], strict=True)
+                 if d.get("lexsync_event") == "feedback"]
+        assert shown == ['<span class="lexsync-stim">%s</span>' % text]
+
+
+@pytest.mark.skipif(NODE is None, reason="node is not installed")
+def test_a_literal_sentence_and_question_are_shown_on_every_trial(schema, tmp_path):
+    # The page showed the sentence as the word undefined, and an empty question.
+    design = {"name": "t", "language": "english", "events": [
+        {"type": "region_by_region", "content": "Read|this."},
+        {"type": "question", "content": "Did it make sense?"}]}
+    run = _run_page(export_jspsych(_stim(), design, schema, str(tmp_path)), "", tmp_path)
+    shown = [s for s, d in zip(run["stimuli"], run["data"], strict=True)
+             if d.get("lexsync_event") in ("region", "question")]
+    assert shown == ['<span class="lexsync-stim">%s</span>' % text
+                     for text in ("Read", "this.", "Did it make sense?")] * 4

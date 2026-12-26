@@ -1,23 +1,23 @@
-{"time":"2026-11-02 21:28:54.468075","message":"lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a priming design mean, so the experiments only name the keys; give `instructions` that say what each key means.","data":null}
-{"time":"2026-11-02 21:28:54.468228","message":"loading items 'items/priming_pairs_en.csv'","data":null}
-{"time":"2026-11-02 21:28:54.475133","message":"loaded 12 items across 2 conditions","data":{"conditions":"related, unrelated"}}
-{"time":"2026-11-02 21:28:54.475405","message":"loading member lexicon 'corpora/derived/en_v2.csv'","data":null}
-{"time":"2026-11-02 21:28:55.294134","message":"joined word-level norms onto prime and target","data":null}
-{"time":"2026-11-02 21:28:55.294962","message":"computed relational dimensions (pair.lev, pair.overlap)","data":null}
-{"time":"2026-11-02 21:28:55.303019","message":"selected 8 pairs spanning 'target.frequency' (12 eligible)","data":{"sets":8,"eligible":12}}
-{"time":"2026-11-02 21:28:55.303631","message":"continuous: 'target.length' correlation with the predictor r = -0.292","data":null}
-{"time":"2026-11-02 21:28:55.303951","message":"continuous: 'pair.overlap' correlation with the predictor r = -0.227","data":null}
-{"time":"2026-11-02 21:28:55.323919","message":"wrote 'en_priming_continuous_english_stimuli_R.csv'","data":{"path":"output/stimuli/en_priming_continuous_english_stimuli_R.csv","rows":16,"md5":"f9f26ec729d71c3cba9486bca7922460"}}
-{"time":"2026-11-02 21:28:55.326722","message":"wrote 'en_priming_continuous_english_descriptives_R.csv'","data":{"path":"output/reports/en_priming_continuous_english_descriptives_R.csv","rows":3,"md5":"1cae97ee35a1cce758b47ec9cf803b60"}}
-{"time":"2026-11-02 21:28:55.329392","message":"wrote 'en_priming_continuous_english_comparisons_R.csv'","data":{"path":"output/reports/en_priming_continuous_english_comparisons_R.csv","rows":3,"md5":"2337e1a2887f5f003bdff5f87aae74ec"}}
-{"time":"2026-11-02 21:28:55.400839","message":"wrote 'en_priming_continuous_english_psychopy.py'","data":{"path":"output/experiments/en_priming_continuous_english_psychopy.py","rows":"NA","md5":"2698d68e5139c14885eb7db253972f68"}}
-{"time":"2026-11-02 21:28:55.401236","message":"wrote 'en_priming_continuous_english_list1.osexp'","data":{"path":"output/experiments/en_priming_continuous_english_list1.osexp","rows":"NA","md5":"1314282ffdf145ea68f1980fe68039e8"}}
-{"time":"2026-11-02 21:28:55.401618","message":"wrote 'en_priming_continuous_english_list2.osexp'","data":{"path":"output/experiments/en_priming_continuous_english_list2.osexp","rows":"NA","md5":"4e13a107d66cf310342dab807d9f329d"}}
-{"time":"2026-11-02 21:28:55.402007","message":"wrote 'en_priming_continuous_english.html'","data":{"path":"output/experiments/en_priming_continuous_english.html","rows":"NA","md5":"314c8f128358b67e1b92425e9c9225f3"}}
-{"time":"2026-11-02 21:28:55.402352","message":"wrote 'en_priming_continuous_english_psychopy.csv'","data":{"path":"output/experiments/en_priming_continuous_english_psychopy.csv","rows":"NA","md5":"37075ba5ba8ac423190a777b28ab42e4"}}
-{"time":"2026-11-02 21:28:55.402654","message":"wrote 'en_priming_continuous_english_list1_opensesame.csv'","data":{"path":"output/experiments/en_priming_continuous_english_list1_opensesame.csv","rows":"NA","md5":"f6665c70442c2cfc7db2939ba69f12e0"}}
-{"time":"2026-11-02 21:28:55.402952","message":"wrote 'en_priming_continuous_english_list1_opensesame_text.csv'","data":{"path":"output/experiments/en_priming_continuous_english_list1_opensesame_text.csv","rows":"NA","md5":"65933b101150b42c6bf3136068585ecd"}}
-{"time":"2026-11-02 21:28:55.403249","message":"wrote 'en_priming_continuous_english_list2_opensesame.csv'","data":{"path":"output/experiments/en_priming_continuous_english_list2_opensesame.csv","rows":"NA","md5":"5e5b668c988e0e22b58e9e0af03a80a8"}}
-{"time":"2026-11-02 21:28:55.403596","message":"wrote 'en_priming_continuous_english_list2_opensesame_text.csv'","data":{"path":"output/experiments/en_priming_continuous_english_list2_opensesame_text.csv","rows":"NA","md5":"54a1e29418d4dbbf64d89aa8251bbb9b"}}
-{"time":"2026-11-02 21:28:55.441639","message":"wrote 'en_priming_continuous_english_datasheet_R.json'","data":{"path":"output/reports/en_priming_continuous_english_datasheet_R.json","rows":"NA","md5":"b89cd77f1a8ad801e380366d27991f8c"}}
-{"time":"2026-11-02 21:28:55.442006","message":"wrote 'en_priming_continuous_english_datasheet_R.md'","data":{"path":"output/reports/en_priming_continuous_english_datasheet_R.md","rows":"NA","md5":"373948894d707a9bb021a0f707b93c40"}}
+{"time":"2026-12-24 19:34:41.662133","message":"lexsync: the design gives no `instructions`, and lexsync cannot tell what the response keys of a priming design mean, so the experiments only name the keys; give `instructions` that say what each key means.","data":null}
+{"time":"2026-12-24 19:34:41.663288","message":"loading items 'items/priming_pairs_en.csv'","data":null}
+{"time":"2026-12-24 19:34:41.682879","message":"loaded 12 items across 2 conditions","data":{"conditions":"related, unrelated"}}
+{"time":"2026-12-24 19:34:41.683769","message":"loading member lexicon 'corpora/derived/en_v2.csv'","data":null}
+{"time":"2026-12-24 19:34:43.354282","message":"joined word-level norms onto prime and target","data":null}
+{"time":"2026-12-24 19:34:43.374752","message":"computed relational dimensions (pair.lev, pair.overlap)","data":null}
+{"time":"2026-12-24 19:34:43.440465","message":"selected 8 pairs spanning 'target.frequency' (12 eligible)","data":{"sets":8,"eligible":12}}
+{"time":"2026-12-24 19:34:43.441665","message":"continuous: 'target.length' correlation with the predictor r = -0.292","data":null}
+{"time":"2026-12-24 19:34:43.442583","message":"continuous: 'pair.overlap' correlation with the predictor r = -0.227","data":null}
+{"time":"2026-12-24 19:34:43.485552","message":"wrote 'en_priming_continuous_english_stimuli_R.csv'","data":{"path":"output/stimuli/en_priming_continuous_english_stimuli_R.csv","rows":16,"md5":"f9f26ec729d71c3cba9486bca7922460"}}
+{"time":"2026-12-24 19:34:43.505137","message":"wrote 'en_priming_continuous_english_descriptives_R.csv'","data":{"path":"output/reports/en_priming_continuous_english_descriptives_R.csv","rows":3,"md5":"1cae97ee35a1cce758b47ec9cf803b60"}}
+{"time":"2026-12-24 19:34:43.520777","message":"wrote 'en_priming_continuous_english_comparisons_R.csv'","data":{"path":"output/reports/en_priming_continuous_english_comparisons_R.csv","rows":3,"md5":"2337e1a2887f5f003bdff5f87aae74ec"}}
+{"time":"2026-12-24 19:34:43.617967","message":"wrote 'en_priming_continuous_english_psychopy.py'","data":{"path":"output/experiments/en_priming_continuous_english_psychopy.py","rows":"NA","md5":"e26e1597461fb5ce5614d5e917de1797"}}
+{"time":"2026-12-24 19:34:43.619432","message":"wrote 'en_priming_continuous_english_list1.osexp'","data":{"path":"output/experiments/en_priming_continuous_english_list1.osexp","rows":"NA","md5":"1314282ffdf145ea68f1980fe68039e8"}}
+{"time":"2026-12-24 19:34:43.620646","message":"wrote 'en_priming_continuous_english_list2.osexp'","data":{"path":"output/experiments/en_priming_continuous_english_list2.osexp","rows":"NA","md5":"4e13a107d66cf310342dab807d9f329d"}}
+{"time":"2026-12-24 19:34:43.621794","message":"wrote 'en_priming_continuous_english.html'","data":{"path":"output/experiments/en_priming_continuous_english.html","rows":"NA","md5":"e343bec53eec66f732389fa2a1a7c621"}}
+{"time":"2026-12-24 19:34:43.651973","message":"wrote 'en_priming_continuous_english_psychopy.csv'","data":{"path":"output/experiments/en_priming_continuous_english_psychopy.csv","rows":"NA","md5":"37075ba5ba8ac423190a777b28ab42e4"}}
+{"time":"2026-12-24 19:34:43.652903","message":"wrote 'en_priming_continuous_english_list1_opensesame.csv'","data":{"path":"output/experiments/en_priming_continuous_english_list1_opensesame.csv","rows":"NA","md5":"f6665c70442c2cfc7db2939ba69f12e0"}}
+{"time":"2026-12-24 19:34:43.653895","message":"wrote 'en_priming_continuous_english_list1_opensesame_text.csv'","data":{"path":"output/experiments/en_priming_continuous_english_list1_opensesame_text.csv","rows":"NA","md5":"65933b101150b42c6bf3136068585ecd"}}
+{"time":"2026-12-24 19:34:43.655381","message":"wrote 'en_priming_continuous_english_list2_opensesame.csv'","data":{"path":"output/experiments/en_priming_continuous_english_list2_opensesame.csv","rows":"NA","md5":"5e5b668c988e0e22b58e9e0af03a80a8"}}
+{"time":"2026-12-24 19:34:43.656693","message":"wrote 'en_priming_continuous_english_list2_opensesame_text.csv'","data":{"path":"output/experiments/en_priming_continuous_english_list2_opensesame_text.csv","rows":"NA","md5":"54a1e29418d4dbbf64d89aa8251bbb9b"}}
+{"time":"2026-12-24 19:34:43.737814","message":"wrote 'en_priming_continuous_english_datasheet_R.json'","data":{"path":"output/reports/en_priming_continuous_english_datasheet_R.json","rows":"NA","md5":"f9c5d9d9ce72fb96545f7b0064e52ae5"}}
+{"time":"2026-12-24 19:34:43.739713","message":"wrote 'en_priming_continuous_english_datasheet_R.md'","data":{"path":"output/reports/en_priming_continuous_english_datasheet_R.md","rows":"NA","md5":"e7246878cdb867291696e5f373c7661e"}}

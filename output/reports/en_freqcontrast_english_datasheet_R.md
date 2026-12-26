@@ -1,6 +1,6 @@
 # Materials datasheet -- en_freqcontrast (english)
 
-*lexsync datasheet v1.2; R engine.*
+*lexsync datasheet v1.3; R engine.*
 
 ## Provenance
 

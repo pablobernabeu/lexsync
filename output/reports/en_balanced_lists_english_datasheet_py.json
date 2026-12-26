@@ -19,7 +19,7 @@
     },
     {
       "file": "output/experiments/en_balanced_lists_english_psychopy.py",
-      "sha256": "13ca1bfd7081fd27d0e7c47f41e95460e9846b820a0500a4941632a97f4cf6f6"
+      "sha256": "4ecbb104e728c2f4e0807334d97e8f7c4cf4f8d4756bfa5eb3bb0aad3f7ff43c"
     },
     {
       "file": "output/experiments/en_balanced_lists_english_list1.osexp",
@@ -39,7 +39,7 @@
     },
     {
       "file": "output/experiments/en_balanced_lists_english.html",
-      "sha256": "9b19ba0a5dd7047028dc0c01abebe1004cac179c97975ef3c015bad1716c4cf3"
+      "sha256": "2fdf6078515d032619069be4921199083a0d6030ef97b3a488aca2725efd0596"
     },
     {
       "file": "output/experiments/en_balanced_lists_english_psychopy.csv",
@@ -205,7 +205,7 @@
     "stimuli_file": "output/stimuli/en_balanced_lists_english_stimuli_py.csv",
     "stimuli_sha256": "29498d022c86daf36c82eb3de7ab3f2649fd8565dd64364d7dbda21714f046cf"
   },
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "materials_source": {
     "exclusions": {
       "n_listed": 53,

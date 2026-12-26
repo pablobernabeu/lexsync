@@ -10,6 +10,127 @@ no function signature changes.
 
 ## [Unreleased]
 
+### Fixed
+
+- A range, a matched dimension or a continuous predictor on a column that holds
+  text, as one cell such as `n/a` makes a norm column, is refused in both
+  engines with an error that names the column and the cell. R compared the
+  numbers as text, so `aoa: [1, 5]` kept a word rated 10.4, Python stopped with
+  a `TypeError`, and in both a continuous design chose its items in text order.
+  List balancing refuses such a cell with the same error, where each engine
+  stopped with one that did not name the column.
+- The statistics treat a condition whose values are all one decimal, such as
+  1.35, as constant, where rounding error in its mean could give it a variance
+  of about 1e-34. `tost_equiv` then called two identical conditions not
+  equivalent, `cohens_d` and `variance_ratio` gave values such as 1.29 and
+  3.5e31, and the R run could stop while writing the comparisons.
+- A CSV row with more cells than the header, or with a quotation mark that is
+  never closed, stops both engines with one error that names the file and the
+  row. R read such a file with no more than a general warning. An unquoted comma
+  moved the later cells of its row one column along, so an experiment could
+  present a target cut in two, and an open quotation mark took the rest of the
+  file into one cell. Python refused the file without naming it.
+- A set filter compares numbers by one rule in both engines. A whole number is
+  written in full and any other number to 15 significant digits, neither with an
+  exponent, and beside a number, a text that writes a number counts as that
+  number. In R, the cell 100000 was compared as `1e+05`, so neither `100000` in a
+  design file nor the text `'100000'` matched it, and 1e15 matched 1e15 + 1. In
+  Python, a cell computed as `0.1 + 0.2` did not match 0.3, and a filter for a
+  whole number past 2^53 kept a neighbouring one. In both engines, the texts
+  `'0.00001'` and `'0.50'` matched no number, and the number 1 did not match the
+  cells `1.0` and `01` of a text column.
+- `merge_norms` compares its keys by the same rule. When a whole-number key in
+  the norm table was empty, the Python engine held the column as floats, compared
+  `1.0` with `1` and left every word without a norm. In R, a key such as 100000
+  did not join when one table held integers and the other decimals.
+- `add_pair_overlap`, `add_bigram_frequency` and `add_neighbourhood` give a
+  missing word missing values in both engines, and leave it out of the reference.
+  Python read it as the word `nan`, with bigrams of its own and an edit distance
+  to its pair member. In R, `add_bigram_frequency` stopped at it and
+  `add_neighbourhood` gave it 0 neighbours.
+- A decimal written `-.5` or `+.5` in a design is a number in Python, as it is
+  in R. It was text there, so a range `[-.5, .5]` became a set of two values
+  that no word matched.
+- A seed past 2147483647, such as a date and time, works in R as in Python. R
+  read it as missing and stopped with an error about the items table.
+- The Python `build_pool` takes a range from NumPy integers, a NumPy array or a
+  pandas column, as in `{'length': np.array([4, 6])}`. It compared NumPy bounds
+  as two permitted values and an array as one, so the pool came back with too few
+  rows or with none. A design given to `match_stimuli` as a dict has a negative
+  NumPy tolerance refused, as any negative tolerance is.
+- The R engine writes every decimal as the shortest text that reads back as the
+  same number, as the Python engine does. It wrote about 0.3% of decimals with
+  17 digits, such as 0.053900000000000003 for 0.0539, and the two engines' CSV
+  files then differed. A mask sized from a numeric field now has as many marks
+  as the number has characters in the CSV file. 100000 gave five marks in R,
+  which read it as `1e+05`, and six in Python.
+- The R engine keeps the last row of a CSV file that has no line break after it
+  when the row has fewer cells than the header. It dropped the row and gave no
+  message, where Python read it with its last cells missing.
+- A practice or filler table leaves the main trials' cells in the stimuli file as
+  they are. A column of TRUE and FALSE came out as 1 and 0 when the table left it
+  blank, lacked it or held numbers there, in one engine and not always in the
+  other, and R wrote 100000 as `1e+05` beside text. In Python, text beside a
+  column of whole numbers stopped the run, and a practice or filler duration
+  such as 33.6 ms beside whole ones became 33 ms, where R presented 34.
+- For an item table, the methods paragraph gives the number of distinct items
+  of the table that the stimuli hold. It gave the trials each condition has in
+  the stimuli table, so a lexical decision on 80 items reported 40, and 12
+  priming items in four lists were reported as 24. The datasheet records the
+  number as `items.n_items`, and `items.n_per_condition_realised` counts an item
+  once however many lists show it.
+- The datasheet's format number, `lexsync_datasheet_version`, is 1.3, because of
+  the two changes above to its `items` block. A datasheet of format 1.2 counts
+  trials in `items.n_per_condition_realised`.
+- A design or schema key with nothing after it, such as `lists:` or
+  `timeout_ms:`, takes its default in Python, as it does in R and as a key left
+  out does in both. Python stopped with a `TypeError` or an error about the value
+  `None`, and wrote the word None into an experiment as its fixation, its
+  feedback or the key that shows the next part of a sentence.
+- When a schema gives no `seed`, or a design's `resample` block no `n_sets`, the
+  datasheet records the values the run used, 1 and 2. It recorded none, and in R
+  the Methods paragraph then stopped before the sentences on the lists and the
+  trial order. An empty block, `resample: {}`, draws two sets in both engines,
+  where Python ignored it, and `resample: false` draws none, where R stopped with
+  'subscript out of bounds'. Any other value that is not a block, such as
+  `resample: true`, is refused with an error that says what the key takes.
+- Feedback that reads the correct key from a column of the design's own, as in
+  `answer: key`, scores the trial. Both engines left the column out of the
+  experiments' trials, so each target called every key incorrect. The column is
+  carried as text, so one table may code its keys as 1 and 2 and another name
+  them. Naming a column the trials do not have is an error. The run log counts
+  the trials whose feedback has no answer to compare the key with, which are
+  still called incorrect. The jsPsych page no longer calls the space bar
+  correct on such a trial.
+- A feedback text given as `''` shows nothing on the jsPsych page, as in
+  PsychoPy and OpenSesame. The page showed 'Correct', 'Incorrect' or 'Too slow'
+  in its place, so feedback meant only to report a timeout judged every key.
+- A `question` or `region_by_region` event whose `content` is literal text, such
+  as `content: 'Did it make sense?'`, shows that text on every trial in all three
+  experiments. Both engines dropped it, so the jsPsych page showed an empty
+  question, and the PsychoPy and OpenSesame scripts stopped at a field that does
+  not exist.
+
+### Changed
+
+These change the lists or the items of a design that uses the feature named. Keep
+version 0.2.0 for a study that is already running.
+
+- With `resample`, `counterbalance.optimise` balances each replicate on its own.
+  It balanced the sum over the replicates, whose item sets share only their
+  numbers, so the lists of each could stay unequal while the report gave an
+  imbalance of 0. `balance_lists` then returns one map for each replicate.
+- Under `counterbalance.scale: mad`, a dimension of small values, such as
+  `bigram_freq`, counts like any other. It was rounded to hundredths, which left
+  no difference between its values, and lists that differed twofold were
+  reported as equal. Dimensions whose mean absolute deviation, taken over the
+  values rounded to hundredths, is one hundredth or more keep their lists.
+- The words of a supplied `reference_words` list are trimmed and lower-cased, as
+  a lexicon's words are, and a word given twice counts once. In a capitalised
+  list, each word counted as its own neighbour at one edit, and the
+  neighbourhood sizes and OLD20 were wrong. A word given twice counted twice in
+  the bigram frequencies.
+
 ## [0.2.0] - 2026-11-22
 
 ### Upgrading from 0.1.1

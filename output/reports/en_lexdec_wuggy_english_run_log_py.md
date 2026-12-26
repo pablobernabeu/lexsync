@@ -1,8 +1,8 @@
 # lexsync run log: en_lexdec_wuggy
 
 - Engine: Python 3.13.7
-- Started: 2026-11-02T21:29:20
-- Finished: 2026-11-02T21:29:22
+- Started: 2026-12-24T19:35:39
+- Finished: 2026-12-24T19:35:43
 
 ## Run metadata
 
@@ -16,65 +16,65 @@
 
 ## Steps
 
-- **2026-11-02T21:29:20**: loading lexicon 'corpora/derived/en_v2.csv'
-- **2026-11-02T21:29:21**: lexicon loaded: 30000 words
+- **2026-12-24T19:35:39**: loading lexicon 'corpora/derived/en_v2.csv'
+- **2026-12-24T19:35:40**: lexicon loaded: 30000 words
     - words: 30000
-- **2026-11-02T21:29:21**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
+- **2026-12-24T19:35:40**: exclude_words: removed 53 of the 53 listed word(s) from the candidates (config/exclude_en_demo.txt)
     - exclude_words: config/exclude_en_demo.txt
     - sha256: cac9f88fb86fa6d0e6dbabc287c9ebb782100d071eeded13eb812584b9d41e9f
     - n_removed: 53
-- **2026-11-02T21:29:21**: pool after filters: 6767 words
+- **2026-12-24T19:35:40**: pool after filters: 6767 words
     - pool: 6767
-- **2026-11-02T21:29:21**: pseudowords checked against 289023 known word form(s) from 'corpora/derived/en_known_forms.txt'
+- **2026-12-24T19:35:41**: pseudowords checked against 289023 known word form(s) from 'corpora/derived/en_known_forms.txt'
     - exclude: corpora/derived/en_known_forms.txt
     - sha256: 31fa1bfbf347a94ca31dcdc0fe69be459b5829621b9b194469c725ab64e5e2b4
-- **2026-11-02T21:29:22**: generated 120 items (words + pseudowords, subsyllabic)
+- **2026-12-24T19:35:43**: generated 120 items (words + pseudowords, subsyllabic)
     - conditions: word, pseudoword
-- **2026-11-02T21:29:22**: equivalence pseudoword vs word on 'length': d = 0.00 [-0.30, 0.30], TOST p = 0.0036 (equivalent)
-- **2026-11-02T21:29:22**: equivalence pseudoword vs word on 'bigram_freq': d = -1.04 [-1.36, -0.71], TOST p = 0.998 (not shown equivalent)
-- **2026-11-02T21:29:22**: equivalence pseudoword vs word on 'n_density': d = 0.77 [0.45, 1.08], TOST p = 0.9258 (not shown equivalent)
-- **2026-11-02T21:29:22**: equivalence pseudoword vs word on 'old20': d = -0.81 [-1.13, -0.50], TOST p = 0.9561 (not shown equivalent)
-- **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_stimuli_py.csv'
+- **2026-12-24T19:35:43**: equivalence pseudoword vs word on 'length': d = 0.00 [-0.30, 0.30], TOST p = 0.0036 (equivalent)
+- **2026-12-24T19:35:43**: equivalence pseudoword vs word on 'bigram_freq': d = -1.04 [-1.36, -0.71], TOST p = 0.998 (not shown equivalent)
+- **2026-12-24T19:35:43**: equivalence pseudoword vs word on 'n_density': d = 0.77 [0.45, 1.08], TOST p = 0.9258 (not shown equivalent)
+- **2026-12-24T19:35:43**: equivalence pseudoword vs word on 'old20': d = -0.81 [-1.13, -0.50], TOST p = 0.9561 (not shown equivalent)
+- **2026-12-24T19:35:43**: wrote 'en_lexdec_wuggy_english_stimuli_py.csv'
     - path: output\stimuli\en_lexdec_wuggy_english_stimuli_py.csv
     - rows: 120
     - md5: ee8cb48ab37e9e22472854cb6f8fbf9d
-- **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_descriptives_py.csv'
+- **2026-12-24T19:35:43**: wrote 'en_lexdec_wuggy_english_descriptives_py.csv'
     - path: output\reports\en_lexdec_wuggy_english_descriptives_py.csv
     - rows: 8
     - md5: 85bd7825d15c68f8bc7ad8de3b5895b1
-- **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_comparisons_py.csv'
+- **2026-12-24T19:35:43**: wrote 'en_lexdec_wuggy_english_comparisons_py.csv'
     - path: output\reports\en_lexdec_wuggy_english_comparisons_py.csv
     - rows: 4
     - md5: 08897c0a60cc9f96cead7bfb196a8277
-- **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_psychopy.py'
+- **2026-12-24T19:35:43**: wrote 'en_lexdec_wuggy_english_psychopy.py'
     - path: output\experiments\en_lexdec_wuggy_english_psychopy.py
     - rows: None
-    - md5: 2e7623cbb4f2cb5a27cb3b3f5c31da8b
-- **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english.osexp'
+    - md5: eb5a5f3bf58809f514c9f2ef9f6d74dd
+- **2026-12-24T19:35:43**: wrote 'en_lexdec_wuggy_english.osexp'
     - path: output\experiments\en_lexdec_wuggy_english.osexp
     - rows: None
     - md5: 5ac7d322afad8801139d2b37078c4b3b
-- **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english.html'
+- **2026-12-24T19:35:43**: wrote 'en_lexdec_wuggy_english.html'
     - path: output\experiments\en_lexdec_wuggy_english.html
     - rows: None
-    - md5: 6f6c4a1780ca2ec0d8ee707c90c854bd
-- **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_psychopy.csv'
+    - md5: 6788ae724b1d78ec7e7f69433cda497e
+- **2026-12-24T19:35:43**: wrote 'en_lexdec_wuggy_english_psychopy.csv'
     - path: output\experiments\en_lexdec_wuggy_english_psychopy.csv
     - rows: None
     - md5: 0de7b7f6581d5b70dbdc3900c1868ed0
-- **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_opensesame.csv'
+- **2026-12-24T19:35:43**: wrote 'en_lexdec_wuggy_english_opensesame.csv'
     - path: output\experiments\en_lexdec_wuggy_english_opensesame.csv
     - rows: None
     - md5: d0ffb15c8bb700fa775f65d16d8ae164
-- **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_opensesame_text.csv'
+- **2026-12-24T19:35:43**: wrote 'en_lexdec_wuggy_english_opensesame_text.csv'
     - path: output\experiments\en_lexdec_wuggy_english_opensesame_text.csv
     - rows: None
     - md5: e99b430bc4617d165f9ff00cd45d707f
-- **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_datasheet_py.json'
+- **2026-12-24T19:35:43**: wrote 'en_lexdec_wuggy_english_datasheet_py.json'
     - path: output\reports\en_lexdec_wuggy_english_datasheet_py.json
     - rows: None
-    - md5: 89626f739e27972b5d8bdc8fe06df875
-- **2026-11-02T21:29:22**: wrote 'en_lexdec_wuggy_english_datasheet_py.md'
+    - md5: 9d0c76852c0350735e6dca80f21591d1
+- **2026-12-24T19:35:43**: wrote 'en_lexdec_wuggy_english_datasheet_py.md'
     - path: output\reports\en_lexdec_wuggy_english_datasheet_py.md
     - rows: None
-    - md5: cb2a1f4df78efe52faf48d0c31406307
+    - md5: e350f7627f5e7512368a3e366de3a981

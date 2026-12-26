@@ -121,6 +121,22 @@ def test_zero_pooled_sd_with_unequal_means_is_undefined_not_zero():
     assert cohens_d(x, x) == 0                      # equal constants stay exactly zero
 
 
+def test_a_constant_decimal_is_a_constant_to_every_statistic():
+    # The mean of three 0.1s missed 0.1 by one unit in the last place, so neither
+    # condition counted as constant: d came out as 1.29 for two equal constants and as
+    # -3.7e15 for two unequal ones, the variance ratio as 3.5e31, and two identical
+    # conditions were not equivalent. Pinned identically in test-validation.R.
+    a, b = [0.1] * 3, [0.2] * 3
+    assert cohens_d(a, [0.1] * 4) == 0
+    assert cohens_d(a, b) is None
+    assert cohens_d_ci(a, [0.1] * 4) == {"d": 0.0, "ci_low": 0.0, "ci_high": 0.0}
+    x = [1.35] * 12
+    assert tost_equiv(x, x) == {"p": 0.0, "equivalent": True}
+    assert tost_equiv(a, b) == {"p": 1.0, "equivalent": False}
+    assert variance_ratio([0.1, 0.2, 0.3], a) is None
+    assert variance_ratio(b, a) == 1.0
+
+
 def test_match_report_carries_an_undefined_d_as_a_missing_cell(schema):
     # Serialised as an empty CSV cell and a null JSON value, exactly like the other
     # missing statistics, and identically in both engines.

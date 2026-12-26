@@ -137,3 +137,25 @@ test_that("the page carries the versions and selects one", {
                      c("cold", "moon"))
   }
 })
+
+test_that("the page scores feedback from the column the design names", {
+  # The page left the column out of its trials, so every key was called incorrect. An
+  # arrow key has two names, and the feedback screen translates the design's into the
+  # browser's. test_jspsych_export.py pins the same page and runs its script.
+  schema <- yaml::read_yaml(system.file("extdata", "schema.yaml", package = "lexsync"))
+  out <- tempfile("lx"); dir.create(out)
+  design <- list(name = "t", language = "english", events = list(
+    list(type = "text", content = "{target}", duration_ms = 800),
+    list(type = "response", keys = c("left", "right", "space")),
+    list(type = "feedback", answer = "key", duration_ms = 600)))
+  stim <- assign_triggers(data.frame(target = c("cat", "dog"), condition = "a",
+                                     key = c("left", "space"), set = 1:2, trial = 1:2))
+  html <- paste(readLines(export_jspsych(stim, design, schema, out), warn = FALSE),
+                collapse = "\n")
+  blob <- function(name) {
+    jsonlite::fromJSON(regmatches(html, regexec(paste0("const ", name, " = (.*?);\\n"), html))[[1]][2])
+  }
+  expect_identical(blob("TRIALS")$key, c("left", "space"))
+  expect_identical(blob("KEY_NAMES"), as.list(lexsync:::.JSPSYCH_KEYS))
+  expect_match(html, "answerKey(trial[ev.answer])", fixed = TRUE)
+})

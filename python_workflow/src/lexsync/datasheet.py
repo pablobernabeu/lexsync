@@ -35,16 +35,18 @@ from .design import (
     N_DEFAULT_CONTINUOUS,
     N_DEFAULT_GENERATED,
     N_DEFAULT_MATCHED,
+    _resample_block,
     _resolve_n,
     _resolve_tolerance_k,
 )
-from .io_utils import _fmt_dp, _fmt_g, _is_continuous, _round_dp, sha256_file
+from .io_utils import _fmt_dp, _fmt_g, _is_continuous, _or_default, _round_dp, sha256_file
 
 # The cap the pairwise (joint, optimal) matchers apply before pairing, and the
 # tie-break rule and its salt. Imported from matching so the datasheet can only ever
 # record the values the selection used.
 from .matching import PAIRWISE_CAP, TIE_SALT, _resolve_tie_break
 from .paradigms import resolve_events
+from .querying import _filter_values, _is_number, _plain_text
 
 # The versions, the response windows and the response mapping come from the module that
 # writes the experiments, so the record counts the versions the participants are given
@@ -131,7 +133,12 @@ from .scripting import (
 #   counterbalancing.optimise.scale  the scale the balance optimiser quantised on,
 #                               present only when it is not the default, mean (whose
 #                               cost_unit names it)
-DATASHEET_VERSION = "1.2"
+#
+# 1.3 counts an item once in items.n_per_condition_realised, however many lists show it,
+# where 1.2 counted its trials, and adds one field.
+#   items.n_items               the distinct items of an item table that the stimuli hold,
+#                               present only for a design whose items come from one
+DATASHEET_VERSION = "1.3"
 
 # Datasheet labels for the pseudoword generators in generation.py, keyed by the
 # items.generation.method token. Kept character-for-character identical to
@@ -387,10 +394,6 @@ def _controlled(design: dict, source: str) -> list:
     return []
 
 
-def _is_number(v) -> bool:
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
-
-
 def _same_window(a, b) -> bool:
     """Whether two conditions' ``define_by`` entries on one dimension select alike.
 
@@ -402,14 +405,13 @@ def _same_window(a, b) -> bool:
     """
     if a is None or b is None:
         return a is None and b is None
-    a = list(a) if isinstance(a, (list, tuple)) else [a]
-    b = list(b) if isinstance(b, (list, tuple)) else [b]
+    a, b = _filter_values(a), _filter_values(b)
     if len(a) != len(b):
         return False
     if all(_is_number(v) for v in a + b):
         a, b = [float(v) for v in a], [float(v) for v in b]
         return a == b if len(a) == 2 else sorted(a) == sorted(b)
-    return sorted(str(v) for v in a) == sorted(str(v) for v in b)
+    return sorted(str(_plain_text(v)) for v in a) == sorted(str(_plain_text(v)) for v in b)
 
 
 def _comparison_roles(design: dict, controlled):
@@ -457,7 +459,7 @@ def _response_text(windows: list, events: list) -> str:
     if w["from"] == "offset":
         return ("reaction time from the opening of a response window after the stimulus; "
                 "responses collected for %d ms; a response ends the trial" % w["window_ms"])
-    target = str(events[w["event"] - 2].get("content", ""))
+    target = str(_or_default(events[w["event"] - 2].get("content"), ""))
     span = ("for %d ms" % w["window_ms"] if w["window_ms"] is not None
             else "until %d ms after its offset" % w["timeout_ms"])
     return ("reaction time from the onset of `%s`; responses collected %s; a response "
@@ -559,19 +561,24 @@ def _requested_n(design: dict, source: str, is_continuous: bool):
 
 def _realised_counts(stimuli, conditions) -> list:
     """The items each condition holds in the stimuli, as ``{condition, n}`` records in
-    the order of ``items.conditions``. Resampled stimuli are counted per replicate, as
-    ``{replicate, condition, n}``, replicates in ascending order, since each replicate
-    is a set of its own. A pair design holds one row per pair in each condition, so it
-    counts pairs. Mirrors .realised_counts in datasheet.R.
+    the order of ``items.conditions``. An item is a set, counted once however many lists
+    show it in the condition, as a Latin square of more lists than conditions does.
+    Resampled stimuli are counted per replicate, as ``{replicate, condition, n}``,
+    replicates in ascending order, since each replicate is a set of its own. A pair
+    design's sets are its pairs, so it counts pairs. Mirrors .realised_counts in
+    datasheet.R.
     """
     labels = stimuli["condition"].astype(str).to_numpy()
+    sets = pd.Series(stimuli["set"].to_numpy() if "set" in stimuli.columns
+                     else range(len(stimuli)))
     if "replicate" not in stimuli.columns:
-        return [{"condition": str(c), "n": int((labels == str(c)).sum())} for c in conditions]
+        return [{"condition": str(c), "n": int(sets[labels == str(c)].nunique())}
+                for c in conditions]
     out = []
     reps = stimuli["replicate"].to_numpy()
     for rep in sorted(set(stimuli["replicate"])):
         for c in conditions:
-            n = int(((reps == rep) & (labels == str(c))).sum())
+            n = int(sets[(reps == rep) & (labels == str(c))].nunique())
             if n:
                 out.append({"replicate": int(rep), "condition": str(c), "n": n})
     return out
@@ -803,10 +810,14 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
     selector's default when the design gives none. ``items["n_per_condition_realised"]``
     counts the items each condition holds in ``stimuli``, per replicate for resampled
     sets, so a selection that fell short of the request under ``shortfall: allow``
-    shows it. The suggested analysis keys its by-item slope on the recipe that ran and
-    adds a matched design's matched dimensions that vary among its items as covariates.
+    shows it. An item is a ``set``, counted once however many lists show it. For a design
+    whose items come from a table, ``items["n_items"]`` is the number of distinct items of
+    the table that the stimuli hold, fewer than the table's own when the design selects
+    pairs from it. The suggested analysis keys its by-item slope on the recipe
+    that ran and adds a matched design's matched dimensions that vary among its items as
+    covariates.
     """
-    source = (design.get("items") or {}).get("source", "corpus")
+    source = _or_default((design.get("items") or {}).get("source"), "corpus")
     is_continuous = _is_continuous(design)
     controlled = _controlled(design, source)
     relational = _relational_record(design, stimuli)
@@ -885,8 +896,8 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
         selection["tie_break"] = ({"rule": rule, "salt": TIE_SALT} if rule == "hash"
                                   else {"rule": rule})
     elif source == "generate":
-        gen_method = ((design.get("items") or {}).get("generation") or {}).get(
-            "method", "letter_substitution")
+        gen_method = _or_default(((design.get("items") or {}).get("generation") or {})
+                                 .get("method"), "letter_substitution")
         selection = {"method": _GENERATION_LABELS.get(
             gen_method, f"{gen_method} (deterministic pseudowords)"),
             "generation_method": gen_method,
@@ -1012,8 +1023,9 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
 
     # The equivalence settings the report's TOST verdicts were computed against,
     # recorded so the Methods prose can state the bound it actually ran with.
-    equivalence = {"bound_d": (schema.get("equivalence") or {}).get("bound_d", 0.5),
-                   "alpha": (schema.get("equivalence") or {}).get("alpha", 0.05)}
+    eq = schema.get("equivalence") or {}
+    equivalence = {"bound_d": _or_default(eq.get("bound_d"), 0.5),
+                   "alpha": _or_default(eq.get("alpha"), 0.05)}
 
     # The key the participants pressed for each condition, recorded only when a response
     # mapping applies: the design's own, or a lexical decision's default.
@@ -1033,11 +1045,12 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
         reproducibility["schema_path"] = _posix(schema_path)
         reproducibility["schema_sha256"] = sha256_file(schema_path)
 
+    resample = _resample_block(design)
     return {
         "lexsync_datasheet_version": DATASHEET_VERSION,
         "design": {
             "name": design["name"], "language": design["language"],
-            "paradigm": design.get("paradigm", "factorial"), "source": source,
+            "paradigm": _or_default(design.get("paradigm"), "factorial"), "source": source,
             "description": design.get("description"),
             "n_per_condition": _requested_n(design, source, is_continuous),
         },
@@ -1052,12 +1065,14 @@ def build_datasheet(design, schema, report, stimuli, source_path, artifacts,
         "realised_control": realised,
         "counterbalancing": counterbalancing,
         "presentation": presentation,
-        "resampling": ({"n_sets": (design.get("resample") or {}).get("n_sets"),
-                        "disjoint": True} if design.get("resample") else None),
+        "resampling": (None if resample is None else
+                       {"n_sets": _or_default(resample.get("n_sets"), 2), "disjoint": True}),
         "items": {
             "n_total": int(len(stimuli)), "n_conditions": len(conditions),
             "conditions": conditions,
             "n_per_condition_realised": _realised_counts(stimuli, conditions),
+            **({"n_items": int(stimuli["set"].nunique())}
+               if source == "table" and "set" in stimuli.columns else {}),
             "stimuli_file": _posix(artifacts.get("stimuli")),
             "stimuli_sha256": sha256_file(artifacts.get("stimuli")),
         },
@@ -1301,7 +1316,7 @@ def _pooled_counts(ds) -> list:
             totals[str(r["condition"])] = totals.get(str(r["condition"]), 0) + int(r["n"])
         return list(totals.values())
     n = (ds.get("design") or {}).get("n_per_condition")
-    return [n] if isinstance(n, (int, float)) and not isinstance(n, bool) else []
+    return [n] if _is_number(n) else []
 
 
 def _count_text(lo, hi, noun) -> str:
@@ -1317,7 +1332,7 @@ def _requested_note(ds, lo) -> str:
     otherwise. Mirrors .requested_note in datasheet.R."""
     req = (ds.get("design") or {}).get("n_per_condition")
     if (not (ds.get("items") or {}).get("n_per_condition_realised") or lo is None
-            or not isinstance(req, (int, float)) or isinstance(req, bool) or lo >= req):
+            or not _is_number(req) or lo >= req):
         return ""
     return " (of %d requested)" % int(req)
 
@@ -1592,9 +1607,12 @@ def methods_paragraph(ds: dict) -> str:
                 f"{ds['selection']['method']}) were assembled for a lexical-decision "
                 f"contrast{_known_forms_note(ds)}")
     else:
-        # An item table selects nothing, so it has the items it holds and no request. A
-        # record written before the realised counts existed divides its rows.
-        if not (ds.get("items") or {}).get("n_per_condition_realised"):
+        # An item table selects nothing, so it has the items the stimuli hold and no request. A
+        # record without their number gives those each condition holds, and one written
+        # before the realised counts existed divides its rows.
+        if (ds.get("items") or {}).get("n_items") is not None:
+            lo = hi = ds["items"]["n_items"]
+        elif not (ds.get("items") or {}).get("n_per_condition_realised"):
             lo = hi = ds["items"]["n_total"] // max(1, ds["items"]["n_conditions"])
         lead = ("%s drawn from an item table for a %s design (%s)"
                 % (_count_text(lo, hi, "item") + (" was" if hi == 1 else " were"),

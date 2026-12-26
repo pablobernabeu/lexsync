@@ -213,7 +213,8 @@ the run with `unknown design key 'n_per_conditon' (did you mean 'n_per_condition
 instead of leaving the design on the default of twenty items. Any other
 unknown key is noted in the run log and otherwise ignored, and a later release
 will reject it. Notes and comments therefore belong in `description` or in a key
-beginning `x_`, which are never checked.
+beginning `x_`, which are never checked. A key that has a default takes it when
+nothing follows its colon, as in `lists:`, which YAML reads as null.
 
 The same step checks the values. It rejects a missing or non-text `name` or
 `language` and an `n_per_condition` that is not a whole number of at least 1. A

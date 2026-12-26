@@ -19,7 +19,7 @@
     },
     {
       "file": "output/experiments/en_richdim_english_psychopy.py",
-      "sha256": "66976894985c5bd15ee1bf6f51419ffc84f7a87c66f8a86b154b436712e529aa"
+      "sha256": "04504a7880271c8426d9f918e906a24cf00e626b5d560ff94ac8afd8bf5c9a76"
     },
     {
       "file": "output/experiments/en_richdim_english.osexp",
@@ -27,7 +27,7 @@
     },
     {
       "file": "output/experiments/en_richdim_english.html",
-      "sha256": "5055a9e2ae6c146b8b37f288590aab557d87131f41534ed6508278ae49a431ee"
+      "sha256": "6ec51ad805ecf3c2cdd5546fd8d564ee6bd86f9826acf80e413f3e3e35a2caaf"
     },
     {
       "file": "output/experiments/en_richdim_english_psychopy.csv",
@@ -126,7 +126,7 @@
     "stimuli_file": "output/stimuli/en_richdim_english_stimuli_py.csv",
     "stimuli_sha256": "cdc88a4b367db52599a3ffb92c277c0140d824d761c3ea1f6b88140f4c6f8f32"
   },
-  "lexsync_datasheet_version": "1.2",
+  "lexsync_datasheet_version": "1.3",
   "materials_source": {
     "exclusions": {
       "n_listed": 53,

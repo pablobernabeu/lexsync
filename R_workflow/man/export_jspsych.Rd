@@ -47,5 +47,8 @@ version's instructions, the design's \code{instructions} or lexsync's for its ta
 waits for the space bar. The data rows carry the participant, the version, the list
 and the replicate, and the data file is named after the participant and the
 version. The page names the keys as the browser does (\code{arrowleft} for \code{left}) in
-its events and in each trial's \code{answer}, so a recorded response can be compared with the answer as it stands.
+its events and in each trial's \code{answer}, so a recorded response can be compared with
+the answer as it stands. A column of another name that a feedback event reads its
+answer from keeps its cells, because it may also hold the text shown, and the feedback
+screen translates the key as it compares it.
 }

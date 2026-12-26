@@ -26,7 +26,15 @@ from scipy import stats
 # Every reduction in this module goes through these rather than through numpy or
 # pandas: numpy sums pairwise and R's mean() does not, which can put the engines'
 # reported means apart in the last published decimal; see io_utils.
-from .io_utils import _exact_mean, _exact_median, _exact_sd, _exact_sum, _exact_var, _round_dp
+from .io_utils import (
+    _exact_mean,
+    _exact_median,
+    _exact_sd,
+    _exact_sum,
+    _exact_var,
+    _or_default,
+    _round_dp,
+)
 
 
 def _require_columns(stimuli: pd.DataFrame, dims, by=None) -> None:
@@ -304,8 +312,9 @@ def match_report(stimuli: pd.DataFrame, dims, schema: dict, roles=None) -> dict:
     conds = list(dict.fromkeys(stimuli["condition"]))
     dims = _reportable(stimuli, dims)
     desc = describe_stimuli(stimuli, dims)
-    bound = (schema.get("equivalence") or {}).get("bound_d", 0.5)
-    alpha = (schema.get("equivalence") or {}).get("alpha", 0.05)
+    eq = schema.get("equivalence") or {}
+    bound = _or_default(eq.get("bound_d"), 0.5)
+    alpha = _or_default(eq.get("alpha"), 0.05)
     rows = []
     for ref, cc in _condition_pairs(conds):
         for dim in dims:
