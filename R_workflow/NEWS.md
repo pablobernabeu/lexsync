@@ -45,6 +45,11 @@
   texts `"0.00001"` and `"0.50"` matched no number, and the number 1 did not match
   the cells `1.0` and `01` of a text column. 1e15 matched 1e15 + 1, since both
   were written `1e+15`.
+* A filter that holds a null or a boolean beside numbers, such as `[~, 1, 3]` or
+  `[true, 2.5]`, is a set of permitted values, as in Python. `build_pool()`
+  dropped the null, counted the boolean as 1 or 0 and read the two numbers left
+  as a range, so it kept other words or stopped with an error about the range.
+  The datasheet compares the windows of two conditions by the same rule.
 * `merge_norms()` compares its keys by the same rule. A key such as 100000 did not
   join when one table held integers and the other decimals, which were compared as
   `100000` and `1e+05`.

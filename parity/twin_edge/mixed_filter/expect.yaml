@@ -1,0 +1,7 @@
+# Both engines keep the 28 words rated 1 or 3, 14 nouns and 14 verbs, and select the same
+# six noun-verb sets.
+outcome: artefacts
+compare: [stimuli, descriptives, comparisons]
+datasheet:
+  selection.candidate_pool.0.n_candidates: 14
+  selection.candidate_pool.1.n_candidates: 14

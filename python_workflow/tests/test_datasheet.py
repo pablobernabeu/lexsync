@@ -3,6 +3,7 @@ import json
 
 import numpy as np
 import pandas as pd
+import yaml
 
 from lexsync.datasheet import (
     _same_window,
@@ -51,6 +52,21 @@ def test_two_windows_are_alike_whatever_holds_their_bounds():
         assert _same_window(other, [5.0, 7.0])
         assert not _same_window(other, [5, 8])
     assert _same_window(np.array([7, 5, 6]), [5, 6, 7])
+
+
+# Pins the same pairs as "a window with a null or a boolean is a set" in the R engine's
+# test-datasheet.R, which called [~, 1, 3] and [1, 3] alike.
+def test_a_window_with_a_null_or_a_boolean_is_a_set():
+    def alike(a, b):
+        windows = yaml.safe_load("{a: %s, b: %s}" % (a, b))
+        return _same_window(windows["a"], windows["b"])
+
+    for a, b in (("[~, 1, 3]", "[1, 3]"), ("[true, 2.5]", "[1, 2.5]"),
+                 ("[~, 1, 3]", "[1, 1, 3]"), ("[3, 1]", "[1, 3]"), ("1.0", ".nan")):
+        assert not alike(a, b), (a, b)
+    for a, b in (("[~, 1, 3]", "[3, ~, 1.0]"), ("[true, 2.5]", "[2.5, 'TRUE']"),
+                 ("[5, 6, 7]", "[7.0, 5, 6]")):
+        assert alike(a, b), (a, b)
 
 
 def test_datasheet_structure_and_realised_control(schema):

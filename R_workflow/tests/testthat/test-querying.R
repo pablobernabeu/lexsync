@@ -596,6 +596,26 @@ test_that("a boolean filter on a 0/1 column selects nothing", {
   expect_identical(n_selected(lex, "{is_noun01: 1}"), 26L)
 })
 
+# Pins the same words as test_a_filter_with_a_null_or_a_boolean_is_a_set in the Python
+# engine's test_querying.py. This engine dropped the null and read the boolean as 1, so two
+# numbers were left and the filter became a range.
+test_that("a filter with a null or a boolean is a set", {
+  d <- data.frame(word = c("a", "b", "c", "d", "e"), z = c(0.5, 1, 2, 2.5, 3),
+                  pos = c("n", "v", "n", NA, "FALSE"))
+  kept <- function(text) paste(build_pool(d, yaml::yaml.load(text))$word, collapse = "")
+  expect_identical(kept("{z: [1, 3]}"), "bcde")
+  expect_identical(kept("{z: [~, 1, 3]}"), "be")
+  expect_identical(kept("{z: [3, 0.5, ~]}"), "ae")
+  expect_identical(kept("{z: [~, 2]}"), "c")
+  expect_identical(kept("{z: [true, 2.5]}"), "d")
+  expect_identical(kept("{z: [2.5, false]}"), "d")
+  expect_identical(kept("{pos: [1, false]}"), "e")
+  # From R, a list is read element by element, and c() has made numbers of the two already.
+  expect_identical(build_pool(d, list(z = list(TRUE, 2.5)))$word, "d")
+  expect_identical(build_pool(d, list(z = list(1, 2.5)))$word, c("b", "c", "d"))
+  expect_identical(build_pool(d, list(z = c(TRUE, 2.5)))$word, c("b", "c", "d"))
+})
+
 test_that("load_pool keeps only reference members in the reference", {
   schema <- yaml::read_yaml(system.file("extdata", "schema.yaml", package = "lexsync"))
   dir <- tempfile("lexsync-")

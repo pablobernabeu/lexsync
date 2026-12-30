@@ -428,6 +428,24 @@ test_that("an incomplete rotation is described as incomplete", {
                     lexsync:::render_datasheet_md(ds), fixed = TRUE))
 })
 
+# Pins the same pairs as test_a_window_with_a_null_or_a_boolean_is_a_set in test_datasheet.py.
+# This engine called [~, 1, 3] and [1, 3] alike, so a dimension that the conditions
+# manipulate could be reported as controlled.
+test_that("a window with a null or a boolean is a set", {
+  alike <- function(a, b) {
+    do.call(.same_window, unname(yaml::yaml.load(sprintf("{a: %s, b: %s}", a, b))))
+  }
+  expect_false(alike("[~, 1, 3]", "[1, 3]"))
+  expect_false(alike("[true, 2.5]", "[1, 2.5]"))
+  expect_false(alike("[~, 1, 3]", "[1, 1, 3]"))
+  expect_false(alike("[3, 1]", "[1, 3]"))
+  expect_true(alike("[~, 1, 3]", "[3, ~, 1.0]"))
+  expect_true(alike("[true, 2.5]", "[2.5, 'TRUE']"))
+  expect_true(alike("[5, 6, 7]", "[7.0, 5, 6]"))
+  # One value that is no number was taken for a set of none, alike to any other.
+  expect_false(alike("1.0", ".nan"))
+})
+
 test_that("the datasheet records the tolerance windows the matcher applied", {
   # The design-level override is what match_stimuli applies, so it is what the
   # provenance record must state; the schema defaults survive for the rest.

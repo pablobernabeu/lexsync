@@ -630,6 +630,19 @@ def test_a_boolean_filter_on_a_zero_one_column_selects_nothing(schema, tmp_path)
     assert _n_selected(lex, "{is_noun01: 1}") == 26
 
 
+# Pins the same words as "a filter with a null or a boolean is a set" in the R engine's
+# test-querying.R, which dropped the null, read the boolean as 1 and took the two numbers
+# left for a range.
+def test_a_filter_with_a_null_or_a_boolean_is_a_set():
+    d = pd.DataFrame({"word": list("abcde"), "z": [0.5, 1, 2, 2.5, 3],
+                      "pos": ["n", "v", "n", None, "FALSE"]})
+    for text, kept in (("{z: [1, 3]}", "bcde"), ("{z: [~, 1, 3]}", "be"),
+                       ("{z: [3, 0.5, ~]}", "ae"), ("{z: [~, 2]}", "c"),
+                       ("{z: [true, 2.5]}", "d"), ("{z: [2.5, false]}", "d"),
+                       ("{pos: [1, false]}", "e")):
+        assert "".join(build_pool(d, yaml.safe_load(text))["word"]) == kept, text
+
+
 def _neighbourhood_by_loop(words, reference, n_old=20):
     """The word-by-word computation add_neighbourhood used before it was vectorised,
     kept here as the specification the matrix version must reproduce."""

@@ -12,7 +12,10 @@ build_pool(lexicon, filters = NULL)
 \item{filters}{A named list mapping columns to filters. A numeric vector of two
 values is an inclusive range, \code{c(min, max)}, and any other vector a set of
 permitted values, compared as the details describe. To permit exactly two numbers,
-write them as text, as in \code{c("1", "3")}.}
+write them as text, as in \code{c("1", "3")}. A list is read element by element, as a
+design's YAML gives it: \code{list(1, 3)} is a range, and \code{list(TRUE, 2.5)} permits two
+values, since a boolean is not a number. Such a mixture needs \code{list()}, because
+\code{c(TRUE, 2.5)} is already the numbers 1 and 2.5.}
 }
 \value{
 The filtered lexicon, with row names dropped. A row missing the filtered

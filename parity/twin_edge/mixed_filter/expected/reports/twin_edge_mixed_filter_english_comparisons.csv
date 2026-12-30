@@ -1,0 +1,5 @@
+condition,reference,dimension,cohens_d,d_ci_low,d_ci_high,var_ratio,tost_p,equivalent,mean_diff,role
+verb,noun,length,-0.313,-1.366,0.74,0.889,0.3764,FALSE,-0.167,controlled
+verb,noun,frequency,-0.264,-1.315,0.787,0.483,0.3455,FALSE,-0.13,controlled
+verb,noun,n_syllables,-0.313,-1.366,0.74,2.4,0.3764,FALSE,-0.167,uncontrolled
+verb,noun,bigram_freq,0.926,-0.175,2.027,0.394,0.7611,FALSE,0.002,uncontrolled

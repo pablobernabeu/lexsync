@@ -920,6 +920,10 @@ load_items <- function(path, required_fields) {
   df
 }
 
+# Whether one element of a filter is a number. A boolean is not, nor is a null. Mirrors
+# _is_number in python_workflow/src/lexsync/querying.py.
+.is_number <- function(v) is.numeric(v) && length(v) == 1L
+
 # Whether each cell is one of the values a set filter permits. The two are compared as
 # .plain_text() writes them. Where one is a number and the other a text, a text that writes
 # a number counts as that number. A missing cell is never one of them. Mirrors _in_set in
@@ -951,7 +955,10 @@ load_items <- function(path, required_fields) {
 #' @param filters A named list mapping columns to filters. A numeric vector of two
 #'   values is an inclusive range, `c(min, max)`, and any other vector a set of
 #'   permitted values, compared as the details describe. To permit exactly two numbers,
-#'   write them as text, as in `c("1", "3")`.
+#'   write them as text, as in `c("1", "3")`. A list is read element by element, as a
+#'   design's YAML gives it: `list(1, 3)` is a range, and `list(TRUE, 2.5)` permits two
+#'   values, since a boolean is not a number. Such a mixture needs `list()`, because
+#'   `c(TRUE, 2.5)` is already the numbers 1 and 2.5.
 #' @details The cells and the permitted values of a set are compared as text. A whole
 #'   number is written in full, `100000` and not `1e+05`, and any other number to 15
 #'   significant digits without an exponent, so the computed value `0.1 + 0.2` matches
@@ -976,8 +983,11 @@ build_pool <- function(lexicon, filters = NULL) {
   if (!is.null(filters)) {
     for (col in names(filters)) {
       if (!col %in% names(df)) next
-      rng <- unlist(filters[[col]], use.names = FALSE)
-      if (is.numeric(rng) && length(rng) == 2) {
+      values <- as.list(filters[[col]])
+      # Asked of the list: unlist() drops a null and turns a boolean beside a number into
+      # 1 or 0, so [~, 1, 3] and [true, 2.5] would come out as two numbers.
+      if (length(values) == 2 && all(vapply(values, .is_number, logical(1)))) {
+        rng <- unlist(values, use.names = FALSE)
         .require_number_cells(lexicon[[col]], col)
         # YAML's .inf and .nan arrive as ordinary doubles, and either one, like a
         # reversed range, silently empties the pool row by row. Non-finite

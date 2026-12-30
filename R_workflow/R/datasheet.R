@@ -302,12 +302,13 @@ DATASHEET_VERSION <- "1.3"
 # only numbers, and otherwise as text. Mirrors _same_window in datasheet.py.
 .same_window <- function(a, b) {
   if (is.null(a) || is.null(b)) return(is.null(a) && is.null(b))
-  a <- unlist(a, use.names = FALSE); b <- unlist(b, use.names = FALSE)
+  # Decided from the lists, as build_pool() decides it.
+  a <- as.list(a); b <- as.list(b)
   if (length(a) != length(b)) return(FALSE)
-  if (is.numeric(a) && is.numeric(b)) {
-    a <- as.numeric(a); b <- as.numeric(b)
-    if (length(a) != 2L) { a <- sort(a); b <- sort(b) }
-    return(isTRUE(all(a == b)))
+  if (all(vapply(c(a, b), .is_number, logical(1)))) {
+    a <- as.numeric(unlist(a)); b <- as.numeric(unlist(b))
+    if (length(a) != 2L) { a <- sort(a, na.last = TRUE); b <- sort(b, na.last = TRUE) }
+    return(identical(a, b))
   }
   identical(sort(.plain_text(a), method = "radix"), sort(.plain_text(b), method = "radix"))
 }
