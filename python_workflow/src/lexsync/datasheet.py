@@ -410,9 +410,12 @@ def _same_window(a, b) -> bool:
     if len(a) != len(b):
         return False
     if all(_is_number(v) for v in a + b):
-        a, b = [float(v) for v in a], [float(v) for v in b]
+        # A .nan is alike to another, as in R, and sorts last.
+        a, b = ([(1, 0.0) if v != v else (0, float(v)) for v in w] for w in (a, b))
         return a == b if len(a) == 2 else sorted(a) == sorted(b)
-    return sorted(str(_plain_text(v)) for v in a) == sorted(str(_plain_text(v)) for v in b)
+    # A null has no text, so it is not the word None.
+    a, b = ([t for t in map(_plain_text, w) if t is not None] for w in (a, b))
+    return sorted(a) == sorted(b)
 
 
 def _comparison_roles(design: dict, controlled):

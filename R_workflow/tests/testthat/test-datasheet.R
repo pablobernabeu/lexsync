@@ -442,6 +442,9 @@ test_that("a window with a null or a boolean is a set", {
   expect_true(alike("[~, 1, 3]", "[3, ~, 1.0]"))
   expect_true(alike("[true, 2.5]", "[2.5, 'TRUE']"))
   expect_true(alike("[5, 6, 7]", "[7.0, 5, 6]"))
+  # The Python engine compared a null as the word None, and a set with .nan in its order.
+  expect_false(alike("[~, a]", "[None, a]"))
+  expect_true(alike("[1, 3, .nan]", "[.nan, 3, 1]"))
   # One value that is no number was taken for a set of none, alike to any other.
   expect_false(alike("1.0", ".nan"))
 })

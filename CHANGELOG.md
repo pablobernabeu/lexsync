@@ -63,7 +63,8 @@ no function signature changes.
   3]` or `[true, 2.5]`, is a set of permitted values, as in Python. `build_pool`
   dropped the null, counted the boolean as 1 or 0 and read the two numbers left
   as a range, so it kept other words or stopped with an error about the range.
-  The datasheet compares the windows of two conditions by the same rule.
+  The datasheet compares the windows of two conditions by the same rule. In
+  Python, that comparison no longer takes a null for the word None.
 - `merge_norms` compares its keys by the same rule. When a whole-number key in
   the norm table was empty, the Python engine held the column as floats, compared
   `1.0` with `1` and left every word without a norm. In R, a key such as 100000

@@ -62,10 +62,13 @@ def test_a_window_with_a_null_or_a_boolean_is_a_set():
         return _same_window(windows["a"], windows["b"])
 
     for a, b in (("[~, 1, 3]", "[1, 3]"), ("[true, 2.5]", "[1, 2.5]"),
-                 ("[~, 1, 3]", "[1, 1, 3]"), ("[3, 1]", "[1, 3]"), ("1.0", ".nan")):
+                 ("[~, 1, 3]", "[1, 1, 3]"), ("[3, 1]", "[1, 3]"), ("1.0", ".nan"),
+                 # A null was compared as the word None here.
+                 ("[~, a]", "[None, a]")):
         assert not alike(a, b), (a, b)
+    # The order of a set that holds .nan counted here.
     for a, b in (("[~, 1, 3]", "[3, ~, 1.0]"), ("[true, 2.5]", "[2.5, 'TRUE']"),
-                 ("[5, 6, 7]", "[7.0, 5, 6]")):
+                 ("[5, 6, 7]", "[7.0, 5, 6]"), ("[1, 3, .nan]", "[.nan, 3, 1]")):
         assert alike(a, b), (a, b)
 
 
