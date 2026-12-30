@@ -34,6 +34,7 @@ from .io_utils import (
     write_csv_utf8,
 )
 from .paradigms import content_field, referenced_fields, resolve_events
+from .querying import _plain_text
 
 # Columns always carried in a loop table when present (besides the event fields).
 # `block` travels with the trials because the runners need it: it is what an event's
@@ -503,6 +504,25 @@ def _keys_of(ev: dict, default: list) -> list:
     return [clean_key(k) for k in keys]
 
 
+def _event_text(ev: dict, key: str, index: int, default: str = "") -> str:
+    """A text an event shows on every trial, which ``key`` names: a literal `content`, or
+    one of a feedback event's three messages.
+
+    A YAML boolean is refused, as _keys_of refuses one. Both engines read an unquoted Yes
+    or No as a boolean, and participants then saw True from this engine and TRUE from the R
+    engine, never the word the design held. A number is shown as _plain_text writes it,
+    since str() gives 1.0 where R holds 1. Must match .event_text in
+    R_workflow/R/scripting.R.
+    """
+    value = _or_default(ev.get(key), default)
+    if isinstance(value, bool):
+        raise ValueError("lexsync: event %d has `%s` %s, a YAML boolean; quote it ('%s') or "
+                         "choose another text."
+                         % (index, key, *(("TRUE", "yes") if value else ("FALSE", "no"))))
+    text = _plain_text(value)
+    return "NaN" if text is None else text
+
+
 def _trigger_spec(value, index: int | None = None, key: str = "trigger"):
     """Translate a paradigm trigger token to a renderer spec (int or '@column').
 
@@ -897,7 +917,7 @@ def _render_each(events: list, timing: dict, hz: float) -> list:
             if f:
                 r["field"] = f
             else:
-                r["text"] = str(_or_default(ev.get("content"), ""))
+                r["text"] = _event_text(ev, "content", i)
         if t in ("fixation", "text", "mask"):
             if ev.get("length_of") is not None:
                 r["length_of"] = _length_of(ev, i)
@@ -947,9 +967,9 @@ def _render_each(events: list, timing: dict, hz: float) -> list:
             # label: the runner then needs no mapping table and no notion of what the
             # keys mean.
             r["answer"] = str(_or_default(ev.get("answer"), "answer"))
-            r["correct"] = str(_or_default(ev.get("correct"), "Correct"))
-            r["incorrect"] = str(_or_default(ev.get("incorrect"), "Incorrect"))
-            r["no_response"] = str(_or_default(ev.get("no_response"), "Too slow"))
+            r["correct"] = _event_text(ev, "correct", i, "Correct")
+            r["incorrect"] = _event_text(ev, "incorrect", i, "Incorrect")
+            r["no_response"] = _event_text(ev, "no_response", i, "Too slow")
             r["ms"] = _event_ms(ev, None, None, hz, default_frames=36, index=i)
         else:
             raise ValueError(f"lexsync: unknown event type '{t}'.")
@@ -2752,8 +2772,8 @@ def _feedback_notes(stimuli: pd.DataFrame, design: dict) -> list:
     _feedback_columns(stimuli, events)
     notes = []
     for i, ev in enumerate(events, start=1):
-        if (ev.get("type") != "feedback" or str(_or_default(ev.get("correct"), "Correct"))
-                == str(_or_default(ev.get("incorrect"), "Incorrect"))):
+        if (ev.get("type") != "feedback" or _event_text(ev, "correct", i, "Correct")
+                == _event_text(ev, "incorrect", i, "Incorrect")):
             continue
         column = str(_or_default(ev.get("answer"), "answer"))
         shown = stimuli

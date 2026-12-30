@@ -52,6 +52,7 @@ from .querying import _filter_values, _is_number, _plain_text
 # writes the experiments, so the record counts the versions the participants are given
 # and states the windows they respond in and the keys they press.
 from .scripting import (
+    _event_text,
     _key_label,
     _refresh_hz,
     _response_keys,
@@ -459,7 +460,8 @@ def _response_text(windows: list, events: list) -> str:
     if w["from"] == "offset":
         return ("reaction time from the opening of a response window after the stimulus; "
                 "responses collected for %d ms; a response ends the trial" % w["window_ms"])
-    target = str(_or_default(events[w["event"] - 2].get("content"), ""))
+    shown = w["event"] - 1
+    target = _event_text(events[shown - 1], "content", shown)
     span = ("for %d ms" % w["window_ms"] if w["window_ms"] is not None
             else "until %d ms after its offset" % w["timeout_ms"])
     return ("reaction time from the onset of `%s`; responses collected %s; a response "

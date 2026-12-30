@@ -382,6 +382,50 @@ test_that("a_yaml_boolean_response_key_is_refused", {
                sprintf(refusal, "FALSE", "no"), fixed = TRUE)
 })
 
+# The rendered events of a trial whose fixation, feedback and question are given in YAML.
+events_of_texts <- function(fixation = "'+'", correct = "Right", question = "Sure") {
+  path <- tempfile(fileext = ".yaml")
+  writeLines(c("events:",
+               sprintf("  - {type: fixation, content: %s, duration_ms: 500}", fixation),
+               "  - {type: response, keys: [f]}",
+               sprintf("  - {type: feedback, correct: %s, duration_ms: 500}", correct),
+               sprintf("  - {type: question, content: %s}", question)), path)
+  render_events(read_config(path)$events, list(), 60)
+}
+
+test_that("a_yaml_boolean_event_text_is_refused", {
+  # An unquoted Yes or No is a boolean in both engines. Participants saw TRUE from this
+  # engine and True from the Python engine. Pinned identically in test_scripting.py.
+  refusal <- paste("lexsync: event %d has `%s` %s, a YAML boolean; quote it ('%s') or choose",
+                   "another text.")
+  expect_error(events_of_texts(fixation = "on"), sprintf(refusal, 1L, "content", "TRUE", "yes"),
+               fixed = TRUE)
+  expect_error(events_of_texts(question = "No"), sprintf(refusal, 4L, "content", "FALSE", "no"),
+               fixed = TRUE)
+  before <- list(type = "response", keys = "f")
+  for (key in c("correct", "incorrect", "no_response")) {
+    feedback <- c(list(type = "feedback", duration_ms = 500), stats::setNames(list(FALSE), key))
+    expect_error(render_events(list(before, feedback), list(), 60),
+                 sprintf(refusal, 2L, key, "FALSE", "no"), fixed = TRUE)
+  }
+  # A quoted word is a text, and so is an unquoted y.
+  shown <- events_of_texts(fixation = "'yes'", correct = "'No'", question = "y")
+  expect_identical(list(shown[[1]]$text, shown[[3]]$correct, shown[[4]]$text),
+                   list("yes", "No", "y"))
+})
+
+test_that("a_number_as_an_event_text_is_written_in_full", {
+  # as.character() gave 1e+05 and 3e+09 here, and str() gave 1.0 and 100000.0 in the
+  # Python engine. Pinned identically in test_scripting.py.
+  written <- c("1.0" = "1", "100000.0" = "100000", "3000000000" = "3000000000", "-0.0" = "0",
+               "0.00001" = "0.00001", "2.50" = "2.5", ".nan" = "NaN", "-.inf" = "-Inf", "''" = "")
+  for (yaml in names(written)) {
+    shown <- events_of_texts(yaml, yaml, yaml)
+    expect_identical(list(shown[[1]]$text, shown[[3]]$correct, shown[[4]]$text),
+                     rep(list(written[[yaml]]), 3), info = yaml)
+  }
+})
+
 test_that("a delayed response still opens after the stimulus", {
   # from: offset keeps the window that opens when the stimulus has gone. PsychoPy runs
   # it as its own event, and OpenSesame blanks the screen, collects the key with a

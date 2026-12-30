@@ -363,7 +363,8 @@ DATASHEET_VERSION <- "1.3"
                          "stimulus; responses collected for %d ms; a response ends the",
                          "trial"), as.integer(w[["window_ms"]])))
   }
-  target <- as.character(events[[w[["event"]] - 1L]][["content"]] %||% "")
+  shown <- w[["event"]] - 1L
+  target <- .event_text(events[[shown]], "content", shown)
   span <- if (!is.na(w[["window_ms"]])) sprintf("for %d ms", as.integer(w[["window_ms"]])) else
     sprintf("until %d ms after its offset", as.integer(w[["timeout_ms"]]))
   sprintf(paste("reaction time from the onset of `%s`; responses collected %s; a response",

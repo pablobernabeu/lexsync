@@ -371,6 +371,47 @@ def test_a_yaml_boolean_response_key_is_refused(tmp_path):
         render_events([question], {}, 60)
 
 
+def _events_of_texts(tmp_path, fixation="'+'", correct="Right", question="Sure"):
+    """The rendered events of a trial whose fixation, feedback and question are given in
+    YAML."""
+    from lexsync.io_utils import read_config
+    path = tmp_path / "texts.yaml"
+    path.write_text("events:\n"
+                    "  - {type: fixation, content: %s, duration_ms: 500}\n"
+                    "  - {type: response, keys: [f]}\n"
+                    "  - {type: feedback, correct: %s, duration_ms: 500}\n"
+                    "  - {type: question, content: %s}\n" % (fixation, correct, question),
+                    encoding="utf-8")
+    shown = render_events(read_config(str(path))["events"], {}, 60)
+    return [shown[0]["text"], shown[2]["correct"], shown[3]["text"]]
+
+
+def test_a_yaml_boolean_event_text_is_refused(tmp_path):
+    """An unquoted Yes or No is a boolean in both engines. Participants saw True from this
+    engine and TRUE from the R engine. Pinned identically in test-scripting.R."""
+    refusal = ("lexsync: event %d has `%s` %s, a YAML boolean; quote it ('%s') or choose "
+               "another text.")
+    for texts, shown in (({"fixation": "on"}, (1, "content", "TRUE", "yes")),
+                         ({"question": "No"}, (4, "content", "FALSE", "no"))):
+        with pytest.raises(ValueError, match=re.escape(refusal % shown)):
+            _events_of_texts(tmp_path, **texts)
+    for key in ("correct", "incorrect", "no_response"):
+        feedback = {"type": "feedback", "duration_ms": 500, key: False}
+        with pytest.raises(ValueError, match=re.escape(refusal % (2, key, "FALSE", "no"))):
+            render_events([_RESP, feedback], {}, 60)
+    # A quoted word is a text, and so is an unquoted y.
+    assert _events_of_texts(tmp_path, "'yes'", "'No'", "y") == ["yes", "No", "y"]
+
+
+@pytest.mark.parametrize("yaml_text, written", [
+    ("1.0", "1"), ("100000.0", "100000"), ("3000000000", "3000000000"), ("-0.0", "0"),
+    ("0.00001", "0.00001"), ("2.50", "2.5"), (".nan", "NaN"), ("-.inf", "-Inf"), ("''", "")])
+def test_a_number_as_an_event_text_is_written_in_full(tmp_path, yaml_text, written):
+    """str() gave 1.0 and 100000.0 here, and as.character() gave 1e+05 and 3e+09 in the R
+    engine. Pinned identically in test-scripting.R."""
+    assert _events_of_texts(tmp_path, yaml_text, yaml_text, yaml_text) == [written] * 3
+
+
 @pytest.mark.parametrize("event, keys", [
     ({"type": "fixation", "duration_ms": 500}, ["content"]),
     ({"type": "text", "duration_ms": 500}, ["content"]),

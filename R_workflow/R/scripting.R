@@ -579,6 +579,25 @@ frames_to_ms <- function(frames, hz) {
   vapply(as.character(unlist(keys)), clean_key, character(1), USE.NAMES = FALSE)
 }
 
+# A text an event shows on every trial, which `key` names: a literal `content`, or one of a
+# feedback event's three messages. A YAML boolean is refused, as .keys_of() refuses one.
+# Both engines read an unquoted Yes or No as a boolean, and participants then saw TRUE
+# from this engine and True from the Python engine, never the word the design held. A number
+# is shown as .plain_text() writes it, since as.character() gives 3000000000 as 3e+09.
+# Must match _event_text in scripting.py.
+#' @keywords internal
+.event_text <- function(ev, key, index, default = "") {
+  value <- ev[[key]] %||% default
+  if (is.logical(value) && length(value) == 1L && !is.na(value)) {
+    stop(sprintf(paste("lexsync: event %d has `%s` %s, a YAML boolean; quote it ('%s') or",
+                       "choose another text."), as.integer(index), key,
+                 if (value) "TRUE" else "FALSE", if (value) "yes" else "no"), call. = FALSE)
+  }
+  text <- .plain_text(value)
+  text[is.na(text)] <- "NaN"
+  text
+}
+
 #' Realise per-trial event durations onto the stimuli table
 #'
 #' An event may declare a duration that varies from trial to trial, either read
@@ -873,7 +892,7 @@ render_events <- function(events, timing, hz = 60) {
     # What the event shows: the trial's cell of a field, or the same text every trial.
     if (t %in% c("fixation", "text", "mask", "region_by_region", "question")) {
       f <- content_field(ev[["content"]])
-      if (!is.null(f)) r$field <- f else r$text <- as.character(ev[["content"]] %||% "")
+      if (!is.null(f)) r$field <- f else r$text <- .event_text(ev, "content", i)
     }
     if (t %in% c("fixation", "text", "mask")) {
       if (!is.null(ev[["length_of"]])) r$length_of <- .length_of(ev, i)
@@ -924,9 +943,9 @@ render_events <- function(events, timing, hz = 60) {
       # is correct, so `answer` names a loop-table column holding a KEY, not a label:
       # the runner then needs no mapping table and no notion of what the keys mean.
       r$answer <- as.character(ev[["answer"]] %||% "answer")
-      r$correct <- as.character(ev[["correct"]] %||% "Correct")
-      r$incorrect <- as.character(ev[["incorrect"]] %||% "Incorrect")
-      r$no_response <- as.character(ev[["no_response"]] %||% "Too slow")
+      r$correct <- .event_text(ev, "correct", i, "Correct")
+      r$incorrect <- .event_text(ev, "incorrect", i, "Incorrect")
+      r$no_response <- .event_text(ev, "no_response", i, "Too slow")
       r$ms <- .event_ms(ev, NULL, NULL, hz, default_frames = 36L, index = i)
     } else {
       stop(sprintf("lexsync: unknown event type '%s'.", t), call. = FALSE)
@@ -2685,8 +2704,8 @@ export_jspsych <- function(stimuli, design, schema, outdir, base = NULL) {
   for (i in seq_along(events)) {
     ev <- events[[i]]
     if (!identical(ev[["type"]], "feedback") ||
-        identical(as.character(ev[["correct"]] %||% "Correct"),
-                  as.character(ev[["incorrect"]] %||% "Incorrect"))) next
+        identical(.event_text(ev, "correct", i, "Correct"),
+                  .event_text(ev, "incorrect", i, "Incorrect"))) next
     column <- as.character(ev[["answer"]] %||% "answer")
     shown <- rep(TRUE, nrow(stimuli))
     if (length(ev[["blocks"]])) {

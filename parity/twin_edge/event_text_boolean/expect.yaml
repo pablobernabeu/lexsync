@@ -1,0 +1,2 @@
+outcome: refusal
+refusal: "lexsync: event 3 has `correct` TRUE, a YAML boolean; quote it ('yes') or choose another text."

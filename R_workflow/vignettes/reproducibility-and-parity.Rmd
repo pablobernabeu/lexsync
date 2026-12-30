@@ -306,14 +306,16 @@ decimals of equal length.
 
 A design and the schema are read as YAML 1.1, by `yaml::read_yaml()` here and by
 PyYAML in Python, and the two readers resolve a few unquoted values differently.
-YAML 1.1 lists `y`, `Y`, `n` and `N` among its booleans, and PyYAML keeps them as
-text. lexsync reads them as text in both engines, so `keys: [y, n]` gives the
-response keys y and n. Booleans are written `true` and `false`. An unquoted `yes`,
-`no`, `on` or `off` is a boolean to both readers as well. A response key that YAML
-reads as a boolean is therefore rejected with an error that suggests quoting it. A
-norms entry names its join key `join_on`, since a bare `on` is read as true.
-`counterbalance.optimise` must be `true` or `false`, and any other value, such as
-`n` or `1`, is rejected with an error.
+YAML 1.1 lists `y`, `Y`, `n` and `N` among its booleans, and PyYAML keeps them
+as text. lexsync reads them as text in both engines, so `keys: [y, n]` gives the
+response keys y and n. Booleans are written `true` and `false`. An unquoted
+`yes`, `no`, `on` or `off` is a boolean to both readers as well. A response key
+that YAML reads as a boolean is therefore rejected with an error that suggests
+quoting it, and so is a text that an event shows, such as `correct: Yes`. A
+number as such a text is written in full, with no exponent, so `1.0` shows 1 and
+`3000000000` all its digits. A norms entry names its join key `join_on`, since a
+bare `on` is read as true. `counterbalance.optimise` must be `true` or `false`,
+and any other value, such as `n` or `1`, is rejected with an error.
 
 Some known differences remain. PyYAML reads `1:30` as the base-60 number 90,
 `1_000` as 1000, `0b101` as 5 and `2026-10-13` as a date, and this engine reads

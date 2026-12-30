@@ -91,6 +91,12 @@
   experiments. lexsync dropped it, so the jsPsych page showed an empty
   question, and the PsychoPy and OpenSesame scripts stopped at a field that does
   not exist.
+* A text that an event shows cannot be a YAML boolean, such as the unquoted
+  `correct: Yes`, as a response key cannot. Participants saw `TRUE` in its
+  place. Write `correct: 'Yes'`. This covers a literal `content` and the texts
+  `correct`, `incorrect` and `no_response` of a feedback event.
+* A number as such a text is shown in full, as in Python. `content: 100000.0`
+  showed `1e+05`, and `content: 3000000000` showed `3e+09`.
 
 ## Changed results
 

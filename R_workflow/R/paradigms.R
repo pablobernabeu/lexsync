@@ -10,7 +10,9 @@
 #' Each event is a list with a `type` (`fixation`, `text`, `mask`, `blank`,
 #' `region_by_region`, `response`, `question` or `feedback`) and the keys its type
 #' reads.
-#' `content` is a literal or a `{field}` reference. An event's length, where it has
+#' `content` is a literal or a `{field}` reference. A literal, like a feedback event's
+#' texts, may be a number, which is shown in full with no exponent, but not a YAML
+#' boolean: quote `'yes'` or `'no'`. An event's length, where it has
 #' one, is `duration_ms`, or `duration_frames` converted at the schema's
 #' `presentation.assumed_refresh_hz`, and a fixation, text, mask or blank event may
 #' instead take a per-trial `duration` block (`from_column`, or `jitter` with an

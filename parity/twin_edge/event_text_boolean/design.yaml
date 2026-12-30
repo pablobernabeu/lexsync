@@ -1,0 +1,26 @@
+# Twin-edge case: feedback whose texts are an unquoted Yes and No. YAML 1.1 reads both as
+# booleans in either engine, and participants then saw TRUE and FALSE in the R engine's
+# experiments and True and False in the Python engine's. Both engines now refuse a boolean
+# as a text that an event shows, before anything is written.
+# The items are invented for this fixture.
+name: twin_edge_event_text_boolean
+language: english
+paradigm: lexical_decision
+description: 'Four strings with an unquoted Yes and No as the feedback.'
+items:
+  source: table
+  path: items.csv
+events:
+  - type: text
+    content: '{target}'
+    duration_ms: 500
+    trigger: condition
+  - type: response
+    keys: [left, right]
+    timeout_ms: 1500
+  - type: feedback
+    correct: Yes
+    incorrect: No
+    duration_ms: 600
+counterbalance:
+  lists: 1

@@ -1,0 +1,5 @@
+lexsync_row,condition,target,answer
+1,pseudoword,snade,right
+2,pseudoword,plove,right
+3,word,river,left
+4,word,house,left
