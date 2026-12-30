@@ -39,6 +39,30 @@ test_that("load_lexicon validates and computes basic dimensions", {
   expect_false(any(duplicated(lex$word)))
 })
 
+# Pins the same contract as test_load_lexicon_needs_word_and_the_frequency_column in the
+# Python engine's test_querying.py. This engine stopped at a lexicon without the frequency
+# column with an empty message, and the Python engine raised a bare KeyError.
+test_that("load_lexicon needs word and the frequency column the schema names", {
+  load <- function(header, schema) {
+    path <- tempfile(fileext = ".csv")
+    writeLines(c(header, "cat,4.5,noun"), path)
+    load_lexicon(path, yaml::yaml.load(schema))
+  }
+  missing <- "lexsync: lexicon is missing required column(s): %s"
+  other <- "dimensions: {frequency: {column: zipf_us}}"
+  expect_error(load("form,freq,pos", "seed: 1"), sprintf(missing, "'word', 'freq_zipf'"),
+               fixed = TRUE)
+  expect_error(load("form,zipf_us,pos", other), sprintf(missing, "'word'"), fixed = TRUE)
+  expect_error(load("word,freq_zipf,pos", other), sprintf(missing, "'zipf_us'"), fixed = TRUE)
+  # What the schema lists comes first, and the two are required beside it.
+  expect_error(load("word,freq,pos", "lexicon_schema: {required: [aoa, word]}"),
+               sprintf(missing, "'aoa', 'freq_zipf'"), fixed = TRUE)
+  expect_error(load("word,freq_zipf,pos", "lexicon_schema: {required: aoa}"),
+               sprintf(missing, "'aoa'"), fixed = TRUE)
+  # A lexicon under another frequency column needs no freq_zipf.
+  expect_identical(load("word,zipf_us,pos", other)$frequency, 4.5)
+})
+
 test_that("add_neighbourhood computes Coltheart's N and OLD20", {
   df <- data.frame(word = c("cat", "car", "cap", "dog"), stringsAsFactors = FALSE)
   out <- add_neighbourhood(df, reference = df$word, n_old = 2)

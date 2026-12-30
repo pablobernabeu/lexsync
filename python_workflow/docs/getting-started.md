@@ -320,8 +320,10 @@ derived lexicon must satisfy (`word` and `freq_zipf` are required), declares the
 dimensions and how each is obtained, and sets the defaults a design may override: the matching
 method, the per-dimension tolerance windows, the equivalence bound and alpha, the parallel-port
 address and trigger timing, and the presentation fonts. The equivalence test is fixed as two
-one-sided tests, and only its bound and alpha are settings. A schema holding only the seed and the
-column contract is enough, since every other block falls back to the defaults the code carries.
+one-sided tests, and only its bound and alpha are settings. A schema holding only the seed is
+enough, since every other block falls back to the defaults the code carries. Without a column
+contract, a lexicon needs `word` and the frequency column, `freq_zipf` unless
+`dimensions.frequency.column` names another.
 
 The rule that breaks exact ties in the matcher is a setting, `matching.tie_break`. It matters
 because whole-number lengths and neighbourhood counts make ties decide most picks. `hash`, the

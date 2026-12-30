@@ -662,16 +662,27 @@ def test_a_whole_float_n_reaches_the_generate_path(tmp_path):
     assert stim["set"].nunique() == 4
 
 
-def test_a_schema_of_seed_and_lexicon_schema_runs(tmp_path):
-    """Every other schema block has a default, so a schema holding only these two
-    runs. This engine raised KeyError 'matching'. Pinned identically in
-    test-run-pipeline.R."""
-    schema = os.path.join(str(tmp_path), "schema.yaml")
-    with open(schema, "w", encoding="utf-8") as handle:
-        handle.write("seed: 7\nlexicon_schema:\n  required: [word, freq_zipf]\n")
+def test_a_schema_of_a_seed_alone_runs(tmp_path):
+    """Every other schema block has a default, so a schema holding only the seed runs, and
+    a `lexicon_schema` left out or empty requires `word` and the frequency column. This
+    engine raised KeyError 'matching' and then KeyError 'lexicon_schema'. Pinned
+    identically in test-run-pipeline.R."""
     design = _write_design(str(tmp_path), _corpus_lines())
-    res = run_pipeline(design, schema, outdir=os.path.join(str(tmp_path), "out"),
-                       verbose=False)
+    stimuli = []
+    for i, block in enumerate(["", "lexicon_schema:", "lexicon_schema: {optional: [pos]}",
+                               "lexicon_schema: {required: word}",
+                               "lexicon_schema: {required: [word, freq_zipf]}"]):
+        schema = tmp_path / ("schema%d.yaml" % i)
+        schema.write_text("seed: 7\n%s\n" % block, encoding="utf-8")
+        res = run_pipeline(design, str(schema), outdir=str(tmp_path / ("out%d" % i)),
+                           verbose=False)
+        with open(res["stimuli"], encoding="utf-8") as handle:
+            stimuli.append(handle.read())
+    assert stimuli[0].count("\n") > 1
+    assert len(set(stimuli)) == 1
+    # An empty file is a schema that leaves every block out, and the seed is then 1.
+    schema.write_text("", encoding="utf-8")
+    res = run_pipeline(design, str(schema), outdir=str(tmp_path / "empty"), verbose=False)
     assert os.path.exists(res["stimuli"])
 
 

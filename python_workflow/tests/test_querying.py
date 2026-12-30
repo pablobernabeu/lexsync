@@ -51,6 +51,30 @@ def test_load_lexicon(schema, en_lexicon_path):
     assert lex["word"].is_unique
 
 
+# Pins the same contract as "load_lexicon needs word and the frequency column the schema
+# names" in the R engine's test-querying.R, which stopped at a lexicon without the frequency
+# column with an empty message. This engine raised a bare KeyError.
+def test_load_lexicon_needs_word_and_the_frequency_column(tmp_path):
+    def load(header, text):
+        path = tmp_path / "lexicon.csv"
+        path.write_text(header + "\ncat,4.5,noun\n", encoding="utf-8")
+        return load_lexicon(str(path), yaml.safe_load(text))
+
+    other = "dimensions: {frequency: {column: zipf_us}}"
+    for header, text, missing in (
+            ("form,freq,pos", "seed: 1", "'word', 'freq_zipf'"),
+            ("form,zipf_us,pos", other, "'word'"),
+            ("word,freq_zipf,pos", other, "'zipf_us'"),
+            # What the schema lists comes first, and the two are required beside it.
+            ("word,freq,pos", "lexicon_schema: {required: [aoa, word]}", "'aoa', 'freq_zipf'"),
+            ("word,freq_zipf,pos", "lexicon_schema: {required: aoa}", "'aoa'")):
+        message = "lexsync: lexicon is missing required column(s): " + missing
+        with pytest.raises(ValueError, match=re.escape(message) + "$"):
+            load(header, text)
+    # A lexicon under another frequency column needs no freq_zipf.
+    assert load("word,zipf_us,pos", other)["frequency"].tolist() == [4.5]
+
+
 def test_add_neighbourhood():
     df = pd.DataFrame({"word": ["cat", "car", "cap", "dog"]})
     out = add_neighbourhood(df, reference=df["word"].tolist(), n_old=2)

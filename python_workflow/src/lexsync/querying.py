@@ -147,9 +147,30 @@ def _nfc_record(changed: int, collapsed: int):
     return {"changed": int(changed), "collapsed": int(collapsed)}
 
 
+def _frequency_column(schema: dict) -> str:
+    """The column a schema names for the frequency dimension, ``freq_zipf`` by default.
+
+    `or {}` at every level: an empty `dimensions:` or `frequency:` key parses to None here
+    and to NULL in R, where `[[` chains through it to the default. A default argument only
+    covers an absent key, so the two engines answered the same schema with a column name
+    and an AttributeError. Mirrors .frequency_column in R_workflow/R/querying.R.
+    """
+    return ((schema.get("dimensions") or {}).get("frequency") or {}).get("column") or "freq_zipf"
+
+
 def validate_lexicon(df: pd.DataFrame, schema: dict) -> None:
-    required = schema["lexicon_schema"]["required"]
-    missing = [c for c in required if c not in df.columns]
+    """Refuse a lexicon without a column it needs, naming every one that is missing.
+
+    It needs the columns that the schema's ``lexicon_schema.required`` lists, and in any
+    case ``word`` and the frequency column, which load_lexicon reads. A schema without the
+    block, or with nothing in it, requires those two alone. A YAML scalar
+    (``required: word``) is one column name, as in R. Mirrors validate_lexicon in
+    R_workflow/R/querying.R.
+    """
+    required = (schema.get("lexicon_schema") or {}).get("required") or []
+    required = [required] if isinstance(required, str) else list(required)
+    missing = [c for c in dict.fromkeys([*required, "word", _frequency_column(schema)])
+               if c not in df.columns]
     if missing:
         cols = ", ".join(f"'{m}'" for m in missing)
         raise ValueError(f"lexsync: lexicon is missing required column(s): {cols}")
@@ -280,16 +301,16 @@ def _zipf_derivation(frame: pd.DataFrame):
 def load_lexicon(path: str, schema: dict, language: str | None = None) -> pd.DataFrame:
     """Load a derived lexicon and give it the inexpensive dimensions.
 
-    ``schema`` is the parsed global schema. The file must carry the columns its
-    ``lexicon_schema.required`` lists (``word`` and ``freq_zipf`` in the shipped schema),
-    and ``dimensions.frequency.column`` names the frequency column, ``freq_zipf`` by
-    default, which must hold plain decimal numbers. Rows missing a word or a frequency,
-    or whose word is blank once trimmed, are dropped, and a lexicon left with no row is
-    refused. The rows are sorted by the UTF-8 bytes of ``word`` and gain ``id`` (1 to n
-    in that order), ``length`` (in code points), ``n_syllables`` (NaN outside the Latin
-    script, see ``count_syllables``), ``frequency`` (the frequency column as floats)
-    and, when ``language`` is given, a ``language`` column holding it. Every other
-    column of the file is kept.
+    ``schema`` is the parsed global schema. Its ``dimensions.frequency.column`` names
+    the frequency column, ``freq_zipf`` by default, which must hold plain decimal
+    numbers. The file must have ``word``, that column and any other that
+    ``lexicon_schema.required`` lists. Rows missing a word or a frequency, or whose word
+    is blank once trimmed, are dropped, and a lexicon left with no row is refused. The
+    rows are sorted by the UTF-8 bytes of ``word`` and gain ``id`` (1 to n in that
+    order), ``length`` (in code points), ``n_syllables`` (NaN outside the Latin script,
+    see ``count_syllables``), ``frequency`` (the frequency column as floats) and, when
+    ``language`` is given, a ``language`` column holding it. Every other column of the
+    file is kept.
 
     ``word`` is trimmed, lower-cased and normalised to Unicode NFC, and duplicates are
     then removed, keeping the first row in file order. When normalisation changed or
@@ -303,11 +324,7 @@ def load_lexicon(path: str, schema: dict, language: str | None = None) -> pd.Dat
     """
     df = read_csv_utf8(path)
     validate_lexicon(df, schema)
-    # `or {}` at every level: an empty `dimensions:` or `frequency:` key parses to
-    # None here and to NULL in R, where `$` chains through it to the default. A
-    # default argument only covers an ABSENT key, so the two engines answered the
-    # same schema with a column name and an AttributeError.
-    freq_col = ((schema.get("dimensions") or {}).get("frequency") or {}).get("column") or "freq_zipf"
+    freq_col = _frequency_column(schema)
     _require_numbers(df[freq_col], freq_col)
     # Filter before coercing: str() renders a missing word as the literal
     # string "nan", which survives both guards below, whereas the R engine (where
@@ -317,8 +334,10 @@ def load_lexicon(path: str, schema: dict, language: str | None = None) -> pd.Dat
     df["word"] = _fold_words(df["word"])
     df = df[df["word"] != ""].copy()
     # The rows the lexicon keeps, before de-duplication, as the R engine checks them.
-    zipf = df["freq_zipf"]
-    if pd.api.types.is_numeric_dtype(zipf) and not pd.api.types.is_bool_dtype(zipf):
+    # A lexicon whose schema names another frequency column may have no freq_zipf.
+    zipf = df.get("freq_zipf")
+    if (zipf is not None and pd.api.types.is_numeric_dtype(zipf)
+            and not pd.api.types.is_bool_dtype(zipf)):
         _check_zipf_range(zipf)
     # NFC before de-duplication, so the two spellings of a word are one word and the
     # first row in file order is the one kept.

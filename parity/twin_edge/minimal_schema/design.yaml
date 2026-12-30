@@ -1,12 +1,12 @@
-# Twin-edge case: the schema beside this design holds only a seed and the lexicon's
-# column contract. Every other schema block has a default, which the R engine used
-# while the Python engine raised KeyError 'matching'.
+# Twin-edge case: the schema beside this design holds only a seed. Every other schema
+# block has a default, which the R engine used while the Python engine raised KeyError
+# 'matching' and, for the columns a lexicon needs, KeyError 'lexicon_schema'.
 # The word forms are common English words. The Zipf frequencies are invented for
 # this fixture and describe no corpus.
 name: twin_edge_minimal_schema
 language: english
 lexicon: lexicon.csv
-description: 'Nouns versus verbs under a schema of a seed and a lexicon contract only.'
+description: 'Nouns versus verbs under a schema of a seed only.'
 n_per_condition: 8
 conditions:
   - name: noun

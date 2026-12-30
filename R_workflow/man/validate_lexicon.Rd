@@ -16,6 +16,8 @@ validate_lexicon(df, schema)
 \code{TRUE}, invisibly, or an informative error.
 }
 \description{
-Validate a lexicon against the schema column contract
+A lexicon needs the columns that the schema's \code{lexicon_schema$required} lists, and in
+any case \code{word} and the frequency column, which \code{\link[=load_lexicon]{load_lexicon()}} reads. A schema
+without the block, or with nothing in it, requires those two alone.
 }
 \keyword{internal}

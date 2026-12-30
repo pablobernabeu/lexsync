@@ -1,4 +1,3 @@
-# The smallest schema lexsync runs on: a seed and the lexicon's column contract.
+# The smallest schema lexsync runs on: a seed. The lexicon must then hold `word` and
+# `freq_zipf`.
 seed: 2026
-lexicon_schema:
-  required: [word, freq_zipf]

@@ -893,13 +893,26 @@ test_that("a_whole_float_n_reaches_the_generate_path", {
   expect_length(unique(read_csv_utf8(res$stimuli)$set), 4L)
 })
 
-test_that("a_schema_of_seed_and_lexicon_schema_runs", {
-  # Every other schema block has a default, so a schema holding only these two runs.
-  # The Python engine raised KeyError 'matching'. Pinned identically in
-  # test_run_pipeline.py.
+test_that("a_schema_of_a_seed_alone_runs", {
+  # Every other schema block has a default, so a schema holding only the seed runs, and a
+  # `lexicon_schema` left out or empty requires `word` and the frequency column. The
+  # Python engine raised KeyError 'matching' and then KeyError 'lexicon_schema'. Pinned
+  # identically in test_run_pipeline.py.
+  stimuli <- lapply(c("", "lexicon_schema:", "lexicon_schema: {optional: [pos]}",
+                      "lexicon_schema: {required: word}",
+                      "lexicon_schema: {required: [word, freq_zipf]}"), function(block) {
+    out <- tmp_out()
+    schema <- file.path(out, "schema.yaml")
+    writeLines(c("seed: 7", block), schema)
+    res <- run_quiet(write_design(out, corpus_lines()), schema, outdir = file.path(out, "out"))
+    readLines(res$stimuli)
+  })
+  expect_gt(length(stimuli[[1]]), 1L)
+  expect_length(unique(stimuli), 1L)
+  # An empty file is a schema that leaves every block out, and the seed is then 1.
   out <- tmp_out()
   schema <- file.path(out, "schema.yaml")
-  writeLines(c("seed: 7", "lexicon_schema:", "  required: [word, freq_zipf]"), schema)
+  file.create(schema)
   res <- run_quiet(write_design(out, corpus_lines()), schema, outdir = file.path(out, "out"))
   expect_true(file.exists(res$stimuli))
 })

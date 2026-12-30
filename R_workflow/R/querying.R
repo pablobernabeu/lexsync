@@ -2,7 +2,17 @@
 # lexical dimensions on which stimuli are matched. Written in base R to keep the
 # package's dependency surface small.
 
+# The column a schema names for the frequency dimension, freq_zipf by default. Mirrors
+# _frequency_column in python_workflow/src/lexsync/querying.py.
+.frequency_column <- function(schema) {
+  schema[["dimensions"]][["frequency"]][["column"]] %||% "freq_zipf"
+}
+
 #' Validate a lexicon against the schema column contract
+#'
+#' A lexicon needs the columns that the schema's `lexicon_schema$required` lists, and in
+#' any case `word` and the frequency column, which [load_lexicon()] reads. A schema
+#' without the block, or with nothing in it, requires those two alone.
 #'
 #' @param df A candidate lexicon data frame.
 #' @param schema The parsed schema, such as
@@ -10,7 +20,8 @@
 #' @return `TRUE`, invisibly, or an informative error.
 #' @keywords internal
 validate_lexicon <- function(df, schema) {
-  required <- unlist(schema[["lexicon_schema"]][["required"]], use.names = FALSE)
+  required <- c(unlist(schema[["lexicon_schema"]][["required"]], use.names = FALSE),
+                "word", .frequency_column(schema))
   missing <- setdiff(required, names(df))
   if (length(missing)) {
     stop(sprintf("lexsync: lexicon is missing required column(s): %s",
@@ -273,7 +284,9 @@ count_syllables <- function(word) {
 #' @param path Path to a derived lexicon CSV.
 #' @param schema The parsed schema, such as
 #'   `yaml::read_yaml(system.file("extdata", "schema.yaml", package = "lexsync"))`. Its
-#'   `dimensions$frequency$column` names the frequency column.
+#'   `dimensions$frequency$column` names the frequency column, `freq_zipf` by default.
+#'   The file must have `word`, that column and any other that
+#'   `lexicon_schema$required` lists.
 #' @param language Optional language label to record in a `language` column.
 #' @return A data frame with at least `word`, `length`, `n_syllables`,
 #'   `frequency` and `id`, plus the frequency column the schema names (by default
@@ -292,7 +305,7 @@ count_syllables <- function(word) {
 load_lexicon <- function(path, schema, language = NULL) {
   df <- as.data.frame(read_csv_utf8(path), stringsAsFactors = FALSE)
   validate_lexicon(df, schema)
-  freq_col <- schema[["dimensions"]][["frequency"]][["column"]] %||% "freq_zipf"
+  freq_col <- .frequency_column(schema)
   .require_numbers(df[[freq_col]], freq_col)
   df$word <- .lower_invariant(.trim_invariant(df$word))
   keep <- !is.na(df$word) & nzchar(df$word) & !is.na(df[[freq_col]])

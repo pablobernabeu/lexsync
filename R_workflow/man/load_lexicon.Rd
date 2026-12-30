@@ -11,7 +11,9 @@ load_lexicon(path, schema, language = NULL)
 
 \item{schema}{The parsed schema, such as
 \code{yaml::read_yaml(system.file("extdata", "schema.yaml", package = "lexsync"))}. Its
-\code{dimensions$frequency$column} names the frequency column.}
+\code{dimensions$frequency$column} names the frequency column, \code{freq_zipf} by default.
+The file must have \code{word}, that column and any other that
+\code{lexicon_schema$required} lists.}
 
 \item{language}{Optional language label to record in a \code{language} column.}
 }

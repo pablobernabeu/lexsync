@@ -77,6 +77,10 @@
   datasheet records the values the run used, 1 and 2. It recorded none, and the
   Methods paragraph then stopped before the sentences on the lists and the trial
   order.
+* `load_lexicon()` requires `word` and the frequency column that the schema
+  names, `freq_zipf` by default, whether or not the schema's `lexicon_schema`
+  lists them. A lexicon without one stopped with an empty message or with
+  'replacement has 0 rows'.
 * `resample: false` in a design draws no resampled sets, where the run stopped with
   'subscript out of bounds'. Any other value that is not a block, such as
   `resample: true`, is refused with an error that says what the key takes.

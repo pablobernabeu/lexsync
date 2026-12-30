@@ -263,7 +263,8 @@ def run_pipeline(design_path: str, schema_path: str | None = None, outdir: str =
     # after a line announcing which schema the run would have used.
     design = read_config(design_path)
     schema_path, _ = resolve_schema(schema_path, design_path=design_path)
-    schema = read_config(schema_path)
+    # An empty file parses to None, which the R engine reads as a schema of no blocks.
+    schema = read_config(schema_path) or {}
     # Everything a design can be refused for without reading its lexicon is checked
     # here, before the output directory is touched: the keys, the name and language,
     # n_per_condition, the metadata written into the experiments, the events, the

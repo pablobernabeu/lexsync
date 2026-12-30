@@ -111,6 +111,14 @@ no function signature changes.
   out does in both. Python stopped with a `TypeError` or an error about the value
   `None`, and wrote the word None into an experiment as its fixation, its
   feedback or the key that shows the next part of a sentence.
+- A schema without a `lexicon_schema` block, or with nothing in it, runs in both
+  engines. The lexicon then needs `word` and the frequency column that the
+  schema names, `freq_zipf` by default. R checked nothing, so a missing column
+  gave an empty error message, and Python stopped with a bare `KeyError`. The
+  two columns are also required beside any that the block lists, so a lexicon
+  without one gets the error that names the missing column. In Python, an empty
+  schema file, `required: word` and a lexicon under another frequency column
+  with no `freq_zipf` work as in R.
 - When a schema gives no `seed`, or a design's `resample` block no `n_sets`, the
   datasheet records the values the run used, 1 and 2. It recorded none, and in R
   the Methods paragraph then stopped before the sentences on the lists and the
