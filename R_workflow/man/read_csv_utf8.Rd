@@ -27,7 +27,8 @@ every other word, \code{null}, \code{nan} and \code{none} included, is a value. 
 named in \code{as_character} then takes its type from all of its values: numeric when every value
 is a plain decimal number (no thousands separators), logical when every value is
 TRUE or FALSE in upper, lower or title case, and text otherwise. Dates are never
-parsed. A UTF-8 byte-order mark is ignored.
+parsed. A UTF-8 byte-order mark is ignored, a line may end in a line feed, a carriage
+return or both, and a blank line is skipped.
 }
 \details{
 A row with more cells than the header is refused, and the error names the file and the

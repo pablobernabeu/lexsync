@@ -331,6 +331,36 @@ def test_read_csv_utf8_keeps_the_last_row_whichever_line_break_the_file_uses(
     assert out["a\nnote"].isna().tolist() == [False, False, False, last == "4"]
 
 
+# Pins the same files as "read_csv_utf8 skips a blank line whichever line break the file
+# uses" in test-io_utils.R. The R engine read a blank line of a file of carriage returns as
+# a row of missing cells, and pandas took the comma of an empty first cell for part of the
+# break before it, so this engine moved the row a column to the left.
+@pytest.mark.parametrize("blank", ["", "  "])
+@pytest.mark.parametrize("eol", ["\n", "\r\n", "\r"])
+def test_read_csv_utf8_skips_a_blank_line_whichever_line_break_the_file_uses(
+        tmp_path, eol, blank):
+    def read(*lines, **options):
+        path = tmp_path / "f.csv"
+        path.write_bytes("".join(line + eol for line in lines).encode("utf-8"))
+        out = read_csv_utf8(str(path), **options)
+        return {name: _cells(out[name], len(out)) for name in out.columns}
+
+    assert read(blank, "word,aoa,note", blank, "dog,3.1,x", blank, blank, ',3.4,"a\rb"',
+                'cat,2,5" tall', blank, 'hen,1,"c"') == {
+        "word": ["dog", None, "cat", "hen"], "aoa": [3.1, 3.4, 2, 1],
+        "note": ["x", "a\rb", '5" tall', "c"]}
+    # A line of tabs alone is blank in a tab-separated file.
+    assert read("a\tb", "\t", '1\t"2', "\t", "\t3", delim="\t") == {
+        "a": [1, None], "b": ['"2', "3"]}
+
+
+def test_read_csv_utf8_reads_a_file_that_mixes_line_breaks(tmp_path):
+    path = tmp_path / "f.csv"
+    path.write_bytes(b"a,b\r\n1,2\r3,4\n\r,6\r\n")
+    out = read_csv_utf8(str(path))
+    assert _cells(out["a"], 3) == [1, 3, None] and out["b"].tolist() == [2, 4, 6]
+
+
 def test_read_csv_utf8_reads_a_tab_separated_file_of_carriage_returns(tmp_path):
     path = tmp_path / "f.tsv"
     path.write_bytes(b'a"\tb\r1\t2\r3\t4')

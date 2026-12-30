@@ -9,6 +9,7 @@ from __future__ import annotations
 import codecs
 import csv
 import hashlib
+import io
 import math
 import os
 import re
@@ -123,6 +124,7 @@ _COMPRESSED = (".gz", ".bz2", ".xz", ".zip", ".zst", ".tar")
 # tabs between that mark and the end of the cell, None when text stands there.
 _QUOTED_CELL = re.compile(
     rb'(?<![^,\r\n])"[^"]*(?:""[^"]*)*("?)([ \t]*(?=[,\r\n]|\Z))?')
+_CELL_OR_BREAK = re.compile(_QUOTED_CELL.pattern + rb"|\r\n?")
 
 
 def _csv_rows(data: bytes, delim: str = ",") -> list:
@@ -132,6 +134,23 @@ def _csv_rows(data: bytes, delim: str = ",") -> list:
     if delim != "\t":
         data = _QUOTED_CELL.sub(b"-", data)
     return [line for line in re.split(rb"[\r\n]", data) if line.strip(b" \t")]
+
+
+def _with_line_feeds(data: bytes, delim: str = ",") -> bytes:
+    """The same rows with a line feed in place of each break that is no part of a cell.
+
+    After a blank line that ends in a carriage return alone, the break of the old Macintosh
+    format, pandas takes the comma of an empty first cell for part of the break, and the
+    row moves one column to the left. A break inside a quoted cell stays as it is. A
+    tab-separated file has no quoted cells, and its lines of white space, which pandas
+    would read as rows of empty cells, are left out, as the R engine's reader leaves them.
+    Mirrors .with_line_feeds in R_workflow/R/io_utils.R.
+    """
+    if delim == "\t":
+        return b"\n".join(_csv_rows(data, delim))
+    if not re.search(rb"\r(?!\n)", data):
+        return data
+    return _CELL_OR_BREAK.sub(lambda found: b"\n" if found[0][:1] == b"\r" else found[0], data)
 
 
 def _refuse_misplaced_mark(data: bytes, path) -> None:
@@ -201,7 +220,8 @@ def read_csv_utf8(path: str, as_character=None, delim: str = ",") -> pd.DataFram
     not named in ``as_character`` then takes its type from all of its values (see
     _type_column), and a column named there stays text. A name in ``as_character`` that
     the header does not carry is ignored, and ``as_character=True`` keeps every column
-    as text. A UTF-8 byte-order mark is ignored.
+    as text. A UTF-8 byte-order mark is ignored, a line may end in a line feed, a carriage
+    return or both, and a blank line is skipped.
 
     A row with more cells than the header is refused, and the error names the file and the
     row. A comma inside a cell needs quotation marks round the cell. The cells that a short
@@ -231,15 +251,16 @@ def read_csv_utf8(path: str, as_character=None, delim: str = ",") -> pd.DataFram
     if not os.path.exists(path):
         raise FileNotFoundError(f"lexsync: file not found: '{path}'")
     options = ({"sep": "\t", "quoting": csv.QUOTE_NONE} if delim == "\t" else {})
-    data = None
+    data, source = None, path
     if not str(path).lower().endswith(_COMPRESSED):
         with open(path, "rb") as handle:
             # Without the byte-order mark some programs put first.
             data = handle.read().removeprefix(codecs.BOM_UTF8)
         if delim != "\t":
             _refuse_misplaced_mark(data, path)
+        source = io.BytesIO(_with_line_feeds(data, delim))
     try:
-        raw = pd.read_csv(path, encoding="utf-8", header=None, dtype=str,
+        raw = pd.read_csv(source, encoding="utf-8", header=None, dtype=str,
                           keep_default_na=False, na_filter=False, **options)
     except pd.errors.EmptyDataError:
         # readr reads an empty file as a frame of no columns, and so does this engine.

@@ -75,7 +75,8 @@ before pandas 3 made `str` its default string dtype.
 A row with more cells than the header is rejected too, with an error that names the file and the
 row. The usual cause is a comma in a sentence that has no quotation marks round it, which would move
 the later cells of the row one column along. Put a cell that holds a comma in quotation marks, and
-double any quotation mark inside it. The cells that a short row lacks are missing.
+double any quotation mark inside it. The cells that a short row lacks are missing. A line may end in
+a line feed, a carriage return or both, and a blank line is skipped.
 
 A quotation mark at the start of a cell opens the cell, and the next mark that is not doubled closes
 it, even several rows below. A mark left open would so join rows. A file is therefore rejected, with

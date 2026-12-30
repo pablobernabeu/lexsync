@@ -526,41 +526,32 @@
   cell == 0L | at > cells$close[pmax(cell, 1L)]
 }
 
-# The byte that ends a file's lines, taken from the break after its header: a carriage
-# return in the old Macintosh format, and otherwise a line feed, alone or after a carriage
-# return. With `quoted`, a break between quotation marks is part of a cell.
-.line_break <- function(bytes, quoted) {
-  at <- 0L
-  marks <- 0
-  repeat {
-    from <- at + 1L
-    if (from > length(bytes)) return(as.raw(10L))
-    at <- grepRaw("[\r\n]", bytes, offset = from)
-    if (!length(at)) return(as.raw(10L))
-    if (quoted) marks <- marks + sum(bytes[from:at] == as.raw(34L))
-    if (marks %% 2 == 0) break
-  }
-  alone <- at == length(bytes) || bytes[at + 1L] != as.raw(10L)
-  if (bytes[at] == as.raw(13L) && alone) as.raw(13L) else as.raw(10L)
-}
-
-# The path of a copy of a file with a line break added at its end, or the path itself
-# when the file ends in one or is compressed. readr drops a last row with no line break
-# after it when the row has fewer cells than the header, and the surplus cells of such a
-# row when it has more, and reports neither. The break is the one the file uses, since
-# readr also drops the last row of a file of carriage returns when a line feed ends it,
-# and such a line feed is taken off.
-.with_final_newline <- function(path, delim = ",") {
+# The path of a copy of a file whose rows all end in a line feed, or the path itself when
+# they do already, or end in a carriage return and a line feed, and when the file is
+# compressed. In a file whose lines end in a carriage return alone, the old Macintosh
+# format, readr takes a blank line for a row of missing cells, and it drops the last row
+# when a line feed follows it. It also drops a last row with no line break after it when the
+# row has fewer cells than the header, and the surplus cells of such a row when it has
+# more, and reports neither. A break inside a quoted cell is part of the cell and stays as
+# it is.
+.with_line_feeds <- function(path, delim = ",") {
   if (grepl("[.](gz|bz2|xz|zip)$", path)) return(path)
-  bytes <- readBin(path, "raw", file.size(path))
+  bytes <- .without_bom(readBin(path, "raw", file.size(path)))
   if (!length(bytes)) return(path)
-  if (!identical(delim, "\t")) .quoted_cells(.without_bom(bytes), path)
-  end <- .line_break(bytes, quoted = !identical(delim, "\t"))
-  last <- bytes[length(bytes)]
-  if (last == end) return(path)
-  if (last == as.raw(10L)) bytes <- bytes[-length(bytes)]
+  lf <- as.raw(10L)
+  returns <- which(bytes == as.raw(13L))
+  if (!identical(delim, "\t")) {
+    returns <- returns[.unquoted(returns, .quoted_cells(bytes, path))]
+  }
+  alone <- c(bytes, as.raw(0L))[returns + 1L] != lf
+  ended <- bytes[length(bytes)] == lf
+  if (ended && !any(alone)) return(path)
+  if (any(alone)) {
+    bytes[returns[alone]] <- lf
+    bytes <- bytes[!seq_along(bytes) %in% returns[!alone]]
+  }
   copy <- tempfile("lexsync_", fileext = ".csv")
-  writeBin(if (bytes[length(bytes)] == end) bytes else c(bytes, end), copy)
+  writeBin(if (bytes[length(bytes)] == lf) bytes else c(bytes, lf), copy)
   copy
 }
 
@@ -572,7 +563,8 @@
 #' named in `as_character` then takes its type from all of its values: numeric when every value
 #' is a plain decimal number (no thousands separators), logical when every value is
 #' TRUE or FALSE in upper, lower or title case, and text otherwise. Dates are never
-#' parsed. A UTF-8 byte-order mark is ignored.
+#' parsed. A UTF-8 byte-order mark is ignored, a line may end in a line feed, a carriage
+#' return or both, and a blank line is skipped.
 #'
 #' A row with more cells than the header is refused, and the error names the file and the
 #' row. A comma inside a cell needs quotation marks round the cell. The cells that a short
@@ -603,7 +595,9 @@ read_csv_utf8 <- function(path, as_character = character(0), delim = ",") {
   }
   # The header row is read as data, so that the names are seen before readr repairs a
   # duplicate, and every cell as text with nothing trimmed or treated as missing, so
-  # that the rule below is the only one applied.
+  # that the rule below is the only one applied. One thread, because readr with several
+  # lost a row, with no message, of some small files that have a blank line below the header
+  # and a line break inside a quoted cell.
   options <- list(
     col_names = FALSE,
     col_types = readr::cols(.default = readr::col_character()),
@@ -612,9 +606,10 @@ read_csv_utf8 <- function(path, as_character = character(0), delim = ",") {
     show_col_types = FALSE,
     progress = FALSE,
     lazy = FALSE,
+    num_threads = 1L,
     locale = readr::locale(encoding = "UTF-8")
   )
-  source <- .with_final_newline(path, delim)
+  source <- .with_line_feeds(path, delim)
   if (!identical(source, path)) on.exit(unlink(source), add = TRUE)
   # readr warns about any row that does not fit the header. The warning is held back, so
   # that a refused file gives its error alone, and given again for a file that is read.

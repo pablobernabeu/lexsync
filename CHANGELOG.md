@@ -38,6 +38,17 @@ no function signature changes.
   as `height 5"`, is refused too. Python read such a file, and R gave it no
   rows. Write the name as `"height 5"""`. A mark left open in the header ended
   the R session.
+- A blank line is skipped by both engines in a CSV file whose lines end in a
+  carriage return alone, the old Macintosh format. R read it as a row of missing
+  values, which stops an item table with an error. In Python, a row after such a
+  line moved one column to the left when its first cell was empty. A line of tabs
+  alone in a tab-separated file is a blank line in Python too, where it was a row
+  of missing values. In R, a file may also mix the kinds of line break, as in
+  Python.
+- The R engine keeps all the rows of a small CSV file that has a blank line below
+  its header and a line break inside a quoted cell. readr could lose one, with no
+  message, when it read the file with several threads. The engine now reads with
+  one.
 - A set filter compares numbers by one rule in both engines. A whole number is
   written in full and any other number to 15 significant digits, neither with an
   exponent, and beside a number, a text that writes a number counts as that

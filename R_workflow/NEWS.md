@@ -25,6 +25,13 @@
   the header, a mark inside an unquoted column name, such as `height 5"`, is
   refused too, because the file was then read as having no rows. Write such a
   name as `"height 5"""`. A mark left open in the header ended the R session.
+* A blank line is skipped in a CSV file whose lines end in a carriage return alone,
+  the old Macintosh format, as in any other. It was read as a row of missing
+  values, which stops an item table with an error. A file may also mix the kinds of
+  line break.
+* A small CSV file with a blank line below its header and a line break inside a
+  quoted cell keeps all its rows. readr could lose one, with no message, when it
+  read the file with several threads. lexsync now reads with one.
 * Every decimal is written to a CSV file as the shortest text that reads back as
   the same number, as the Python engine writes it. About 0.3% of decimals came
   out with 17 digits, such as 0.053900000000000003 for 0.0539. A mask sized from

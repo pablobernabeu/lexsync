@@ -246,6 +246,36 @@ test_that("read_csv_utf8 keeps the last row whichever line break the file uses",
   expect_identical(out$b, c(2, 4))
 })
 
+# Pins the same files as the test of a blank line in test_io_utils.py. This engine read a
+# blank line of a file of carriage returns as a row of missing cells, and the Python engine
+# moved the row after one a column to the left when its first cell was empty.
+test_that("read_csv_utf8 skips a blank line whichever line break the file uses", {
+  read <- function(text, ...) as.list(read_csv_utf8(write_fixture(charToRaw(text)), ...))
+  for (eol in c("\n", "\r\n", "\r")) for (blank in c("", "  ")) {
+    file <- function(...) paste0(paste(c(...), collapse = eol), eol)
+    expect_no_warning(out <- read(file(blank, "word,aoa,note", blank, "dog,3.1,x", blank, blank,
+                                       ",3.4,\"a\rb\"", "cat,2,5\" tall", blank, "hen,1,\"c\"")))
+    expect_identical(out, list(word = c("dog", NA, "cat", "hen"), aoa = c(3.1, 3.4, 2, 1),
+                               note = c("x", "a\rb", "5\" tall", "c")), info = encodeString(eol))
+    # A line of tabs alone is blank in a tab-separated file.
+    expect_identical(read(file("a\tb", "\t", "1\t\"2", "\t", "\t3"), delim = "\t"),
+                     list(a = c(1, NA), b = c("\"2", "3")), info = encodeString(eol))
+  }
+  # A file may mix the breaks.
+  expect_identical(read("a,b\r\n1,2\r3,4\n\r,6\r\n"),
+                   list(a = c(1, 3, NA), b = c(2, 4, 6)))
+})
+
+test_that("read_csv_utf8 keeps every row when readr has several threads", {
+  # With a blank line below the header, readr shared even a file of five rows among its
+  # threads, and one that began inside a quoted line break lost the row after it.
+  old <- options(readr.num_threads = 4L)
+  on.exit(options(old))
+  out <- read_csv_utf8(write_fixture(charToRaw(
+    'a,b\n\n12,rs\nrs,"a, b"\n-0.5,"\r"\n12,TRUE\nx,12\n')))
+  expect_identical(out$a, c("12", "rs", "-0.5", "12", "x"))
+})
+
 test_that("read_csv_utf8 reads an empty file as no columns", {
   out <- read_csv_utf8(write_fixture(raw(0)))
   expect_identical(ncol(out), 0L)
