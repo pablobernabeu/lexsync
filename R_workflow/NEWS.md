@@ -18,13 +18,15 @@
   unquoted comma moved the later cells of its row one column along, so an
   experiment could present a target cut in two.
 * A misplaced quotation mark in a CSV file is an error that names the file and
-  the row. A mark left open closed at the next one, or at the end of the file,
-  and the rows between became one. A word could take the rating of another word
-  in this way, and an item could leave its table, with no message. A mark that
-  is never closed is refused, as is text after the mark that closes a cell. In
-  the header, a mark inside an unquoted column name, such as `height 5"`, is
-  refused too, because the file was then read as having no rows. Write such a
-  name as `"height 5"""`. A mark left open in the header ended the R session.
+  the row. A cell without its closing mark ran on to the next mark, or to the end
+  of the file, and the rows in between became one. A word could take the rating
+  of another word in this way, and an item could leave its table, with no
+  message. A mark that is never closed is refused, as is text after the mark that
+  closes a cell. In the header, a mark inside an unquoted column name, such as
+  `height 5"`, is refused too, because the file was then read as having no rows.
+  Write such a name as `"height 5"""`. A mark left open in the header ended the R
+  session. A file compressed as `.gz`, `.bz2`, `.xz` or `.zip` is unpacked and
+  read by the same rules.
 * A blank line is skipped in a CSV file whose lines end in a carriage return alone,
   the old Macintosh format, as in any other. It was read as a row of missing
   values, which stops an item table with an error. A file may also mix the kinds of

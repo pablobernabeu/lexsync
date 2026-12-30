@@ -154,13 +154,17 @@ test_that("read_csv_utf8 refuses a row it cannot place", {
   refused(c("a,b", '1,2,"3', "4,5"), sprintf(unclosed, 2L))
   # A tab-separated file is read with no quoting, so there is no hint about it.
   refused(c("a\tb", '1\t"2', "3\t4\t5"), paste0(sprintf(long, 3L, 3L, 2L)), delim = "\t")
+  # The count is given when readr reports a zero byte in the same row.
+  path <- write_fixture(c(charToRaw("a,b\n1"), as.raw(0L), charToRaw(",2,3\n")))
+  expect_error(suppressWarnings(read_csv_utf8(path)), sprintf(sprintf(long, 2L, 3L, 2L), path),
+               fixed = TRUE)
 })
 
 # Pins the same files as test_read_csv_utf8_refuses_a_misplaced_quotation_mark in
-# test_io_utils.py. A mark left open closed at the next one, in whatever row that stood, so
-# the rows between became one and a word took the values of another, with no message. A
-# mark left open in the header ended the R session, and one inside an unquoted column name
-# made column names of the whole file.
+# test_io_utils.py. A cell without its closing mark ran on to the next mark, in whatever row
+# that stood, so the rows in between became one and a word took the values of another, with
+# no message. A mark left open in the header ended the R session, and one inside an unquoted
+# column name made column names of the whole file.
 test_that("read_csv_utf8 refuses a misplaced quotation mark", {
   refused <- function(text, message) {
     path <- write_fixture(charToRaw(text))
@@ -172,7 +176,8 @@ test_that("read_csv_utf8 refuses a misplaced quotation mark", {
   unclosed <- paste("lexsync: row %d of '%%s', counting the header, has a quotation mark that",
                     "is never closed.")
   header <- paste("lexsync: the header of '%s' has a quotation mark inside an unquoted cell.",
-                  "Put the column name in quotation marks, and double the mark.")
+                  "Put the column name in quotation marks, with no space before the first, and",
+                  "double the mark inside it.")
   for (eol in c("\n", "\r\n", "\r")) {
     file <- function(...) paste0(paste(c(...), collapse = eol), eol)
     refused(file("word,note,aoa", 'dog,"a pet, tame,3.1', 'cat,"a pet",3.4',
@@ -204,15 +209,51 @@ test_that("read_csv_utf8 reads a well-placed quotation mark", {
                         note = c("a, b", "c", '5" tall', '"d"'), n = c(1, 2, 3, 4)))
   expect_identical(read('\ufeff"w","height 5"""\n"a ""b""","" \n"""","2"'),
                    list(w = c('a "b"', '"'), `height 5"` = c(NA, 2)))
-  # The marks of a compressed file are not looked at.
-  path <- tempfile(fileext = ".csv.gz")
-  con <- gzfile(path, "wb")
-  writeBin(charToRaw('w,note\ndog,"a, b"\ncat,"c"\n'), con)
-  close(con)
-  expect_identical(read_csv_utf8(path)$note, c("a, b", "c"))
   # A tab-separated file has no quoting.
   expect_identical(read('w\ta"b\ndog\t"1\ncat\t2" x\n', delim = "\t"),
                    list(w = c("dog", "cat"), `a"b` = c('"1', '2" x')))
+})
+
+# Pins the same files as test_read_csv_utf8_reads_a_compressed_file_by_the_same_rules in
+# test_io_utils.py. A mark left open in a compressed file joined rows in the Python engine,
+# with no message, and this engine read a blank line as a row when the lines ended in
+# carriage returns.
+test_that("read_csv_utf8 reads a compressed file by the same rules", {
+  text_after <- paste("lexsync: row 2 of '%s', counting the header, has a quoted cell with",
+                      "text after its closing quotation mark.")
+  long <- "lexsync: row 3 of '%s', counting the header, has 3 cells, but the header has 2."
+  open_as <- list(.gz = gzfile, .bz2 = bzfile, .xz = xzfile, .GZ = gzfile)
+  for (ending in names(open_as)) {
+    packed <- function(text) {
+      path <- tempfile(fileext = paste0(".csv", ending))
+      con <- open_as[[ending]](path, "wb")
+      writeBin(charToRaw(text), con)
+      close(con)
+      path
+    }
+    out <- read_csv_utf8(packed(paste0(intToUtf8(0xFEFF), 'w,note\r\rdog,"a, b"\r\r,c\rcat,')))
+    expect_identical(as.list(out), list(w = c("dog", NA, "cat"), note = c("a, b", "c", NA)),
+                     info = ending)
+    path <- packed('w,note\ndog,"a pet\ncat,"a pet"\n')
+    expect_error(read_csv_utf8(path), sprintf(text_after, path), fixed = TRUE)
+    path <- packed("w,note\ndog,a\ncat,a,b\n")
+    expect_no_warning(expect_error(read_csv_utf8(path), sprintf(long, path), fixed = TRUE))
+  }
+})
+
+test_that("read_csv_utf8 reads a zip archive by the same rules", {
+  skip_if_not_installed("zip")
+  dir <- tempfile("lexsync")
+  dir.create(dir)
+  zipped <- function(text) {
+    writeBin(charToRaw(text), file.path(dir, "f.csv"))
+    path <- tempfile(fileext = ".zip")
+    zip::zip(path, "f.csv", root = dir)
+    path
+  }
+  expect_identical(read_csv_utf8(zipped('w,note\r\rdog,"a, b"\r\rcat,c'))$w, c("dog", "cat"))
+  expect_error(read_csv_utf8(zipped('w,note\ndog,"a pet\ncat,"a pet"\n')),
+               "row 2 of .* has a quoted cell with text after its closing quotation mark")
 })
 
 test_that("read_csv_utf8 reads quoted commas and fills a short row", {
@@ -277,9 +318,11 @@ test_that("read_csv_utf8 keeps every row when readr has several threads", {
 })
 
 test_that("read_csv_utf8 reads an empty file as no columns", {
-  out <- read_csv_utf8(write_fixture(raw(0)))
-  expect_identical(ncol(out), 0L)
-  expect_identical(nrow(out), 0L)
+  # A file of a byte-order mark alone is empty too.
+  for (bytes in list(raw(0), as.raw(c(0xEF, 0xBB, 0xBF)), charToRaw("\r\r"))) {
+    out <- read_csv_utf8(write_fixture(bytes))
+    expect_identical(dim(out), c(0L, 0L), info = toString(bytes))
+  }
 })
 
 # Pins the same bits as NUMBER_BITS in test_io_utils.py. R's own parsers miss the

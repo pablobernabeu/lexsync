@@ -1,6 +1,11 @@
+import bz2
+import codecs
 import gzip
+import io
+import lzma
 import re
 import struct
+import zipfile
 
 import pandas as pd
 import pytest
@@ -231,14 +236,15 @@ _TEXT_AFTER = ("lexsync: row %d of '%%s', counting the header, has a quoted cell
 _UNCLOSED = ("lexsync: row %d of '%%s', counting the header, has a quotation mark that is never "
              "closed.")
 _HEADER_MARK = ("lexsync: the header of '%s' has a quotation mark inside an unquoted cell. Put "
-                "the column name in quotation marks, and double the mark.")
+                "the column name in quotation marks, with no space before the first, and double "
+                "the mark inside it.")
 
 
 # Pins the same files as "read_csv_utf8 refuses a misplaced quotation mark" in
-# test-io_utils.R. A mark left open closed at the next one, in whatever row that stood, so
-# the rows between became one and a word took the values of another, with no message. In the
-# R engine, such a mark in the header ended the session or made column names of the whole
-# file.
+# test-io_utils.R. A cell without its closing mark ran on to the next mark, in whatever row
+# that stood, so the rows in between became one and a word took the values of another, with
+# no message. In the R engine, such a mark in the header ended the session or made column
+# names of the whole file.
 @pytest.mark.parametrize("eol", ["\n", "\r\n", "\r"])
 @pytest.mark.parametrize("lines, message", [
     (["word,note,aoa", 'dog,"a pet, tame,3.1', 'cat,"a pet",3.4', 'cow,"farm animal",4.0',
@@ -280,13 +286,39 @@ def test_read_csv_utf8_reads_a_well_placed_quotation_mark(tmp_path):
         "n": [1, 2, 3, 4]}
     assert read('\ufeff"w","height 5"""\n"a ""b""","" \n"""","2"') == {
         "w": ['a "b"', '"'], 'height 5"': [None, 2]}
-    # The marks of a compressed file are not looked at.
-    path = tmp_path / "f.csv.gz"
-    path.write_bytes(gzip.compress(b'w,note\ndog,"a, b"\ncat,"c"\n'))
-    assert read_csv_utf8(str(path))["note"].tolist() == ["a, b", "c"]
     # A tab-separated file has no quoting.
     assert read('w\ta"b\ndog\t"1\ncat\t2" x\n', delim="\t") == {
         "w": ["dog", "cat"], 'a"b': ['"1', '2" x']}
+
+
+def _zipped(data):
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as archive:
+        archive.writestr("f.csv", data)
+    return out.getvalue()
+
+
+# Pins the same files as the two tests of a compressed file in test-io_utils.R. A mark left
+# open in one joined rows here, with no message, and the R engine read a blank line as a row
+# when the lines ended in carriage returns.
+@pytest.mark.parametrize("ending, pack", [
+    (".gz", gzip.compress), (".bz2", bz2.compress), (".xz", lzma.compress),
+    (".GZ", gzip.compress), (".zip", _zipped)])
+def test_read_csv_utf8_reads_a_compressed_file_by_the_same_rules(tmp_path, ending, pack):
+    path = tmp_path / ("f.csv" + ending)
+
+    def read(data):
+        path.write_bytes(pack(data))
+        return read_csv_utf8(str(path))
+
+    out = read(codecs.BOM_UTF8 + b'w,note\r\rdog,"a, b"\r\r,c\rcat,')
+    assert {name: _cells(out[name], 3) for name in out.columns} == {
+        "w": ["dog", None, "cat"], "note": ["a, b", "c", None]}
+    with pytest.raises(ValueError, match="^" + re.escape(_TEXT_AFTER % 2 % path) + "$"):
+        read(b'w,note\ndog,"a pet\ncat,"a pet"\n')
+    message = "lexsync: row 3 of '%s', counting the header, has 3 cells, but the header has 2."
+    with pytest.raises(ValueError, match=re.escape(message % path)):
+        read(b"w,note\ndog,a\ncat,a,b\n")
 
 
 def test_read_csv_utf8_refuses_an_overlong_row_of_a_tab_separated_file(tmp_path):
@@ -369,9 +401,11 @@ def test_read_csv_utf8_reads_a_tab_separated_file_of_carriage_returns(tmp_path):
 
 def test_read_csv_utf8_reads_an_empty_file_as_no_columns(tmp_path):
     path = tmp_path / "f.csv"
-    path.write_bytes(b"")
-    out = read_csv_utf8(str(path))
-    assert list(out.columns) == [] and len(out) == 0
+    # A file of a byte-order mark alone is empty too.
+    for data in (b"", codecs.BOM_UTF8, b"\r\r"):
+        path.write_bytes(data)
+        out = read_csv_utf8(str(path))
+        assert list(out.columns) == [] and len(out) == 0, data
 
 
 # Pins the same bits as "read_csv_utf8 parses a number to the double both engines

@@ -268,15 +268,16 @@ quotation mark inside it. The cells that a short row lacks are missing. A line
 may end in a line feed, a carriage return or both, and a blank line is skipped.
 
 A quotation mark at the start of a cell opens the cell, and the next mark that
-is not doubled closes it, even several rows below. A mark left open would so
-join rows. A file is therefore rejected, with the row in which the cell opens,
-when a mark is never closed or when text other than spaces and tabs follows a
-closing mark. A mark inside an unquoted cell, as in `5"`, is part of the cell,
-except in the header, where it is rejected. Write a column named `height 5"` as
-`"height 5"""`. When the next mark happens to stand at the end of a cell, the
-joined rows look like a quoted cell that holds line breaks, and no check can
-tell the two apart. A tab-separated file is read with no quoting, and the
-quotation marks of a compressed file are not checked.
+is not doubled closes it, even several rows below. A mark left open would
+therefore join rows, so a file is rejected, with an error that names the row in
+which the cell opens, when a mark is never closed or when text other than spaces
+and tabs follows a closing mark. A mark inside an unquoted cell, as in `5"`, is
+part of the cell, except in the header, where it is rejected. Write a column
+named `height 5"` as `"height 5"""`. When the next mark happens to stand at the
+end of a cell, the joined rows look like a quoted cell that holds line breaks,
+and no check can tell the two apart. A tab-separated file is read with no
+quoting. A file compressed as `.gz`, `.bz2`, `.xz` or `.zip` is unpacked and
+read by the same rules.
 
 The numbers themselves are parsed to the same double in both engines. Python's
 `float()` returns the double nearest the decimal. readr's parser and R's

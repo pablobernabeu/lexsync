@@ -41,7 +41,9 @@ mark and the end of the cell, which shows that a mark was left open or not doubl
 error names the file and the row in which the cell opens. A mark elsewhere in an unquoted
 cell, as in \verb{5" tall}, is part of the cell, but in the header it is refused. A mark left
 open that the next mark happens to close at the end of a cell cannot be told from a
-quoted cell that holds a line break. The quotation marks of a compressed file are not
-checked.
+quoted cell that holds a line break.
+
+A file compressed as \code{.gz}, \code{.bz2}, \code{.xz} or \code{.zip} is unpacked and read by the same
+rules.
 }
 \keyword{internal}

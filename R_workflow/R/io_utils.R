@@ -418,23 +418,19 @@
 }
 
 # Refuse a file with a row that has more cells than the header. readr puts the surplus
-# cells into the last column and says no more than that there were parsing issues. A
-# quotation mark never closed is refused by .quoted_cells() before readr sees the file,
-# and here in a compressed file, whose marks are not scanned. The rows are counted with
-# the header and without empty lines. Must stay identical to _refuse_misread_row in
-# python_workflow/src/lexsync/io_utils.py.
+# cells into the last column and says no more than that there were parsing issues. The rows
+# are counted with the header and without empty lines. Must stay identical to
+# _refuse_misread_row in python_workflow/src/lexsync/io_utils.py.
 .refuse_misread_row <- function(raw, path, delim) {
   issues <- readr::problems(raw)
-  # The counts of "4 columns" and "5 columns", and NA for "closing quote".
+  # The counts of "4 columns" and "5 columns", and NA for an issue of another kind, which
+  # the same row may have too.
   cells <- function(x) suppressWarnings(as.integer(sub(" columns$", "", x)))
-  long <- issues$row[which(cells(issues$actual) > cells(issues$expected))]
-  open <- issues$row[issues$expected %in% "closing quote"]
-  if (!length(c(long, open))) return(invisible(raw))
-  row <- min(long, open)
-  where <- sprintf("lexsync: row %d of '%s', counting the header, has", row, path)
-  if (row %in% open) stop(where, " a quotation mark that is never closed.", call. = FALSE)
-  found <- cells(issues$actual[issues$row == row])[1L]
-  stop(where, sprintf(" %d cells, but the header has %d.", found, ncol(raw)),
+  long <- which(cells(issues$actual) > cells(issues$expected))
+  if (!length(long)) return(invisible(raw))
+  first <- long[which.min(issues$row[long])]
+  stop(sprintf("lexsync: row %d of '%s', counting the header, has %d cells, but the header has %d.",
+               issues$row[first], path, cells(issues$actual[first]), ncol(raw)),
        if (!identical(delim, "\t")) {
          paste(" Put a cell that holds a comma in quotation marks, and double any",
                "quotation mark inside it.")
@@ -447,18 +443,41 @@
   if (length(bytes) >= 3L && identical(bytes[1:3], bom)) bytes[-(1:3)] else bytes
 }
 
+# The content of a file whose bytes are `stored`: those bytes, or what a compressed file
+# holds, so that its quotation marks and line breaks can be seen. A compressed file is known
+# by its first bytes, whatever its name, as readr knows it, and of a zip archive the first
+# file is read, as readr reads it. The Python engine leaves both to pandas, in _csv_bytes in
+# python_workflow/src/lexsync/io_utils.py.
+.unpacked <- function(stored, path) {
+  begins <- function(...) identical(stored[seq_len(...length())], as.raw(c(...)))
+  zipped <- begins(0x50, 0x4B, 0x03, 0x04)
+  packed <- zipped || begins(0x1F, 0x8B) || begins(0x42, 0x5A, 0x68) ||
+    begins(0xFD, 0x37, 0x7A, 0x58, 0x5A, 0x00)
+  if (!packed) return(stored)
+  con <- if (zipped) {
+    unz(path, utils::unzip(path, list = TRUE)$Name[1L], open = "rb")
+  } else {
+    gzfile(path, open = "rb")
+  }
+  on.exit(close(con))
+  parts <- list()
+  while (length(part <- readBin(con, "raw", 2^22))) parts[[length(parts) + 1L]] <- part
+  as.raw(unlist(parts))
+}
+
 # Where the quoted cells of a comma-separated file lie among its bytes, as the positions
 # of their opening and closing marks, or an error for a quotation mark that is out of
 # place. A mark opens a cell only at the cell's start, that is, at the start of the file or
 # after a comma or a line break. Inside the cell, two marks together stand for one. The
 # mark that closes the cell may have spaces and tabs after it, and then a comma, a line
-# break or the end of the file. Neither reader reports text there: a mark left open closes
-# at the next mark, in whatever row that stands, and the rows between become one. The error
-# names the row the cell opens in, counted as .refuse_misread_row() counts it. A mark
-# inside an unquoted cell is a character like any other, except in the header, where readr
-# then takes the rest of the file for column names. An open mark there ends the R session,
-# so this check comes before readr. Only the marks are visited. Must refuse what
-# _refuse_misplaced_mark in python_workflow/src/lexsync/io_utils.py refuses.
+# break or the end of the file. Neither reader reports text there: a cell without its
+# closing mark runs on to the next mark, in whatever row that stands, and the rows in
+# between become one. The error names the row the cell opens in, counted as
+# .refuse_misread_row() counts it. A mark inside an unquoted cell is a character like any
+# other, except in the header, where readr then takes the rest of the file for column
+# names. An open mark there ends the R session, so this check comes before readr. Only the
+# marks are visited. Must refuse what _refuse_misplaced_mark in
+# python_workflow/src/lexsync/io_utils.py refuses.
 .quoted_cells <- function(bytes, path) {
   code <- as.integer(bytes)
   marks <- which(code == 34L)
@@ -510,8 +529,9 @@
   }
   if (bare && row_of(bare) == 1L) {
     stop(sprintf(paste("lexsync: the header of '%s' has a quotation mark inside an",
-                       "unquoted cell. Put the column name in quotation marks, and double",
-                       "the mark."), path), call. = FALSE)
+                       "unquoted cell. Put the column name in quotation marks, with no",
+                       "space before the first, and double the mark inside it."), path),
+         call. = FALSE)
   }
   if (!is.null(fault)) {
     stop(sprintf("lexsync: row %d of '%s', counting the header, has %s",
@@ -526,32 +546,31 @@
   cell == 0L | at > cells$close[pmax(cell, 1L)]
 }
 
-# The path of a copy of a file whose rows all end in a line feed, or the path itself when
-# they do already, or end in a carriage return and a line feed, and when the file is
-# compressed. In a file whose lines end in a carriage return alone, the old Macintosh
-# format, readr takes a blank line for a row of missing cells, and it drops the last row
-# when a line feed follows it. It also drops a last row with no line break after it when the
-# row has fewer cells than the header, and the surplus cells of such a row when it has
-# more, and reports neither. A break inside a quoted cell is part of the cell and stays as
-# it is.
+# The path of an uncompressed copy of a file whose rows all end in a line feed, or the path
+# itself when they do already, or end in a carriage return and a line feed. In a file whose
+# lines end in a carriage return alone, the old Macintosh format, readr takes a blank line
+# for a row of missing cells, and it drops the last row when a line feed follows it. It also
+# drops a last row with no line break after it when the row has fewer cells than the header,
+# and the surplus cells of such a row when it has more, and reports neither. A break inside
+# a quoted cell is part of the cell and stays as it is.
 .with_line_feeds <- function(path, delim = ",") {
-  if (grepl("[.](gz|bz2|xz|zip)$", path)) return(path)
-  bytes <- .without_bom(readBin(path, "raw", file.size(path)))
-  if (!length(bytes)) return(path)
+  stored <- readBin(path, "raw", file.size(path))
+  bytes <- .without_bom(.unpacked(stored, path))
   lf <- as.raw(10L)
   returns <- which(bytes == as.raw(13L))
   if (!identical(delim, "\t")) {
     returns <- returns[.unquoted(returns, .quoted_cells(bytes, path))]
   }
   alone <- c(bytes, as.raw(0L))[returns + 1L] != lf
-  ended <- bytes[length(bytes)] == lf
-  if (ended && !any(alone)) return(path)
   if (any(alone)) {
     bytes[returns[alone]] <- lf
     bytes <- bytes[!seq_along(bytes) %in% returns[!alone]]
   }
+  # A file that is empty, or was but for a byte-order mark, becomes one blank line.
+  if (!identical(bytes[length(bytes)], lf)) bytes <- c(bytes, lf)
+  if (identical(bytes, stored)) return(path)
   copy <- tempfile("lexsync_", fileext = ".csv")
-  writeBin(if (bytes[length(bytes)] == lf) bytes else c(bytes, lf), copy)
+  writeBin(bytes, copy)
   copy
 }
 
@@ -576,8 +595,10 @@
 #' error names the file and the row in which the cell opens. A mark elsewhere in an unquoted
 #' cell, as in `5" tall`, is part of the cell, but in the header it is refused. A mark left
 #' open that the next mark happens to close at the end of a cell cannot be told from a
-#' quoted cell that holds a line break. The quotation marks of a compressed file are not
-#' checked.
+#' quoted cell that holds a line break.
+#'
+#' A file compressed as `.gz`, `.bz2`, `.xz` or `.zip` is unpacked and read by the same
+#' rules.
 #'
 #' @param path Path to a CSV file.
 #' @param as_character Character vector of column names that stay text, trimmed. A

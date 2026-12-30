@@ -30,14 +30,15 @@ no function signature changes.
   along, so an experiment could present a target cut in two. Python refused the
   file without naming it.
 - A misplaced quotation mark in a CSV file stops both engines with one error
-  that names the file and the row. A mark left open closed at the next one, or
-  at the end of the file, and the rows between became one. A word could take the
-  rating of another word in this way, and an item could leave its table, with no
-  message. A mark that is never closed is refused, as is text after the mark
-  that closes a cell. In the header, a mark inside an unquoted column name, such
-  as `height 5"`, is refused too. Python read such a file, and R gave it no
-  rows. Write the name as `"height 5"""`. A mark left open in the header ended
-  the R session.
+  that names the file and the row. A cell without its closing mark ran on to the
+  next mark, or to the end of the file, and the rows in between became one. A
+  word could take the rating of another word in this way, and an item could leave
+  its table, with no message. A mark that is never closed is refused, as is text
+  after the mark that closes a cell. In the header, a mark inside an unquoted
+  column name, such as `height 5"`, is refused too. Python read such a file, and
+  R gave it no rows. Write the name as `"height 5"""`. A mark left open in the
+  header ended the R session. A file compressed as `.gz`, `.bz2`, `.xz` or `.zip`
+  is unpacked and read by the same rules.
 - A blank line is skipped by both engines in a CSV file whose lines end in a
   carriage return alone, the old Macintosh format. R read it as a row of missing
   values, which stops an item table with an error. In Python, a row after such a
