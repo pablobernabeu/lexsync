@@ -138,7 +138,7 @@ words with a verified licence exists for them. Read a selection in either langua
 runs, and leave out what you find with `exclude_words`.
 
 `en.csv` is unchanged byte for byte, so a design written for lexsync 0.1 selects what it selected
-once it sets `matching.tie_break: bytes` (see [How matching works](#how-matching-works) below). The
+once it sets `matching.tie_break: bytes` (see [Matching procedure](#matching-procedure) below). The
 exceptions are a design that uses the `optimal` method, whose selections differ from those of
 lexsync 0.1 under either rule, and a design whose pool holds candidates that lack a matched value,
 which are now left out.
@@ -342,7 +342,7 @@ it, and the matcher excludes it before selecting whenever the column is a matche
 continuous predictor or a control. The run log and the datasheet count those exclusions per
 condition.
 
-## How matching works
+## Matching procedure
 
 `match_stimuli` runs in two stages, standardisation and selection, and both need at least one
 dimension in `match_on`. Without one, every candidate lies at distance zero from every anchor and

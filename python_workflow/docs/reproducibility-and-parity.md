@@ -24,7 +24,7 @@ different linear-algebra stacks, and each is a package in its own right. They sh
 specification made up of the schema, the design file, the algorithm and the rules for every point
 where an implementation could legitimately choose either of two answers.
 
-## What makes it hold
+## Mechanisms behind byte-identical output
 
 The guarantee rests on a set of mechanisms. Most of them have a cost, and each removes one way in
 which the two engines could come to differ.
@@ -134,7 +134,7 @@ between two rules, and both keep the guarantee. `bytes` compares the words' UTF-
 compares the SHA-256 of `lexsync-tie-v1|` followed by the word. The two engines compute and order
 either key identically. `bytes` reproduces the selections of lexsync 0.1, and `hash`, the
 default, removes the early-alphabet skew that spelling gives a condition decided by ties
-([Matching and designs](matching-and-designs.md#how-matching-works)). The salt is fixed and
+([Matching and designs](matching-and-designs.md#matching-procedure)). The salt is fixed and
 independent of the seed, which keys the trial order. A tie key built on the seed would change the
 items whenever a cohort's order was re-randomised, and would let a researcher choose among equally
 matched sets by re-seeding.
@@ -214,7 +214,7 @@ spelling of one name on one stem. Names in plain ASCII are unaffected. `run_all`
 design's stem before it runs any, and stops with an error if two designs would write the same files,
 such as `en-lexdec` and `en_lexdec`.
 
-## Where it stops
+## Limits of the guarantee
 
 `mahalanobis` and `optimal` are the two exceptions. The first inverts the pool's correlation matrix,
 and the last bits of that inverse depend on the linear-algebra backend, which need not be the same
@@ -268,7 +268,7 @@ while its Spanish and Chinese examples are slices of `es.csv` and `zh.csv` and a
 contain](https://github.com/pablobernabeu/lexsync/blob/main/corpora/ATTRIBUTION.md#what-the-derived-lexica-contain)
 says what to check in a selection.
 
-## How it is tested
+## Tests of the guarantee
 
 `tests/test_parity.py` carries 22 cases, one per worked design. They span English, Spanish and
 Mandarin Chinese and cover every item source and every paradigm: frequency and neighbourhood
@@ -364,7 +364,7 @@ committed datasheet for the English frequency contrast:
 - **Seed:** 2026  |  **Versions:** engine python, lexsync 0.2.0, python 3.13.7, pandas 2.3.2, numpy 2.3.2, scipy 1.17.1, …
 ```
 
-`Cross-engine determinism` is the caveat from 'Where it stops', recorded once per run. A design
+`Cross-engine determinism` is the caveat from 'Limits of the guarantee', recorded once per run. A design
 that uses `mahalanobis` or `optimal` says so here, in the record that accompanies the materials.
 
 The 'Selection transparency' section records how many items satisfied each condition's window

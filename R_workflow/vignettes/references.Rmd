@@ -1,5 +1,8 @@
 ---
 title: "References"
+description: >
+  The full entry of every work cited in the guides, the function reference and
+  the repository's designs.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{References}

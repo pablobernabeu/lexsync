@@ -67,7 +67,7 @@ times as the longest of their values has characters, counted when the experiment
 The count is in characters, not bytes, over every trial of every list, so each target and each list
 shows the same mask.
 
-## When a response is collected
+## Collection of responses
 
 A response event after a text event collects its key from that stimulus's onset. The stimulus stays
 on screen for its duration at most and a blank follows it. The window closes once the stimulus's
@@ -237,7 +237,7 @@ print(lexsync.required_fields({"paradigm": "self_paced_reading"}))
 Adding a paradigm means adding an entry to `PARADIGMS` in both engines, with its event sequence, its
 fields and its recipe. The backends then render it with no further code.
 
-## Where the items come from
+## Source of the items
 
 The corpus paradigms build their own items. Priming and self-paced reading cannot, because a prime,
 a target and a sentence with a marked critical region are editorial work. Those designs set

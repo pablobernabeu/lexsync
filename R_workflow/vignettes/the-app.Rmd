@@ -1,5 +1,8 @@
 ---
 title: "The app"
+description: >
+  The Shiny app over the package, from the choice of a paradigm to the
+  stimuli, the control report and the materials datasheet.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{The app}
@@ -233,7 +236,7 @@ unzipped folder repeats the run. The repeated run rewrites every output with the
 same bytes, apart from the run logs, which record when they were written. The
 Python lines write the Python engine's files beside them.
 
-## What you leave with
+## Files from a session
 
 A session in the app ends with the same artefacts a scripted run produces. The
 design YAML is portable across both engines, so a set assembled here can be

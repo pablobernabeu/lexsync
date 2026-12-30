@@ -291,7 +291,7 @@ counterbalancing recipe the design inherits. Omitting it gives `factorial`. A de
 supply an explicit `events` list and describe its own trial. Both approaches are covered in
 [Experiments and triggers](experiments-and-triggers.md).
 
-### What is checked before a run
+### Checks before a run
 
 Before it reads a lexicon or writes a file, `run_pipeline` checks the design and the schema with
 `validate_design`. When a design cannot be honoured, the run stops with the same error message in
@@ -330,7 +330,7 @@ alphabet. `bytes` gives it to the spelling that sorts first, as lexsync 0.1 did,
 version's selections, but it fills a condition decided by ties with early-alphabet words. Under
 either rule, `joint` and the default method, `standardised_euclidean`, give the same selection in
 the two engines without an RNG, as [Matching and
-designs](matching-and-designs.md#how-matching-works) explains.
+designs](matching-and-designs.md#matching-procedure) explains.
 
 A copy of the schema and of a small English, Spanish and Chinese lexicon is bundled inside the
 installed package, so the examples throughout these guides run without a clone:
@@ -348,7 +348,7 @@ print(sorted(p.name for p in data.iterdir()))
 The bundled lexica are 3000-word slices meant for examples and tests. The larger derived corpora are
 in `corpora/derived/` in the repository, and the worked designs read those.
 
-## What a run writes
+## Output of a run
 
 Under `--outdir`, a run writes the counterbalanced stimuli, the descriptives and comparisons that
 make up the realised-control report, a materials datasheet in JSON and Markdown, a run log in

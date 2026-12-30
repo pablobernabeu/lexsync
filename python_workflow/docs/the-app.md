@@ -95,7 +95,7 @@ standard deviations of the band a candidate must fall inside. It is collapsed by
 the schema already carries a default for every dimension. A zero there leaves that default in
 place, although you might expect it to narrow the window to zero width. Reproducing the exact
 window of a published study is the usual reason to open the panel. The panel gives the worked
-example that [Matching and designs](matching-and-designs.md#how-matching-works) discusses, a
+example that [Matching and designs](matching-and-designs.md#matching-procedure) discusses, a
 frequency k of 0.1111111111111111 for a band of the mean plus or minus a ninth of a standard
 deviation.
 
@@ -184,7 +184,7 @@ file beside it and no path outside the folder. Running the exported Python call,
 output with the same bytes, apart from the run logs, which record when they were written. The R
 lines write the R engine's files beside them.
 
-## What you leave with
+## Files from a session
 
 A session in the app ends with the same artefacts a scripted run produces. The design YAML is
 portable across both engines, so a set assembled here can be reproduced by a collaborator working

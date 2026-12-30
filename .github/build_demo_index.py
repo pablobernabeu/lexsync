@@ -131,6 +131,7 @@ PAGE = """<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Generated experiments &middot; lexsync</title>
+  <meta name="description" content="Browser experiments that lexsync generated from its example designs, to try without installing anything.">
   <link rel="icon" href="../logo.svg">
   <style>
     :root {{

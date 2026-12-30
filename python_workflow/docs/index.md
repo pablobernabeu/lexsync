@@ -144,7 +144,7 @@ categorisation, a lexical decision carrying practice and filler blocks, relation
 priming over pairs and a Mandarin Chinese contrast on a logographic script. A design
 with several counterbalancing versions has a link for each.
 
-## Where to go next
+## Further guides
 
 [Getting started](getting-started.md) covers installation, the command-line
 interface and the structure of a design file, which is where most of the work is

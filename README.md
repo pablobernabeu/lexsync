@@ -52,7 +52,7 @@ experiment. The [lexical-decision
 demonstration](https://pablobernabeu.github.io/lexsync/demos/en_lexdec_english.html)
 runs with nothing to install.
 
-## Why lexsync
+## Rationale
 
 Existing tools each cover part of the workflow. Stimulus-control packages such as
 'LexOPS', 'LIBRA' and 'LASTU' match words but do not build the experiment, while

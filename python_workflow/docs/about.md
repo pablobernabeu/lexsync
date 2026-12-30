@@ -6,7 +6,7 @@ them, with EEG triggers bound to stimulus onset on the laboratory targets. It is
 structurally identical packages, one for R and one for Python, and the two select byte-identical
 stimuli under the deterministic matching methods.
 
-## What it is for
+## Purpose
 
 Existing tools each cover part of the workflow. Stimulus-control packages such as LexOPS, LIBRA
 and LASTU match words but stop before the experiment exists. Experiment builders such as PsychoPy

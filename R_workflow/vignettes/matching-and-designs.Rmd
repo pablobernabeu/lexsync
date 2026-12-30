@@ -1,5 +1,8 @@
 ---
 title: "Matching, dimensions and designs"
+description: >
+  The lexical dimensions, pool filters, four matching methods, tolerance
+  windows, continuous designs and pseudowords.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Matching, dimensions and designs}

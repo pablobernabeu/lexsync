@@ -1,5 +1,8 @@
 ---
 title: "Reproducibility, parity and the materials datasheet"
+description: >
+  The guarantee that the R and Python engines select the same stimuli byte for
+  byte, its limits, and the records of each run.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Reproducibility, parity and the materials datasheet}
@@ -58,7 +61,7 @@ design <- list(
 )
 ```
 
-## What is guaranteed
+## Scope of the guarantee
 
 Given the same lexicon and the same design, the R and Python engines produce
 byte-identical stimuli under the `standardised_euclidean` and `joint` matching
@@ -102,7 +105,7 @@ number generator and because every operation that could depend on the ambient
 environment has been made independent of it. The Python engine agrees as well,
 although the two implementations share no code.
 
-## How byte-identical output is achieved
+## Mechanisms behind byte-identical output
 
 Cross-engine identity rests on a set of mechanisms, each of which removes one way
 in which the engines could otherwise differ.

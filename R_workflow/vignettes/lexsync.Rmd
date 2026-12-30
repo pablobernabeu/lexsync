@@ -1,5 +1,8 @@
 ---
 title: "Getting started with lexsync"
+description: >
+  A small frequency contrast from the design file to matched stimuli, a report
+  on the match and the experiment scripts.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Getting started with lexsync}
@@ -201,7 +204,7 @@ and counterbalancing recipe the design inherits. Omitting it gives `factorial`. 
 design may instead supply an explicit `events` list and describe its own trial.
 Both approaches are covered in *Experiments, paradigms and EEG triggers*.
 
-### What is checked before a run
+### Checks before a run
 
 Before it reads a lexicon or writes a file, `run_pipeline()` checks the design and
 the schema with `validate_design()`. When a design cannot be honoured, the run
@@ -296,7 +299,7 @@ and records the trigger codes in the trial data, since a browser cannot address 
 parallel port. Neither the matching nor the script generation requires PsychoPy,
 OpenSesame or any hardware to be installed.
 
-## Where next
+## Further articles
 
 Four further articles go into depth. *Matching, dimensions and designs* covers
 the lexical dimensions and their units, the four matching methods and when each

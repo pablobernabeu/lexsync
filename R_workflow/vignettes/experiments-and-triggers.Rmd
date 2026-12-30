@@ -1,5 +1,8 @@
 ---
 title: "Experiments, paradigms and EEG triggers"
+description: >
+  Trial events, paradigms, balanced lists and hardware triggers in the
+  experiment scripts for the three presentation targets.
 output: rmarkdown::html_vignette
 vignette: >
   %\VignetteIndexEntry{Experiments, paradigms and EEG triggers}
@@ -135,7 +138,7 @@ the experiments are written:
 The count is in characters, not bytes, over every trial of every list, so each
 target and each list shows the same mask.
 
-### When a response is collected
+### Collection of responses
 
 A response event after a text event collects its key from that stimulus's onset.
 The stimulus stays on screen for its duration at most and a blank follows it. The
