@@ -15,8 +15,9 @@ An *event* is a small dictionary::
 ``type``     one of fixation | text | mask | blank | region_by_region | response |
              question | feedback
 ``content``  a literal ("+", "#####") or a field reference ("{target}", "{sentence}"). A
-             literal, like a feedback event's messages, may be a number, which is shown in
-             full with no exponent, but not a YAML boolean: quote 'yes' or 'no'
+             literal, like a feedback event's messages, may be a number of up to 15
+             significant digits, which is shown in full with no exponent, but not a YAML
+             boolean: quote 'yes' or 'no'
 ``duration``  a per-trial duration, {from_column: <column>} or
              {jitter: [low, high], as: <column>}
 ``trigger``  a whole-number EEG code from 1 to 255, or the token "condition" / "item",

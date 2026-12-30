@@ -158,9 +158,10 @@ among its booleans, and PyYAML keeps them as text. lexsync reads them as text in
 `yes`, `no`, `on` or `off` is a boolean to both readers as well. A response key that YAML reads as a
 boolean is therefore rejected with an error that suggests quoting it, and so is a text that an event
 shows, such as `correct: Yes`. A number as such a text is written in full, with no exponent, so
-`1.0` shows 1 and `3000000000` all its digits. A norms entry names its join key `join_on`, since a
-bare `on` is read as true. `counterbalance.optimise` must be `true` or `false`, and any other value,
-such as `n` or `1`, is rejected with an error.
+`1.0` shows 1 and `3000000000` all its digits. Quote a number of more than 15 significant digits,
+which may be rounded. A norms entry names its join key `join_on`, since a bare `on` is read as true.
+`counterbalance.optimise` must be `true` or `false`, and any other value, such as `n` or `1`, is
+rejected with an error.
 
 Some known differences remain. PyYAML reads `1:30` as the base-60 number 90, `1_000` as 1000,
 `0b101` as 5 and `2026-10-13` as a date, and R reads all four as text. No worked design or schema

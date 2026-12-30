@@ -25,8 +25,8 @@ Each event is a list with a \code{type} (\code{fixation}, \code{text}, \code{mas
 \code{region_by_region}, \code{response}, \code{question} or \code{feedback}) and the keys its type
 reads.
 \code{content} is a literal or a \code{{field}} reference. A literal, like a feedback event's
-texts, may be a number, which is shown in full with no exponent, but not a YAML
-boolean: quote \code{'yes'} or \code{'no'}. An event's length, where it has
+texts, may be a number of up to 15 significant digits, which is shown in full with no
+exponent, but not a YAML boolean: quote \code{'yes'} or \code{'no'}. An event's length, where it has
 one, is \code{duration_ms}, or \code{duration_frames} converted at the schema's
 \code{presentation.assumed_refresh_hz}, and a fixation, text, mask or blank event may
 instead take a per-trial \code{duration} block (\code{from_column}, or \code{jitter} with an
