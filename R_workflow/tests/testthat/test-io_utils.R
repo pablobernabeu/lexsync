@@ -147,11 +147,72 @@ test_that("read_csv_utf8 refuses a row it cannot place", {
   refused(c("a,b", "1,2", '3,"4', "5,6", ""), sprintf(unclosed, 3L))
   refused(c("a,b", '1,"2'), sprintf(unclosed, 2L))
   refused(c("a,b", "1,2", '"'), sprintf(unclosed, 3L))
-  # The first bad row is the one named, and an unclosed mark before a surplus of cells.
-  refused(c("a,b", "1,2,3", '4,"5', "6,7"), paste0(sprintf(long, 2L, 3L, 2L), hint))
+  # The first bad row is the one named, and an unclosed mark before a surplus of cells,
+  # wherever it stands, because the marks are looked at before the rows are read.
+  refused(c("a,b", "1,2,3", "4,5,6"), paste0(sprintf(long, 2L, 3L, 2L), hint))
+  refused(c("a,b", "1,2,3", '4,"5', "6,7"), sprintf(unclosed, 3L))
   refused(c("a,b", '1,2,"3', "4,5"), sprintf(unclosed, 2L))
   # A tab-separated file is read with no quoting, so there is no hint about it.
   refused(c("a\tb", '1\t"2', "3\t4\t5"), paste0(sprintf(long, 3L, 3L, 2L)), delim = "\t")
+})
+
+# Pins the same files as test_read_csv_utf8_refuses_a_misplaced_quotation_mark in
+# test_io_utils.py. A mark left open closed at the next one, in whatever row that stood, so
+# the rows between became one and a word took the values of another, with no message. A
+# mark left open in the header ended the R session, and one inside an unquoted column name
+# made column names of the whole file.
+test_that("read_csv_utf8 refuses a misplaced quotation mark", {
+  refused <- function(text, message) {
+    path <- write_fixture(charToRaw(text))
+    expect_no_warning(expect_error(read_csv_utf8(path), sprintf(message, path), fixed = TRUE))
+  }
+  text_after <- paste("lexsync: row %d of '%%s', counting the header, has a quoted cell with",
+                      "text after its closing quotation mark. Close each cell that a",
+                      "quotation mark opens, and double any quotation mark inside it.")
+  unclosed <- paste("lexsync: row %d of '%%s', counting the header, has a quotation mark that",
+                    "is never closed.")
+  header <- paste("lexsync: the header of '%s' has a quotation mark inside an unquoted cell.",
+                  "Put the column name in quotation marks, and double the mark.")
+  for (eol in c("\n", "\r\n", "\r")) {
+    file <- function(...) paste0(paste(c(...), collapse = eol), eol)
+    refused(file("word,note,aoa", 'dog,"a pet, tame,3.1', 'cat,"a pet",3.4',
+                 'cow,"farm animal",4.0', "pig,farm animal,4.2"), sprintf(text_after, 2L))
+    refused(file("word,note,aoa", 'dog,"a pet,3.1', 'cat,"a pet,3.4', "cow,farm animal,4.0"),
+            sprintf(text_after, 2L))
+    # The row named is the one the cell opens in, past a quoted line break and blank lines.
+    refused(file("a,b", '"x', 'y",2', "", " ", '3,"a "b""', "4,5"), sprintf(text_after, 3L))
+    # A doubled mark does not close a cell.
+    refused(file("a,b", '1,"x""', "2,y"), sprintf(unclosed, 2L))
+    # The header.
+    refused(file('a,"b,c', "1,2,3"), sprintf(unclosed, 1L))
+    refused(file('"a,b', "1,2"), sprintf(unclosed, 1L))
+    refused(file('word,"note,aoa', 'dog,"x",3.1'), sprintf(text_after, 1L))
+    refused(file('word,height 5",aoa', "dog,1,3.1", "cat,2,3.4"), header)
+    refused(file("", 'word, "aoa"', "dog,3.1"), header)
+    refused(file("\ufeff", 'wo"rd,"aoa', "dog,3.1"), header)
+  }
+})
+
+# Pins the same files as test_read_csv_utf8_reads_a_well_placed_quotation_mark in
+# test_io_utils.py.
+test_that("read_csv_utf8 reads a well-placed quotation mark", {
+  read <- function(text, ...) as.list(read_csv_utf8(write_fixture(charToRaw(text)), ...))
+  # Spaces and tabs may follow a closing mark, and a mark inside an unquoted cell is part
+  # of it.
+  expect_identical(read('w,note,n\ndog,"a, b" ,1\ncat,"c"\t,2\nowl,5" tall,3\nhen, "d",4\n'),
+                   list(w = c("dog", "cat", "owl", "hen"),
+                        note = c("a, b", "c", '5" tall', '"d"'), n = c(1, 2, 3, 4)))
+  expect_identical(read('\ufeff"w","height 5"""\n"a ""b""","" \n"""","2"'),
+                   list(w = c('a "b"', '"'), `height 5"` = c(NA, 2)))
+  # The marks of a compressed file are not looked at.
+  path <- tempfile(fileext = ".csv.gz")
+  con <- gzfile(path, "wb")
+  writeBin(charToRaw('w,note\ndog,"a, b"\ncat,"c"\n'), con)
+  close(con)
+  expect_identical(read_csv_utf8(path)$note, c("a, b", "c"))
+  # A tab-separated file has no quoting.
+  expect_identical(read('w\ta"b\ndog\t"1\ncat\t2" x\n', delim = "\t"),
+                   list(w = c("dog", "cat"), `a"b` = c('"1', '2" x')))
 })
 
 test_that("read_csv_utf8 reads quoted commas and fills a short row", {

@@ -24,12 +24,20 @@ no function signature changes.
   of about 1e-34. `tost_equiv` then called two identical conditions not
   equivalent, `cohens_d` and `variance_ratio` gave values such as 1.29 and
   3.5e31, and the R run could stop while writing the comparisons.
-- A CSV row with more cells than the header, or with a quotation mark that is
-  never closed, stops both engines with one error that names the file and the
-  row. R read such a file with no more than a general warning. An unquoted comma
-  moved the later cells of its row one column along, so an experiment could
-  present a target cut in two, and an open quotation mark took the rest of the
-  file into one cell. Python refused the file without naming it.
+- A CSV row with more cells than the header stops both engines with one error
+  that names the file and the row. R read such a file with no more than a general
+  warning, and an unquoted comma moved the later cells of its row one column
+  along, so an experiment could present a target cut in two. Python refused the
+  file without naming it.
+- A misplaced quotation mark in a CSV file stops both engines with one error
+  that names the file and the row. A mark left open closed at the next one, or
+  at the end of the file, and the rows between became one. A word could take the
+  rating of another word in this way, and an item could leave its table, with no
+  message. A mark that is never closed is refused, as is text after the mark
+  that closes a cell. In the header, a mark inside an unquoted column name, such
+  as `height 5"`, is refused too. Python read such a file, and R gave it no
+  rows. Write the name as `"height 5"""`. A mark left open in the header ended
+  the R session.
 - A set filter compares numbers by one rule in both engines. A whole number is
   written in full and any other number to 15 significant digits, neither with an
   exponent, and beside a number, a text that writes a number counts as that

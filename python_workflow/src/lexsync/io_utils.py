@@ -6,6 +6,7 @@ hashing used by the run log (MD5, matching the R engine).
 """
 from __future__ import annotations
 
+import codecs
 import csv
 import hashlib
 import math
@@ -114,39 +115,81 @@ def _type_column(cells) -> pd.Series:
     return pd.Series([np.nan if v is None else v for v in cells], dtype=object)
 
 
-def _refuse_misread_row(path, delim, unclosed) -> None:
-    """Refuse a file with a row that cannot be split into the header's columns: one with
-    more cells than the header, or, with ``unclosed``, one with a quotation mark that is
-    never closed, which is the last row the file can be split into.
+# The endings by which pandas knows a compressed file.
+_COMPRESSED = (".gz", ".bz2", ".xz", ".zip", ".zst", ".tar")
+# A quoted cell, from the mark that opens it, which stands at the start of the file or
+# after a comma or a line break. Two marks together inside it stand for one. The first
+# group is the mark that closes it, empty when none does, and the second the spaces and
+# tabs between that mark and the end of the cell, None when text stands there.
+_QUOTED_CELL = re.compile(
+    rb'(?<![^,\r\n])"[^"]*(?:""[^"]*)*("?)([ \t]*(?=[,\r\n]|\Z))?')
+
+
+def _csv_rows(data: bytes, delim: str = ",") -> list:
+    """The rows of a file whose quotation marks are in place, with a dash for each quoted
+    cell. A line that is empty or holds nothing but white space is no row, to either
+    engine's reader. A tab-separated file has no quoted cells."""
+    if delim != "\t":
+        data = _QUOTED_CELL.sub(b"-", data)
+    return [line for line in re.split(rb"[\r\n]", data) if line.strip(b" \t")]
+
+
+def _refuse_misplaced_mark(data: bytes, path) -> None:
+    """Refuse a comma-separated file with a quotation mark that is out of place.
+
+    That is a mark never closed, text after the mark that closes a cell, and a mark inside
+    an unquoted header cell. pandas reports only the first, and only when no later mark
+    closes the cell. Otherwise a mark left open closes at the next mark, in whatever row
+    that stands, and the rows between become one. The error names the row the cell opens
+    in, counted as _refuse_misread_row counts it. A mark inside an unquoted cell is a
+    character like any other, except in the header, where the R engine's reader takes the
+    rest of the file for column names. Must refuse what .quoted_cells in
+    R_workflow/R/io_utils.R refuses.
+    """
+    def row_of(at):
+        return len(_csv_rows(data[:at] + b"-"))
+
+    # The first mark inside an unquoted cell, and the end of the last quoted one.
+    bare, last, fault = -1, 0, None
+    for cell in _QUOTED_CELL.finditer(data):
+        if bare < 0:
+            bare = data.find(b'"', last, cell.start())
+        last = cell.end()
+        if not cell[1]:
+            fault = "a quotation mark that is never closed."
+        elif cell[2] is None:
+            fault = ("a quoted cell with text after its closing quotation mark. Close each "
+                     "cell that a quotation mark opens, and double any quotation mark "
+                     "inside it.")
+        if fault:
+            break
+    else:
+        if bare < 0:
+            bare = data.find(b'"', last)
+    if bare >= 0 and row_of(bare) == 1:
+        raise ValueError(
+            "lexsync: the header of '%s' has a quotation mark inside an unquoted cell. Put "
+            "the column name in quotation marks, and double the mark." % path)
+    if fault:
+        raise ValueError("lexsync: row %d of '%s', counting the header, has %s"
+                         % (row_of(cell.start()), path, fault))
+
+
+def _refuse_misread_row(data: bytes, path, delim) -> None:
+    """Refuse a file with a row that has more cells than the header.
 
     pandas refuses such a file too, but its error names neither the file nor, after an
     empty line, the row. The rows are counted with the header and without empty lines.
     Must stay identical to .refuse_misread_row in R_workflow/R/io_utils.R.
     """
-    options = {"delimiter": "\t", "quoting": csv.QUOTE_NONE} if delim == "\t" else {}
-    # An unclosed quotation mark makes the rest of the file one cell, which can pass the
-    # csv module's limit of 131,072 characters. The limit is global, so it is put back.
-    limit = csv.field_size_limit(2 ** 31 - 1)
-    try:
-        with open(path, encoding="utf-8-sig", errors="replace", newline="") as handle:
-            rows = list(csv.reader(handle, **options))
-    finally:
-        csv.field_size_limit(limit)
-    if unclosed:
-        rows[-1] = [""]
-    # A line that is empty or holds nothing but white space is no row, to either reader.
-    counts = [len(row) for row in rows
-              if len(row) > 1 or row == [""] or "".join(row).strip(_CSV_WS)]
-    where = "lexsync: row %d of '%s', counting the header, has"
-    if unclosed:
-        raise ValueError((where + " a quotation mark that is never closed.")
-                         % (len(counts), path)) from None
+    counts = [row.count(delim.encode()) + 1 for row in _csv_rows(data, delim)]
     for row, cells in enumerate(counts, 1):
         if cells > counts[0]:
-            raise ValueError((where + " %d cells, but the header has %d.%s") % (
-                row, path, cells, counts[0], "" if delim == "\t" else
-                " Put a cell that holds a comma in quotation marks, and double any "
-                "quotation mark inside it.")) from None
+            raise ValueError(
+                "lexsync: row %d of '%s', counting the header, has %d cells, but the header "
+                "has %d.%s" % (row, path, cells, counts[0], "" if delim == "\t" else
+                               " Put a cell that holds a comma in quotation marks, and "
+                               "double any quotation mark inside it.")) from None
 
 
 def read_csv_utf8(path: str, as_character=None, delim: str = ",") -> pd.DataFrame:
@@ -160,10 +203,18 @@ def read_csv_utf8(path: str, as_character=None, delim: str = ",") -> pd.DataFram
     the header does not carry is ignored, and ``as_character=True`` keeps every column
     as text. A UTF-8 byte-order mark is ignored.
 
-    A row with more cells than the header is refused, as is a quotation mark that is
-    never closed, since the cells after it could not be told from one another. The error
-    names the file and the row. A comma inside a cell needs quotation marks round the
-    cell. The cells that a short row lacks are missing.
+    A row with more cells than the header is refused, and the error names the file and the
+    row. A comma inside a cell needs quotation marks round the cell. The cells that a short
+    row lacks are missing.
+
+    A quotation mark at the start of a cell opens it, and one inside it is doubled. A mark
+    that is never closed is refused, as is any text but spaces and tabs between the closing
+    mark and the end of the cell, which shows that a mark was left open or not doubled.
+    The error names the file and the row in which the cell opens. A mark elsewhere in an
+    unquoted cell, as in ``5" tall``, is part of the cell, but in the header it is refused.
+    A mark left open that the next mark happens to close at the end of a cell cannot be
+    told from a quoted cell that holds a line break. The quotation marks of a compressed
+    file are not checked.
 
     ``delim`` is "," or a tab. A tab-separated file is read with no quoting, as
     tab-separated corpora such as SUBTLEX-US and Lexique are written: a quotation mark
@@ -180,14 +231,22 @@ def read_csv_utf8(path: str, as_character=None, delim: str = ",") -> pd.DataFram
     if not os.path.exists(path):
         raise FileNotFoundError(f"lexsync: file not found: '{path}'")
     options = ({"sep": "\t", "quoting": csv.QUOTE_NONE} if delim == "\t" else {})
+    data = None
+    if not str(path).lower().endswith(_COMPRESSED):
+        with open(path, "rb") as handle:
+            # Without the byte-order mark some programs put first.
+            data = handle.read().removeprefix(codecs.BOM_UTF8)
+        if delim != "\t":
+            _refuse_misplaced_mark(data, path)
     try:
         raw = pd.read_csv(path, encoding="utf-8", header=None, dtype=str,
                           keep_default_na=False, na_filter=False, **options)
     except pd.errors.EmptyDataError:
         # readr reads an empty file as a frame of no columns, and so does this engine.
         return pd.DataFrame()
-    except pd.errors.ParserError as exc:
-        _refuse_misread_row(path, delim, unclosed="EOF inside string" in str(exc))
+    except pd.errors.ParserError:
+        if data is not None:
+            _refuse_misread_row(data, path, delim)
         raise
     names = _csv_names(raw.iloc[0].tolist(), path)
     every = as_character is True

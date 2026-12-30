@@ -417,11 +417,11 @@
   x
 }
 
-# Refuse a file with a row that cannot be split into the header's columns: one with more
-# cells than the header, or one with a quotation mark that is never closed. readr puts
-# the surplus cells into the last column and the rest of the file into the open cell, and
-# says no more than that there were parsing issues. The rows are counted with the header
-# and without empty lines. Must stay identical to _refuse_misread_row in
+# Refuse a file with a row that has more cells than the header. readr puts the surplus
+# cells into the last column and says no more than that there were parsing issues. A
+# quotation mark never closed is refused by .quoted_cells() before readr sees the file,
+# and here in a compressed file, whose marks are not scanned. The rows are counted with
+# the header and without empty lines. Must stay identical to _refuse_misread_row in
 # python_workflow/src/lexsync/io_utils.py.
 .refuse_misread_row <- function(raw, path, delim) {
   issues <- readr::problems(raw)
@@ -439,6 +439,91 @@
          paste(" Put a cell that holds a comma in quotation marks, and double any",
                "quotation mark inside it.")
        }, call. = FALSE)
+}
+
+# A UTF-8 file's bytes without the byte-order mark some programs put first.
+.without_bom <- function(bytes) {
+  bom <- as.raw(c(0xEF, 0xBB, 0xBF))
+  if (length(bytes) >= 3L && identical(bytes[1:3], bom)) bytes[-(1:3)] else bytes
+}
+
+# Where the quoted cells of a comma-separated file lie among its bytes, as the positions
+# of their opening and closing marks, or an error for a quotation mark that is out of
+# place. A mark opens a cell only at the cell's start, that is, at the start of the file or
+# after a comma or a line break. Inside the cell, two marks together stand for one. The
+# mark that closes the cell may have spaces and tabs after it, and then a comma, a line
+# break or the end of the file. Neither reader reports text there: a mark left open closes
+# at the next mark, in whatever row that stands, and the rows between become one. The error
+# names the row the cell opens in, counted as .refuse_misread_row() counts it. A mark
+# inside an unquoted cell is a character like any other, except in the header, where readr
+# then takes the rest of the file for column names. An open mark there ends the R session,
+# so this check comes before readr. Only the marks are visited. Must refuse what
+# _refuse_misplaced_mark in python_workflow/src/lexsync/io_utils.py refuses.
+.quoted_cells <- function(bytes, path) {
+  code <- as.integer(bytes)
+  marks <- which(code == 34L)
+  n <- length(marks)
+  open <- close <- integer(n)
+  around <- c(44L, 10L, 13L)
+  starts <- marks == 1L | code[pmax(marks - 1L, 1L)] %in% around
+  # Whether the next mark follows at once, and whether the cell could end there.
+  double <- c(diff(marks) == 1L, FALSE)
+  ends <- c(code, 10L)[marks + 1L] %in% around
+  bare <- 0L
+  fault <- NULL
+  k <- 0L
+  i <- 1L
+  while (i <= n) {
+    if (!starts[i]) {
+      if (!bare) bare <- marks[i]
+      i <- i + 1L
+      next
+    }
+    k <- k + 1L
+    open[k] <- marks[i]
+    i <- i + 1L
+    while (i <= n && double[i]) i <- i + 2L
+    if (i > n) {
+      fault <- "a quotation mark that is never closed."
+      break
+    }
+    close[k] <- marks[i]
+    after <- marks[i] + 1L
+    while (!ends[i] && after <= length(code) && code[after] %in% c(32L, 9L)) {
+      after <- after + 1L
+      ends[i] <- after > length(code) || code[after] %in% around
+    }
+    if (!ends[i]) {
+      fault <- paste("a quoted cell with text after its closing quotation mark. Close each",
+                     "cell that a quotation mark opens, and double any quotation mark",
+                     "inside it.")
+      break
+    }
+    i <- i + 1L
+  }
+  cells <- list(open = open[seq_len(k)], close = close[seq_len(k)])
+  row_of <- function(at) {
+    code <- code[seq_len(at)]
+    breaks <- which(code == 10L | code == 13L)
+    breaks <- breaks[.unquoted(breaks, cells)]
+    length(unique(findInterval(which(!code %in% c(9L, 10L, 13L, 32L)), breaks)))
+  }
+  if (bare && row_of(bare) == 1L) {
+    stop(sprintf(paste("lexsync: the header of '%s' has a quotation mark inside an",
+                       "unquoted cell. Put the column name in quotation marks, and double",
+                       "the mark."), path), call. = FALSE)
+  }
+  if (!is.null(fault)) {
+    stop(sprintf("lexsync: row %d of '%s', counting the header, has %s",
+                 row_of(open[k]), path, fault), call. = FALSE)
+  }
+  cells
+}
+
+# Whether each position lies outside the quoted cells that .quoted_cells() found.
+.unquoted <- function(at, cells) {
+  cell <- findInterval(at, cells$open)
+  cell == 0L | at > cells$close[pmax(cell, 1L)]
 }
 
 # The byte that ends a file's lines, taken from the break after its header: a carriage
@@ -469,6 +554,7 @@
   if (grepl("[.](gz|bz2|xz|zip)$", path)) return(path)
   bytes <- readBin(path, "raw", file.size(path))
   if (!length(bytes)) return(path)
+  if (!identical(delim, "\t")) .quoted_cells(.without_bom(bytes), path)
   end <- .line_break(bytes, quoted = !identical(delim, "\t"))
   last <- bytes[length(bytes)]
   if (last == end) return(path)
@@ -488,10 +574,18 @@
 #' TRUE or FALSE in upper, lower or title case, and text otherwise. Dates are never
 #' parsed. A UTF-8 byte-order mark is ignored.
 #'
-#' A row with more cells than the header is refused, as is a quotation mark that is never
-#' closed, since the cells after it could not be told from one another. The error names
-#' the file and the row. A comma inside a cell needs quotation marks round the cell. The
-#' cells that a short row lacks are missing.
+#' A row with more cells than the header is refused, and the error names the file and the
+#' row. A comma inside a cell needs quotation marks round the cell. The cells that a short
+#' row lacks are missing.
+#'
+#' A quotation mark at the start of a cell opens it, and one inside it is doubled. A mark
+#' that is never closed is refused, as is any text but spaces and tabs between the closing
+#' mark and the end of the cell, which shows that a mark was left open or not doubled. The
+#' error names the file and the row in which the cell opens. A mark elsewhere in an unquoted
+#' cell, as in `5" tall`, is part of the cell, but in the header it is refused. A mark left
+#' open that the next mark happens to close at the end of a cell cannot be told from a
+#' quoted cell that holds a line break. The quotation marks of a compressed file are not
+#' checked.
 #'
 #' @param path Path to a CSV file.
 #' @param as_character Character vector of column names that stay text, trimmed. A
@@ -1035,9 +1129,7 @@ slugify <- function(...) {
 #' @importFrom yaml yaml.load
 #' @keywords internal
 .read_yaml_utf8 <- function(path, ...) {
-  bytes <- readBin(path, "raw", file.info(path)$size)
-  bom <- as.raw(c(0xEF, 0xBB, 0xBF))
-  if (length(bytes) >= 3L && identical(bytes[1:3], bom)) bytes <- bytes[-(1:3)]
+  bytes <- .without_bom(readBin(path, "raw", file.info(path)$size))
   text <- if (any(bytes == as.raw(0L))) NA_character_ else rawToChar(bytes)
   if (is.na(text) || !validUTF8(text)) {
     stop(sprintf("lexsync: '%s' is not UTF-8 text.", path), call. = FALSE)

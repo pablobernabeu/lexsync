@@ -1,0 +1,21 @@
+# Twin-edge case: a norm table with a quotation mark inside an unquoted column name. The R
+# engine's reader took the rest of the file for column names and gave no rows, so every
+# word was left without a rating, with no message. The Python engine read the ratings. Both
+# engines now refuse the file with one message.
+# The word forms are common English words. The Zipf frequencies and the ratings are
+# invented for this fixture and describe no corpus or norm study.
+name: twin_edge_header_quote
+language: english
+lexicon: lexicon.csv
+norms:
+  - path: norms.csv
+    columns: [aoa]
+n_per_condition: 2
+conditions:
+  - name: noun
+    define_by:
+      pos: [noun]
+  - name: verb
+    define_by:
+      pos: [verb]
+match_on: [length]

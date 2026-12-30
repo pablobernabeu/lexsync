@@ -13,11 +13,18 @@
   about 1e-34. `tost_equiv()` then called two identical conditions not
   equivalent, `cohens_d()` and `variance_ratio()` gave values such as 1.29 and
   3.5e31, and `run_pipeline()` could stop while writing the comparisons.
-* A CSV row with more cells than the header, or with a quotation mark that is
-  never closed, is an error that names the file and the row. Such a file was read
-  with no more than a general warning. An unquoted comma moved the later cells of
-  its row one column along, so an experiment could present a target cut in two,
-  and an open quotation mark took the rest of the file into one cell.
+* A CSV row with more cells than the header is an error that names the file and
+  the row. Such a file was read with no more than a general warning, and an
+  unquoted comma moved the later cells of its row one column along, so an
+  experiment could present a target cut in two.
+* A misplaced quotation mark in a CSV file is an error that names the file and
+  the row. A mark left open closed at the next one, or at the end of the file,
+  and the rows between became one. A word could take the rating of another word
+  in this way, and an item could leave its table, with no message. A mark that
+  is never closed is refused, as is text after the mark that closes a cell. In
+  the header, a mark inside an unquoted column name, such as `height 5"`, is
+  refused too, because the file was then read as having no rows. Write such a
+  name as `"height 5"""`. A mark left open in the header ended the R session.
 * Every decimal is written to a CSV file as the shortest text that reads back as
   the same number, as the Python engine writes it. About 0.3% of decimals came
   out with 17 digits, such as 0.053900000000000003 for 0.0539. A mask sized from

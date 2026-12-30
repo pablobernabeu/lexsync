@@ -1,0 +1,22 @@
+# Twin-edge case: a norm table in which the note on one word opens with a quotation mark
+# that is never closed, while a later row holds a quoted note. The cell closed at the first
+# mark of that later row, so the two rows became one. The Python engine gave dog the rating
+# of cat and left cat without one, with no message, while the R engine refused the file.
+# Both engines now refuse it with one message, which names the row whose cell opens.
+# The word forms are common English words. The Zipf frequencies and the ratings are
+# invented for this fixture and describe no corpus or norm study.
+name: twin_edge_quote_left_open
+language: english
+lexicon: lexicon.csv
+norms:
+  - path: norms.csv
+    columns: [aoa]
+n_per_condition: 2
+conditions:
+  - name: noun
+    define_by:
+      pos: [noun]
+  - name: verb
+    define_by:
+      pos: [verb]
+match_on: [length]

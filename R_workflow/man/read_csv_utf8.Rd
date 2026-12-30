@@ -30,9 +30,17 @@ TRUE or FALSE in upper, lower or title case, and text otherwise. Dates are never
 parsed. A UTF-8 byte-order mark is ignored.
 }
 \details{
-A row with more cells than the header is refused, as is a quotation mark that is never
-closed, since the cells after it could not be told from one another. The error names
-the file and the row. A comma inside a cell needs quotation marks round the cell. The
-cells that a short row lacks are missing.
+A row with more cells than the header is refused, and the error names the file and the
+row. A comma inside a cell needs quotation marks round the cell. The cells that a short
+row lacks are missing.
+
+A quotation mark at the start of a cell opens it, and one inside it is doubled. A mark
+that is never closed is refused, as is any text but spaces and tabs between the closing
+mark and the end of the cell, which shows that a mark was left open or not doubled. The
+error names the file and the row in which the cell opens. A mark elsewhere in an unquoted
+cell, as in \verb{5" tall}, is part of the cell, but in the header it is refused. A mark left
+open that the next mark happens to close at the end of a cell cannot be told from a
+quoted cell that holds a line break. The quotation marks of a compressed file are not
+checked.
 }
 \keyword{internal}

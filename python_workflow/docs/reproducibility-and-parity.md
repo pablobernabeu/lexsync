@@ -73,10 +73,18 @@ empty header cell is named by its position (`...3`). Text columns keep the objec
 before pandas 3 made `str` its default string dtype.
 
 A row with more cells than the header is rejected too, with an error that names the file and the
-row. The usual cause is a comma in a sentence that has no quotation marks round it, which would
-move the later cells of the row one column along. Put a cell that holds a comma in quotation marks,
-and double any quotation mark inside it. A quotation mark that is never closed is rejected in the
-same way. The cells that a short row lacks are missing.
+row. The usual cause is a comma in a sentence that has no quotation marks round it, which would move
+the later cells of the row one column along. Put a cell that holds a comma in quotation marks, and
+double any quotation mark inside it. The cells that a short row lacks are missing.
+
+A quotation mark at the start of a cell opens the cell, and the next mark that is not doubled closes
+it, even several rows below. A mark left open would so join rows. A file is therefore rejected, with
+the row in which the cell opens, when a mark is never closed or when text other than spaces and tabs
+follows a closing mark. A mark inside an unquoted cell, as in `5"`, is part of the cell, except in
+the header, where it is rejected. Write a column named `height 5"` as `"height 5"""`. When the next
+mark happens to stand at the end of a cell, the joined rows look like a quoted cell that holds line
+breaks, and no check can tell the two apart. A tab-separated file is read with no quoting, and the
+quotation marks of a compressed file are not checked.
 
 The numbers themselves are parsed to the same double in both engines. Python parses a number with
 `float()`, which returns the nearest double. readr's parser and R's `as.numeric()` can each miss

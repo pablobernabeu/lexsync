@@ -1,3 +1,4 @@
+import gzip
 import re
 import struct
 
@@ -204,8 +205,10 @@ def test_read_csv_utf8_names_an_empty_header_cell_by_its_position(tmp_path):
     (["a,b", "1,2", '3,"4', "5,6", ""], 3, None, 2),
     (["a,b", '1,"2'], 2, None, 2),
     (["a,b", "1,2", '"'], 3, None, 2),
-    # The first bad row is the one named, and an unclosed mark before a surplus of cells.
-    (["a,b", "1,2,3", '4,"5', "6,7"], 2, 3, 2),
+    # The first bad row is the one named, and an unclosed mark before a surplus of cells,
+    # wherever it stands, because the marks are looked at before the rows are read.
+    (["a,b", "1,2,3", "4,5,6"], 2, 3, 2),
+    (["a,b", "1,2,3", '4,"5', "6,7"], 3, None, 2),
     (["a,b", '1,2,"3', "4,5"], 2, None, 2),
 ])
 def test_read_csv_utf8_refuses_a_row_it_cannot_place(tmp_path, lines, row, cells, columns):
@@ -220,6 +223,70 @@ def test_read_csv_utf8_refuses_a_row_it_cannot_place(tmp_path, lines, row, cells
                           % (cells, columns))
     with pytest.raises(ValueError, match="^" + re.escape(message) + "$"):
         read_csv_utf8(str(path))
+
+
+_TEXT_AFTER = ("lexsync: row %d of '%%s', counting the header, has a quoted cell with text "
+               "after its closing quotation mark. Close each cell that a quotation mark opens, "
+               "and double any quotation mark inside it.")
+_UNCLOSED = ("lexsync: row %d of '%%s', counting the header, has a quotation mark that is never "
+             "closed.")
+_HEADER_MARK = ("lexsync: the header of '%s' has a quotation mark inside an unquoted cell. Put "
+                "the column name in quotation marks, and double the mark.")
+
+
+# Pins the same files as "read_csv_utf8 refuses a misplaced quotation mark" in
+# test-io_utils.R. A mark left open closed at the next one, in whatever row that stood, so
+# the rows between became one and a word took the values of another, with no message. In the
+# R engine, such a mark in the header ended the session or made column names of the whole
+# file.
+@pytest.mark.parametrize("eol", ["\n", "\r\n", "\r"])
+@pytest.mark.parametrize("lines, message", [
+    (["word,note,aoa", 'dog,"a pet, tame,3.1', 'cat,"a pet",3.4', 'cow,"farm animal",4.0',
+      "pig,farm animal,4.2"], _TEXT_AFTER % 2),
+    (["word,note,aoa", 'dog,"a pet,3.1', 'cat,"a pet,3.4', "cow,farm animal,4.0"],
+     _TEXT_AFTER % 2),
+    # The row named is the one the cell opens in, past a quoted line break and blank lines.
+    (["a,b", '"x', 'y",2', "", " ", '3,"a "b""', "4,5"], _TEXT_AFTER % 3),
+    # A doubled mark does not close a cell.
+    (["a,b", '1,"x""', "2,y"], _UNCLOSED % 2),
+    # The header.
+    (['a,"b,c', "1,2,3"], _UNCLOSED % 1),
+    (['"a,b', "1,2"], _UNCLOSED % 1),
+    (['word,"note,aoa', 'dog,"x",3.1'], _TEXT_AFTER % 1),
+    (['word,height 5",aoa', "dog,1,3.1", "cat,2,3.4"], _HEADER_MARK),
+    (["", 'word, "aoa"', "dog,3.1"], _HEADER_MARK),
+    (["\ufeff", 'wo"rd,"aoa', "dog,3.1"], _HEADER_MARK),
+])
+def test_read_csv_utf8_refuses_a_misplaced_quotation_mark(tmp_path, lines, message, eol):
+    path = tmp_path / "f.csv"
+    path.write_bytes("".join(line + eol for line in lines).encode("utf-8"))
+    with pytest.raises(ValueError, match="^" + re.escape(message % path) + "$"):
+        read_csv_utf8(str(path))
+
+
+# Pins the same files as "read_csv_utf8 reads a well-placed quotation mark" in
+# test-io_utils.R.
+def test_read_csv_utf8_reads_a_well_placed_quotation_mark(tmp_path):
+    def read(text, **options):
+        path = tmp_path / "f.csv"
+        path.write_bytes(text.encode("utf-8"))
+        out = read_csv_utf8(str(path), **options)
+        return {name: _cells(out[name], len(out)) for name in out.columns}
+
+    # Spaces and tabs may follow a closing mark, and a mark inside an unquoted cell is part
+    # of it.
+    assert read('w,note,n\ndog,"a, b" ,1\ncat,"c"\t,2\nowl,5" tall,3\nhen, "d",4\n') == {
+        "w": ["dog", "cat", "owl", "hen"], "note": ["a, b", "c", '5" tall', '"d"'],
+        "n": [1, 2, 3, 4]}
+    assert read('\ufeff"w","height 5"""\n"a ""b""","" \n"""","2"') == {
+        "w": ['a "b"', '"'], 'height 5"': [None, 2]}
+    # The marks of a compressed file are not looked at.
+    path = tmp_path / "f.csv.gz"
+    path.write_bytes(gzip.compress(b'w,note\ndog,"a, b"\ncat,"c"\n'))
+    assert read_csv_utf8(str(path))["note"].tolist() == ["a, b", "c"]
+    # A tab-separated file has no quoting.
+    assert read('w\ta"b\ndog\t"1\ncat\t2" x\n', delim="\t") == {
+        "w": ["dog", "cat"], 'a"b': ['"1', '2" x']}
 
 
 def test_read_csv_utf8_refuses_an_overlong_row_of_a_tab_separated_file(tmp_path):

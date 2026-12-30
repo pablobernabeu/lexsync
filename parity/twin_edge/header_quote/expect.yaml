@@ -1,0 +1,2 @@
+outcome: refusal
+refusal: "lexsync: the header of 'norms.csv' has a quotation mark inside an unquoted cell. Put the column name in quotation marks, and double the mark."

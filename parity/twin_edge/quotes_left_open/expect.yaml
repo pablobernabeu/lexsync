@@ -1,0 +1,2 @@
+outcome: refusal
+refusal: "lexsync: row 2 of 'norms.csv', counting the header, has a quoted cell with text after its closing quotation mark. Close each cell that a quotation mark opens, and double any quotation mark inside it."
